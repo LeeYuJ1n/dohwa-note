@@ -435,6 +435,10 @@
   .reset-btn{flex:0 0 auto;border:1px solid #efb8b8;background:#fff;color:var(--red);border-radius:9px;padding:9px 14px;font-weight:800}
   .reset-btn:hover{background:#fff0f0;border-color:var(--red)}
 
+  .field-date-weekday{color:var(--accent);font-weight:900}
+  input[type="date"]{max-width:100%;min-width:0}
+  .grid2>*{min-width:0}
+
 </style>
 </head>
 <body>
@@ -549,7 +553,7 @@
   <form id="memoForm" method="dialog">
     <h2 id="dialogTitle">메모 추가</h2>
     <input type="hidden" id="fieldId">
-    <label for="fieldDate">날짜</label>
+    <label for="fieldDate">날짜 <span class="field-date-weekday" id="fieldDateWeekday"></span></label>
     <input id="fieldDate" type="date" required>
     <label for="fieldTitle">제목</label>
     <input id="fieldTitle" type="text" autofocus maxlength="80" placeholder="예: 배달 수입, 월세, 정비" required>
@@ -1195,10 +1199,18 @@
     save(); render();
   });
 
+
+  function updateFieldDateWeekday(){
+    const value = $('fieldDate').value;
+    $('fieldDateWeekday').textContent = value ? `(${'일월화수목금토'[parseKey(value).getDay()]})` : '';
+  }
+  $('fieldDate').addEventListener('change', updateFieldDateWeekday);
+
   function openDialog(memo = null){
     $('dialogTitle').textContent = memo ? '메모 수정' : '메모 추가';
     $('fieldId').value = memo?.id || '';
     $('fieldDate').value = memo?.date || selectedKey;
+    updateFieldDateWeekday();
     $('fieldTitle').value = memo?.title || '';
     $('fieldContent').value = memo?.content || '';
     $('fieldIncome').value = memo?.income || '';
