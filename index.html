@@ -295,6 +295,13 @@
   .currency-choice button{min-width:52px;border:0;border-radius:999px;padding:8px 14px;background:transparent;color:var(--muted);font:inherit;font-weight:800;cursor:pointer}
   .currency-choice button.active{background:var(--accent);color:#fff;box-shadow:0 3px 9px rgba(124,92,255,.28)}
 
+  .memo-status{display:flex;align-items:center;gap:4px;margin-top:5px;white-space:nowrap}
+  .memo-status .memo-count{margin-top:0}
+  .incomplete-label{color:var(--red);font-size:11px;font-weight:800;line-height:1.2}
+  @media(max-width:640px){.memo-status{margin-top:4px;gap:3px}.incomplete-label{font-size:9px}}
+  body.mobile-mode .memo-status{margin-top:4px;gap:3px}
+  body.mobile-mode .incomplete-label{font-size:9px}
+
 </style>
 </head>
 <body>
@@ -637,7 +644,7 @@
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
-        ${dayMemos.length?`<span class="memo-count" aria-label="메모 ${dayMemos.length}개">메모 ${dayMemos.length}</span>`:''}
+        ${dayMemos.length?`<span class="memo-status"><span class="memo-count" aria-label="메모 ${dayMemos.length}개">메모 ${dayMemos.length}</span>${dayMemos.some(m=>!isDone(m,key))?'<span class="incomplete-label">미완료</span>':''}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${money(dayIncome)}</span>`:''}${dayExpense?`<span class="expense">-${money(dayExpense)}</span>`:''}</span>`:''}
       </button>`;
     }
