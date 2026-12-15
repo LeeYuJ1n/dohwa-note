@@ -238,6 +238,15 @@
   .sync-disconnect{width:auto;margin:10px 0 0 auto;padding:5px 2px;border:0;background:transparent;box-shadow:none;color:#8a8fa3;font-size:12px;font-weight:700;cursor:pointer}
   .sync-disconnect:hover{background:transparent;color:#d6455b;box-shadow:none}
 
+  .settings-view{max-width:680px;margin:0 auto;padding:20px}
+  .settings-view h2{margin:0;font-size:20px}
+  .settings-desc{color:var(--muted);font-size:13px;margin:6px 0 4px}
+  .settings-backup{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fbfbfe}
+  .settings-backup h3{margin:0 0 5px;font-size:14px}
+  .settings-backup p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+  .settings-backup .data-tools{margin-top:12px;padding-top:0;border-top:0}
+  @media(max-width:640px){.settings-view{padding:15px}}
+
 </style>
 </head>
 <body>
@@ -247,7 +256,7 @@
       <h1>도화가 <span>NOTE</span></h1>
       <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
     </div>
-    <nav class="tabs" aria-label="메뉴"><button type="button" class="tab active" data-view="calendar">달력</button><button type="button" class="tab" data-view="repeat">반복</button></nav>
+    <nav class="tabs" aria-label="메뉴"><button type="button" class="tab active" data-view="calendar">달력</button><button type="button" class="tab" data-view="repeat">반복</button><button type="button" class="tab" data-view="settings">설정</button></nav>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환">📱</button>
   </header>
 
@@ -283,11 +292,18 @@
         <button class="add-small" id="addSelected">+ 추가</button>
       </div>
       <div id="memoList"></div>
-      <div class="data-tools">
-        <button class="btn" id="exportBtn" type="button">백업 내보내기</button>
-        <label class="btn" for="importFile" style="margin:0">백업 불러오기</label>
-        <input id="importFile" type="file" accept="application/json" hidden>
-      </div>
+    </aside>
+  </div>
+  <section class="panel repeat-view" id="repeatView" hidden>
+    <div class="repeat-head">
+      <h2>반복 일정</h2>
+      <span class="repeat-count" id="repeatCount"></span>
+    </div>
+    <div id="repeatList"></div>
+  </section>
+  <section class="panel settings-view" id="settingsView" hidden>
+    <h2>설정</h2>
+    <p class="settings-desc">동기화와 백업은 여기서 관리해요.</p>
       <div class="sync-box">
         <h3>PC · 휴대폰 자동 동기화</h3>
         <div class="sync-status" id="syncStatus">동기화가 연결되지 않았어요.</div>
@@ -297,15 +313,15 @@
         </div>
         <button class="btn sync-disconnect" id="syncDisconnect" type="button" hidden>연결 해제</button>
       </div>
-
-    </aside>
-  </div>
-  <section class="panel repeat-view" id="repeatView" hidden>
-    <div class="repeat-head">
-      <h2>반복 일정</h2>
-      <span class="repeat-count" id="repeatCount"></span>
+    <div class="settings-backup">
+      <h3>백업</h3>
+      <p>메모를 파일로 내보내거나 백업 파일에서 불러올 수 있어요.</p>
+      <div class="data-tools">
+        <button class="btn" id="exportBtn" type="button">백업 내보내기</button>
+        <label class="btn" for="importFile" style="margin:0">백업 불러오기</label>
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </div>
     </div>
-    <div id="repeatList"></div>
   </section>
 </main>
 
@@ -501,10 +517,12 @@
   }
   function switchView(view){
     const repeat = view === 'repeat';
-    $('calendarToolbar').hidden = repeat;
-    $('calendarSummary').hidden = repeat;
-    $('calendarLayout').hidden = repeat;
+    const settings = view === 'settings';
+    $('calendarToolbar').hidden = repeat || settings;
+    $('calendarSummary').hidden = repeat || settings;
+    $('calendarLayout').hidden = repeat || settings;
     $('repeatView').hidden = !repeat;
+    $('settingsView').hidden = !settings;
     document.querySelectorAll('.tabs .tab').forEach(tab => tab.classList.toggle('active', tab.dataset.view === view));
     if (repeat) renderRepeat();
   }
