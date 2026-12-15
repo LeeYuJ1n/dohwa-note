@@ -370,6 +370,13 @@
   @media(max-width:640px){.sum-diff{font-size:11px}}
   body.mobile-mode .sum-diff{font-size:11px}
 
+  .repeat-item{gap:12px}
+  .repeat-main{flex:1;min-width:0}
+  .repeat-drag-handle{flex:0 0 auto;width:36px;height:44px;border:0;border-radius:9px;background:#f3f1fb;color:#7a6aa8;font-size:20px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .repeat-drag-handle:active{cursor:grabbing}
+  .repeat-item.dragging{position:relative;z-index:2;background:#fbfaff;box-shadow:0 10px 28px rgba(80,60,160,.18);opacity:.96}
+  .repeat-hint{color:var(--muted);font-size:12px;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -419,7 +426,7 @@
   <section class="panel repeat-view" id="repeatView" hidden>
     <div class="repeat-head">
       <h2>반복 일정</h2>
-      <span class="repeat-count" id="repeatCount"></span>
+      <span class="repeat-hint">☰를 잡고 위아래로 옮기세요</span><span class="repeat-count" id="repeatCount"></span>
     </div>
     <div id="repeatList"></div>
   </section>
@@ -647,6 +654,9 @@
       .filter(m => !m.deletedAt && m.repeat && m.repeat !== 'none')
       .map(memo => ({memo, next: nextOccurrence(memo)}))
       .sort((a,b) => {
+        const aOrder = Number.isFinite(Number(a.memo.sortOrder)) && a.memo.sortOrder !== undefined && a.memo.sortOrder !== null ? Number(a.memo.sortOrder) : Infinity;
+        const bOrder = Number.isFinite(Number(b.memo.sortOrder)) && b.memo.sortOrder !== undefined && b.memo.sortOrder !== null ? Number(b.memo.sortOrder) : Infinity;
+        if (aOrder !== bOrder) return aOrder - bOrder;
         if (!a.next && !b.next) return a.memo.title.localeCompare(b.memo.title,'ko');
         if (!a.next) return 1;
         if (!b.next) return -1;
@@ -670,7 +680,8 @@
       }
       const done = next ? isDone(memo,next) : false;
       return `<article class="repeat-item ${next?'':'repeat-ended'}" data-memo-id="${memo.id}" data-date="${next || memo.date}" title="자세히 보기">
-        <div>
+        <button class="repeat-drag-handle" type="button" aria-label="${escapeHtml(memo.title)} 순서 이동" title="잡고 위아래로 옮기기">☰</button>
+        <div class="repeat-main">
           <div class="repeat-title">${escapeHtml(memo.title)}</div>
           <div class="repeat-meta">
             <span class="chip">${repeatLabels[memo.repeat]}</span>
@@ -682,10 +693,53 @@
         <div class="dday"><strong>${dday}</strong><span>${nextText}</span></div>
       </article>`;
     }).join('');
+    let repeatDragEndedAt = 0;
     $('repeatList').querySelectorAll('.repeat-item').forEach(item => {
-      item.addEventListener('click', () => {
+      item.addEventListener('click', event => {
+        if (event.target.closest('.repeat-drag-handle')) return;
+        if (Date.now() - repeatDragEndedAt < 250) return;
         const memo = memos.find(m => m.id === item.dataset.memoId);
         if (memo) openDetail(memo, item.dataset.date);
+      });
+      const handle = item.querySelector('.repeat-drag-handle');
+      handle.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const list = $('repeatList');
+        let moved = false;
+        item.classList.add('dragging');
+        handle.setPointerCapture?.(event.pointerId);
+        const onMove = moveEvent => {
+          moveEvent.preventDefault();
+          const siblings = [...list.querySelectorAll('.repeat-item:not(.dragging)')];
+          const before = siblings.find(sibling => {
+            const rect = sibling.getBoundingClientRect();
+            return moveEvent.clientY < rect.top + rect.height / 2;
+          });
+          const currentNext = item.nextElementSibling;
+          if (before) {
+            if (before !== currentNext) { list.insertBefore(item, before); moved = true; }
+          } else if (currentNext) {
+            list.appendChild(item); moved = true;
+          }
+        };
+        const onUp = () => {
+          handle.removeEventListener('pointermove', onMove);
+          handle.removeEventListener('pointerup', onUp);
+          handle.removeEventListener('pointercancel', onUp);
+          item.classList.remove('dragging');
+          repeatDragEndedAt = Date.now();
+          if (!moved) return;
+          [...list.querySelectorAll('.repeat-item')].forEach((el,index) => {
+            const memo = memos.find(m => m.id === el.dataset.memoId);
+            if (memo) memo.sortOrder = index * 1000;
+          });
+          save();
+          renderRepeat();
+        };
+        handle.addEventListener('pointermove', onMove, {passive:false});
+        handle.addEventListener('pointerup', onUp);
+        handle.addEventListener('pointercancel', onUp);
       });
     });
   }
