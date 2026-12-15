@@ -1555,7 +1555,7 @@
       if (!appliedAt && deployments[0]) appliedAt = deployments[0].created_at;
       if (!appliedAt) throw new Error('No GitHub deployment found');
       const formatted = new Intl.DateTimeFormat('ko-KR', {
-        timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit',
+        timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', weekday:'short',
         hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false
       }).format(new Date(appliedAt));
       label.textContent = `최근 업데이트: ${formatted}`;
