@@ -552,7 +552,7 @@
     <label for="fieldDate">날짜</label>
     <input id="fieldDate" type="date" required>
     <label for="fieldTitle">제목</label>
-    <input id="fieldTitle" type="text" maxlength="80" placeholder="예: 배달 수입, 월세, 정비" required>
+    <input id="fieldTitle" type="text" autofocus maxlength="80" placeholder="예: 배달 수입, 월세, 정비" required>
     <label for="fieldContent">내용</label>
     <textarea id="fieldContent" placeholder="자세한 내용을 적어주세요"></textarea>
     <div class="grid2">
@@ -1207,7 +1207,7 @@
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
     $('fieldDone').checked = memo ? isDone(memo, selectedKey) : false;
     $('memoDialog').showModal();
-    setTimeout(() => $('fieldTitle').focus(), 50);
+    $('fieldTitle').focus({preventScroll:true});
   }
 
   $('memoForm').addEventListener('submit', e => {
