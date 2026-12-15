@@ -2,7 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c5cff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="도화가 NOTE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>도화가 NOTE</title>
 <meta name="description" content="달력으로 보는 개인 메모, 수입과 지출 기록">
 <style>
@@ -93,6 +100,44 @@
     .summary{gap:8px}.sum{padding:12px}.sum strong{font-size:18px}
     .month-title{min-width:104px;font-size:17px}
   }
+  /* Mobile */
+  @media(max-width:640px){
+    body{font-size:14px;-webkit-text-size-adjust:100%}
+    .wrap{padding:10px 10px calc(92px + env(safe-area-inset-bottom))}
+    header{flex-wrap:wrap;padding:13px 14px 10px;gap:10px}
+    header>div{flex:1;min-width:0}
+    h1{font-size:20px}
+    .sub{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tabs{display:flex;order:3;width:100%;gap:20px;overflow-x:auto;scrollbar-width:none;padding-top:2px}
+    .tabs::-webkit-scrollbar{display:none}
+    .tabs span{white-space:nowrap}
+    .add-main{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;font-size:34px;box-shadow:0 10px 26px rgba(124,92,255,.38);z-index:20}
+    .notice{font-size:12px;padding:10px 12px}
+    .toolbar{position:sticky;top:8px;z-index:10;padding:8px 10px}
+    .month-title{min-width:104px;font-size:17px}
+    .btn{min-height:38px;padding:7px 11px}
+    .summary{gap:7px}
+    .sum{padding:11px 10px}
+    .sum small{font-size:11px;white-space:nowrap}
+    .sum strong{font-size:16px;white-space:nowrap}
+    .layout{gap:10px}
+    .weekdays div{padding:8px 2px;font-size:12px}
+    .day{min-height:66px;padding:5px 4px}
+    .day-num{min-width:23px;height:23px;font-size:13px}
+    .mini{font-size:10px;padding:2px 3px;margin-top:3px}
+    .side{padding:14px}
+    .side h2{font-size:16px}
+    .add-small{min-height:38px}
+    .memo{padding:12px 0}
+    .actions button{min-height:36px;padding:7px 12px}
+    .data-tools .btn{flex:1;text-align:center}
+    dialog{width:100%;max-width:none;max-height:94dvh;margin:auto 0 0;border-radius:18px 18px 0 0}
+    form{padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;max-height:94dvh}
+    input,textarea,select{font-size:16px;min-height:46px}
+    .form-actions{position:sticky;bottom:0;background:#fff;padding-top:10px}
+    .form-actions button{flex:1;min-height:46px}
+  }
+
 </style>
 </head>
 <body>
