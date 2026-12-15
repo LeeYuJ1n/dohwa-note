@@ -968,7 +968,7 @@
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
         ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>`<span class="memo-title-chip ${isDone(m,key)?'done':''}" data-memo-id="${m.id}" title="${escapeHtml(m.title)}">${escapeHtml(m.title||'')}</span>`).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
-        ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${money(dayIncome)}</span>`:''}${dayExpense?`<span class="expense">-${money(dayExpense)}</span>`:''}</span>`:''}
+        ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
       </button>`;
     }
     $('calendar').innerHTML = html;
