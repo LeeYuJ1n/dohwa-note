@@ -820,10 +820,28 @@
     }
     return null;
   }
+
+  function repeatTargetOccurrence(memo){
+    const today = parseKey(toKey(new Date()));
+    const todayKey = toKey(today);
+    if (occursOn(memo,todayKey)) return todayKey;
+    const start = parseKey(memo.date);
+    const cursor = new Date(today);
+    cursor.setDate(cursor.getDate()-1);
+    for (let i=0;i<3700 && cursor >= start;i++){
+      const key = toKey(cursor);
+      if (occursOn(memo,key)) {
+        if (!isDone(memo,key)) return key;
+        break;
+      }
+      cursor.setDate(cursor.getDate()-1);
+    }
+    return nextOccurrence(memo);
+  }
   function renderRepeat(){
     const items = memos
       .filter(m => !m.deletedAt && m.repeat && m.repeat !== 'none')
-      .map(memo => ({memo, next: nextOccurrence(memo)}))
+      .map(memo => ({memo, next: repeatTargetOccurrence(memo)}))
       .sort((a,b) => {
         const aOrder = Number.isFinite(Number(a.memo.sortOrder)) && a.memo.sortOrder !== undefined && a.memo.sortOrder !== null ? Number(a.memo.sortOrder) : Infinity;
         const bOrder = Number.isFinite(Number(b.memo.sortOrder)) && b.memo.sortOrder !== undefined && b.memo.sortOrder !== null ? Number(b.memo.sortOrder) : Infinity;
@@ -844,15 +862,15 @@
       ...item,
       diff: item.next ? Math.round((parseKey(item.next) - today) / 86400000) : Infinity
     }));
-    const urgentItems = withDiff.filter(item => item.diff >= 0 && item.diff <= 7);
-    const otherItems = withDiff.filter(item => !(item.diff >= 0 && item.diff <= 7));
+    const urgentItems = withDiff.filter(item => item.diff <= 7);
+    const otherItems = withDiff.filter(item => item.diff > 7);
     const repeatItemHtml = ({memo,next,diff}) => {
       let dday = '종료';
       let nextText = '다음 일정 없음';
       if (next) {
         const d = parseKey(next);
-        dday = diff === 0 ? 'D-DAY' : `D-${diff}`;
-        nextText = `다음 ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${weekdays[d.getDay()]})`;
+        dday = diff === 0 ? 'D-DAY' : (diff < 0 ? `D+${-diff}` : `D-${diff}`);
+        nextText = `${diff < 0 ? '지난' : '다음'} ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${weekdays[d.getDay()]})`;
       }
       const done = next ? isDone(memo,next) : false;
       return `<article class="repeat-item ${next?'':'repeat-ended'}" data-memo-id="${memo.id}" data-date="${next || memo.date}" title="자세히 보기">
