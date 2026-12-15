@@ -414,6 +414,17 @@
   .date-picker-selects #pickerYear{min-width:98px}
   .date-picker-selects #pickerMonth{min-width:78px}
 
+  .tabs{gap:4px;margin-left:auto;margin-right:4px;padding:4px;border:1px solid #eceaf6;border-radius:999px;background:#f5f4fa}
+  .tabs .tab{min-width:72px;padding:8px 16px;border-radius:999px;color:#777d90;font-weight:800;text-align:center;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+  .tabs .tab:hover{color:var(--accent);background:#fff}
+  .tabs .tab.active{color:#fff;background:linear-gradient(135deg,#8b6cff,#6f4df0);box-shadow:0 5px 14px rgba(111,77,240,.28)}
+  @media(max-width:640px){
+    .tabs{width:100%;margin:2px 0 0;padding:4px}
+    .tabs .tab{flex:1;min-width:0;padding:9px 8px}
+  }
+  body.mobile-mode .tabs{width:100%;margin:2px 0 0;padding:4px}
+  body.mobile-mode .tabs .tab{flex:1;min-width:0;padding:9px 8px}
+
 </style>
 </head>
 <body>
