@@ -353,6 +353,19 @@
   #incomeDialog .expense-rank{background:var(--green)}
   #incomeDialog .expense-row:hover{background:#f3fbf6}
 
+  @media(min-width:641px){
+    body:not(.mobile-mode) #expenseDialog .expense-list-wrap,
+    body:not(.mobile-mode) #incomeDialog .expense-list-wrap{display:flex;flex-direction:column;overflow:hidden}
+    body:not(.mobile-mode) #expenseDialog .expense-list-head,
+    body:not(.mobile-mode) #incomeDialog .expense-list-head,
+    body:not(.mobile-mode) #expenseDialog .expense-top,
+    body:not(.mobile-mode) #incomeDialog .expense-top,
+    body:not(.mobile-mode) #expenseDialog .detail-actions,
+    body:not(.mobile-mode) #incomeDialog .detail-actions{flex:0 0 auto}
+    body:not(.mobile-mode) #expenseDialog .expense-list,
+    body:not(.mobile-mode) #incomeDialog .expense-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  }
+
 </style>
 </head>
 <body>
