@@ -299,8 +299,8 @@
   .memo-status .memo-count{margin-top:0}
   body.mobile-mode .memo-status{margin-top:4px;gap:3px}
 
-  .memo-titles{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:5px;max-width:100%}
-  .memo-title-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 7px;border-radius:999px;background:var(--accent-soft);color:#5a439e;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden}
+  .memo-titles{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin-top:5px;width:100%;max-width:100%}
+  .memo-title-chip{display:block;width:100%;max-width:100%;box-sizing:border-box;padding:3px 7px;border-radius:999px;text-overflow:ellipsis;background:var(--accent-soft);color:#5a439e;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden}
   .memo-title-chip.done{opacity:.55;text-decoration:line-through}
   .memo-more{color:var(--muted);font-size:10px;font-weight:800;line-height:1.2}
   @media(max-width:640px){.memo-titles{margin-top:4px;gap:2px}.memo-title-chip{padding:2px 5px;font-size:10px;letter-spacing:-.04em}.memo-more{font-size:9px}}
@@ -679,7 +679,7 @@
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
-        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>`<span class="memo-title-chip ${isDone(m,key)?'done':''}" data-memo-id="${m.id}" title="${escapeHtml(m.title)}">${escapeHtml(Array.from(m.title||'').slice(0,5).join(''))}</span>`).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
+        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>`<span class="memo-title-chip ${isDone(m,key)?'done':''}" data-memo-id="${m.id}" title="${escapeHtml(m.title)}">${escapeHtml(m.title||'')}</span>`).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${money(dayIncome)}</span>`:''}${dayExpense?`<span class="expense">-${money(dayExpense)}</span>`:''}</span>`:''}
       </button>`;
     }
