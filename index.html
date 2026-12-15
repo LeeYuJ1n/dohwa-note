@@ -824,7 +824,9 @@
   lunarToggle.addEventListener('change', () => {
     showLunar = lunarToggle.checked;
     localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
+    localStorage.setItem('dohwa-note-settings-updated-at', String(Date.now()));
     render();
+    scheduleSync();
   });
   const viewToggle = $('addTop');
   const actualMobile = window.matchMedia('(pointer: coarse) and (max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -890,19 +892,40 @@
     try {
       const headers = {Accept:'application/vnd.github+json', Authorization:`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28'};
       let remote = [];
+      let remoteSettings = null;
       let sha = null;
       const getRes = await fetch(SYNC_API, {headers, cache:'no-store'});
       if (getRes.ok) {
         const file = await getRes.json();
         sha = file.sha;
-        remote = JSON.parse(decodeBase64(file.content));
-        if (!Array.isArray(remote)) remote = [];
+        const parsed = JSON.parse(decodeBase64(file.content));
+        if (Array.isArray(parsed)) {
+          remote = parsed;
+        } else if (parsed && typeof parsed === 'object') {
+          remote = Array.isArray(parsed.memos) ? parsed.memos : [];
+          remoteSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : null;
+        }
       } else if (getRes.status !== 404) {
         throw new Error(getRes.status === 401 || getRes.status === 403 ? '토큰 권한을 확인해주세요.' : `GitHub 오류 ${getRes.status}`);
       }
+      const localSettings = {
+        showLunar,
+        updatedAt:Number(localStorage.getItem('dohwa-note-settings-updated-at') || 0)
+      };
+      const mergedSettings = remoteSettings && Number(remoteSettings.updatedAt || 0) > localSettings.updatedAt
+        ? {showLunar:remoteSettings.showLunar !== false, updatedAt:Number(remoteSettings.updatedAt || 0)}
+        : localSettings;
+      if (mergedSettings.updatedAt !== localSettings.updatedAt || mergedSettings.showLunar !== showLunar) {
+        showLunar = mergedSettings.showLunar;
+        lunarToggle.checked = showLunar;
+        localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
+        localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
+      }
       const merged = mergeMemos(memos, remote);
-      const mergedText = JSON.stringify(merged, null, 2);
-      const remoteText = JSON.stringify(mergeMemos(remote, []), null, 2);
+      const mergedPayload = {memos:merged, settings:mergedSettings};
+      const remotePayload = {memos:mergeMemos(remote, []), settings:remoteSettings};
+      const mergedText = JSON.stringify(mergedPayload, null, 2);
+      const remoteText = JSON.stringify(remotePayload, null, 2);
       memos = merged;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
       rememberSnapshots();
