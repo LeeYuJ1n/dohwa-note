@@ -804,6 +804,17 @@
       event.stopPropagation();
     });
   }
+
+  function resetCalendarOrderForDate(key){
+    if (!key) return;
+    const now = Date.now();
+    memosOn(key).forEach(memo => {
+      if (memo.calendarOrders && Object.prototype.hasOwnProperty.call(memo.calendarOrders,key)) {
+        delete memo.calendarOrders[key];
+        memo.updatedAt = now;
+      }
+    });
+  }
   function saveCalendarOrder(key, orderedIds){
     orderedIds.forEach((id,index) => {
       const memo = memos.find(m => m.id === id);
@@ -1087,7 +1098,7 @@
           const msg = memo.repeat && memo.repeat !== 'none'
             ? '반복 일정 전체를 삭제할까요?'
             : '이 메모를 삭제할까요?';
-          if (confirm(msg)) { memo.deletedAt = Date.now(); save(); render(); }
+          if (confirm(msg)) { memo.deletedAt = Date.now(); resetCalendarOrderForDate(selectedKey); save(); render(); }
         }
       });
     });
@@ -1220,6 +1231,7 @@
     const msg = memo.repeat && memo.repeat !== 'none' ? '반복 일정 전체를 삭제할까요?' : '이 메모를 삭제할까요?';
     if (confirm(msg)) {
       memo.deletedAt = Date.now();
+      resetCalendarOrderForDate(detailKey);
       save(); $('detailDialog').close(); render();
     }
   });
@@ -1307,6 +1319,7 @@
     e.preventDefault();
     const id = $('fieldId').value;
     const existing = memos.find(m => m.id === id);
+    const previousDate = existing?.date;
     const repeat = $('fieldRepeat').value;
     const date = $('fieldDate').value;
     const doneChecked = $('fieldDone').checked;
@@ -1329,6 +1342,8 @@
         : memo.completedDates.filter(k => k !== doneKey);
     }
     if (existing) Object.assign(existing, memo); else memos.push(memo);
+    resetCalendarOrderForDate(date);
+    if (previousDate && previousDate !== date) resetCalendarOrderForDate(previousDate);
     selectedKey = date;
     const d = parseKey(date); view = new Date(d.getFullYear(), d.getMonth(), 1);
     save(); $('memoDialog').close(); render();
