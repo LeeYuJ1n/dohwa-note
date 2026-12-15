@@ -383,6 +383,14 @@
   .memo-title-chip.dragging{position:relative;z-index:3;box-shadow:0 8px 20px rgba(80,60,160,.25);opacity:.95}
   .reorder-shift{transition:transform .15s ease}
 
+  .repeat-group{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:4px 14px 8px}
+  .repeat-group.urgent{background:#fff8f0;border-color:#f3d9b8}
+  .repeat-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0 4px}
+  .repeat-group-head h3{margin:0;font-size:16px}
+  .repeat-group.urgent .repeat-group-head h3{color:#b45f06}
+  .repeat-group-count{color:var(--muted);font-size:12px;font-weight:800}
+  .repeat-group-empty{color:var(--muted);padding:16px 0 18px;text-align:center;font-size:13px}
+
 </style>
 </head>
 <body>
@@ -745,12 +753,17 @@
     }
     const today = parseKey(toKey(new Date()));
     const weekdays = ['일','월','화','수','목','금','토'];
-    $('repeatList').innerHTML = items.map(({memo,next}) => {
+    const withDiff = items.map(item => ({
+      ...item,
+      diff: item.next ? Math.round((parseKey(item.next) - today) / 86400000) : Infinity
+    }));
+    const urgentItems = withDiff.filter(item => item.diff >= 0 && item.diff <= 7);
+    const otherItems = withDiff.filter(item => !(item.diff >= 0 && item.diff <= 7));
+    const repeatItemHtml = ({memo,next,diff}) => {
       let dday = '종료';
       let nextText = '다음 일정 없음';
       if (next) {
         const d = parseKey(next);
-        const diff = Math.round((d - today) / 86400000);
         dday = diff === 0 ? 'D-DAY' : `D-${diff}`;
         nextText = `다음 ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${weekdays[d.getDay()]})`;
       }
@@ -768,21 +781,36 @@
         </div>
         <div class="dday"><strong>${dday}</strong><span>${nextText}</span></div>
       </article>`;
-    }).join('');
-    $('repeatList').querySelectorAll('.repeat-item').forEach(item => {
-      item.addEventListener('click', event => {
-        if (event.target.closest('.repeat-drag-handle')) return;
-        if (Date.now() - reorderDragEndedAt < 250) return;
-        const memo = memos.find(m => m.id === item.dataset.memoId);
-        if (memo) openDetail(memo, item.dataset.date);
-      });
-      attachReorderDrag($('repeatList'), item, item.querySelector('.repeat-drag-handle'), '.repeat-item', orderedIds => {
-        orderedIds.forEach((id,index) => {
-          const memo = memos.find(m => m.id === id);
-          if (memo) memo.sortOrder = index * 1000;
+    };
+    const groupHtml = (title, groupItems, urgent=false) => `
+      <section class="repeat-group ${urgent?'urgent':''}">
+        <div class="repeat-group-head"><h3>${title}</h3><span class="repeat-group-count">${groupItems.length}개</span></div>
+        <div class="repeat-group-list">${groupItems.length ? groupItems.map(repeatItemHtml).join('') : '<div class="repeat-group-empty">해당하는 반복 일정이 없어요.</div>'}</div>
+      </section>`;
+    $('repeatList').innerHTML =
+      groupHtml('7일 이내 반복 일정', urgentItems, true) +
+      groupHtml('그 외 반복 일정', otherItems);
+    const combinedIds = items.map(item => item.memo.id);
+    $('repeatList').querySelectorAll('.repeat-group-list').forEach(list => {
+      const originalIds = [...list.querySelectorAll('.repeat-item')].map(el => el.dataset.memoId);
+      list.querySelectorAll('.repeat-item').forEach(item => {
+        item.addEventListener('click', event => {
+          if (event.target.closest('.repeat-drag-handle')) return;
+          if (Date.now() - reorderDragEndedAt < 250) return;
+          const memo = memos.find(m => m.id === item.dataset.memoId);
+          if (memo) openDetail(memo, item.dataset.date);
         });
-        save();
-        renderRepeat();
+        attachReorderDrag(list, item, item.querySelector('.repeat-drag-handle'), '.repeat-item', orderedIds => {
+          const slots = originalIds.map(id => combinedIds.indexOf(id));
+          const nextCombinedIds = [...combinedIds];
+          orderedIds.forEach((id,index) => { nextCombinedIds[slots[index]] = id; });
+          nextCombinedIds.forEach((id,index) => {
+            const memo = memos.find(m => m.id === id);
+            if (memo) memo.sortOrder = index * 1000;
+          });
+          save();
+          renderRepeat();
+        });
       });
     });
   }
