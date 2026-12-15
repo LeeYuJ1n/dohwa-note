@@ -290,6 +290,11 @@
   .switch input:checked+span{background:var(--accent)}
   .switch input:checked+span:before{transform:translateX(22px)}
 
+  .setting-row + .setting-row{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+  .currency-choice{display:flex;flex:0 0 auto;padding:3px;border:1px solid var(--border);border-radius:999px;background:#eef0f7}
+  .currency-choice button{min-width:52px;border:0;border-radius:999px;padding:8px 14px;background:transparent;color:var(--muted);font:inherit;font-weight:800;cursor:pointer}
+  .currency-choice button.active{background:var(--accent);color:#fff;box-shadow:0 3px 9px rgba(124,92,255,.28)}
+
 </style>
 </head>
 <body>
@@ -357,6 +362,16 @@
           <span></span>
         </label>
       </div>
+      <div class="setting-row">
+        <div>
+          <h3>돈 표시</h3>
+          <p>금액 뒤에 원 또는 앞에 ₩를 표시해요.</p>
+        </div>
+        <div class="currency-choice" role="group" aria-label="돈 표시 선택">
+          <button id="currencyWon" type="button" aria-pressed="true">원</button>
+          <button id="currencySymbol" type="button" aria-pressed="false">₩</button>
+        </div>
+      </div>
     </div>
       <div class="sync-box">
         <h3>PC · 휴대폰 자동 동기화</h3>
@@ -391,11 +406,11 @@
     <textarea id="fieldContent" placeholder="자세한 내용을 적어주세요"></textarea>
     <div class="grid2">
       <div>
-        <label for="fieldIncome">수입 (원)</label>
+        <label for="fieldIncome" id="incomeLabel">수입 (원)</label>
         <input id="fieldIncome" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
       </div>
       <div>
-        <label for="fieldExpense">지출 (원)</label>
+        <label for="fieldExpense" id="expenseLabel">지출 (원)</label>
         <input id="fieldExpense" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
       </div>
     </div>
@@ -452,7 +467,13 @@
   const pad = n => String(n).padStart(2,'0');
   const toKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   const parseKey = key => { const [y,m,d]=key.split('-').map(Number); return new Date(y,m-1,d); };
-  const money = n => `${Number(n||0).toLocaleString('ko-KR')}원`;
+  let currencyUnit = localStorage.getItem('dohwa-note-currency-unit') === 'symbol' ? 'symbol' : 'won';
+  const money = n => {
+    const value = Number(n||0);
+    const amount = Math.abs(value).toLocaleString('ko-KR');
+    const sign = value < 0 ? '-' : '';
+    return currencyUnit === 'symbol' ? `${sign}₩${amount}` : `${sign}${amount}원`;
+  };
   const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   let memos = load();
@@ -617,7 +638,7 @@
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
         ${dayMemos.length?`<span class="memo-count" aria-label="메모 ${dayMemos.length}개">메모 ${dayMemos.length}</span>`:''}
-        ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
+        ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${money(dayIncome)}</span>`:''}${dayExpense?`<span class="expense">-${money(dayExpense)}</span>`:''}</span>`:''}
       </button>`;
     }
     $('calendar').innerHTML = html;
@@ -828,6 +849,26 @@
     render();
     scheduleSync();
   });
+  function applyCurrencyUnit(){
+    const symbol = currencyUnit === 'symbol';
+    $('currencyWon').classList.toggle('active', !symbol);
+    $('currencySymbol').classList.toggle('active', symbol);
+    $('currencyWon').setAttribute('aria-pressed', String(!symbol));
+    $('currencySymbol').setAttribute('aria-pressed', String(symbol));
+    $('incomeLabel').textContent = symbol ? '수입 (₩)' : '수입 (원)';
+    $('expenseLabel').textContent = symbol ? '지출 (₩)' : '지출 (원)';
+    render();
+  }
+  function chooseCurrencyUnit(unit){
+    currencyUnit = unit;
+    localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
+    localStorage.setItem('dohwa-note-settings-updated-at', String(Date.now()));
+    applyCurrencyUnit();
+    scheduleSync();
+  }
+  $('currencyWon').addEventListener('click', () => chooseCurrencyUnit('won'));
+  $('currencySymbol').addEventListener('click', () => chooseCurrencyUnit('symbol'));
+  applyCurrencyUnit();
   const viewToggle = $('addTop');
   const actualMobile = window.matchMedia('(pointer: coarse) and (max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   document.body.classList.toggle('actual-mobile', actualMobile);
@@ -910,16 +951,20 @@
       }
       const localSettings = {
         showLunar,
+        currencyUnit,
         updatedAt:Number(localStorage.getItem('dohwa-note-settings-updated-at') || 0)
       };
       const mergedSettings = remoteSettings && Number(remoteSettings.updatedAt || 0) > localSettings.updatedAt
-        ? {showLunar:remoteSettings.showLunar !== false, updatedAt:Number(remoteSettings.updatedAt || 0)}
+        ? {showLunar:remoteSettings.showLunar !== false, currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won', updatedAt:Number(remoteSettings.updatedAt || 0)}
         : localSettings;
-      if (mergedSettings.updatedAt !== localSettings.updatedAt || mergedSettings.showLunar !== showLunar) {
+      if (mergedSettings.updatedAt !== localSettings.updatedAt || mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit) {
         showLunar = mergedSettings.showLunar;
+        currencyUnit = mergedSettings.currencyUnit;
         lunarToggle.checked = showLunar;
         localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
+        localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
         localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
+        applyCurrencyUnit();
       }
       const merged = mergeMemos(memos, remote);
       const mergedPayload = {memos:merged, settings:mergedSettings};
