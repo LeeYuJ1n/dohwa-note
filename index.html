@@ -343,6 +343,9 @@
   @media(max-width:640px){#expenseDialog .expense-list-wrap{max-height:94dvh}}
   body.mobile-mode #expenseDialog .expense-list-wrap{max-height:94dvh}
 
+  #expenseDialog{transition:transform .18s ease,opacity .18s ease}
+  #expenseDialog.dragging{transition:none}
+
 </style>
 </head>
 <body>
@@ -833,6 +836,50 @@
   }
   $('expenseSummary').addEventListener('click', openExpenseList);
   $('expenseClose').addEventListener('click', () => $('expenseDialog').close());
+
+  (() => {
+    const dialog = $('expenseDialog');
+    const scroller = dialog.querySelector('.expense-list-wrap');
+    let startY = 0;
+    let startX = 0;
+    let dragY = 0;
+    let dragging = false;
+    const reset = () => {
+      dragging = false;
+      dragY = 0;
+      dialog.classList.remove('dragging');
+      dialog.style.transform = '';
+      dialog.style.opacity = '';
+    };
+    scroller.addEventListener('touchstart', event => {
+      if (event.touches.length !== 1) return;
+      startY = event.touches[0].clientY;
+      startX = event.touches[0].clientX;
+      dragY = 0;
+      dragging = false;
+    }, {passive:true});
+    scroller.addEventListener('touchmove', event => {
+      if (event.touches.length !== 1) return;
+      const dy = event.touches[0].clientY - startY;
+      const dx = event.touches[0].clientX - startX;
+      if (!dragging && scroller.scrollTop <= 0 && dy > 8 && Math.abs(dy) > Math.abs(dx)) dragging = true;
+      if (!dragging) return;
+      event.preventDefault();
+      dragY = Math.max(0, dy);
+      dialog.classList.add('dragging');
+      dialog.style.transform = `translateY(${dragY}px)`;
+      dialog.style.opacity = String(Math.max(.55, 1 - dragY / 500));
+    }, {passive:false});
+    const finish = () => {
+      if (!dragging) return;
+      const shouldClose = dragY > 80;
+      reset();
+      if (shouldClose && dialog.open) dialog.close();
+    };
+    scroller.addEventListener('touchend', finish, {passive:true});
+    scroller.addEventListener('touchcancel', reset, {passive:true});
+    dialog.addEventListener('close', reset);
+  })();
   $('expenseDialog').addEventListener('click', event => {
     const row = event.target.closest('[data-expense-memo-id]');
     if (!row) return;
