@@ -889,6 +889,7 @@
   const SYNC_API = 'https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/data.json';
   let syncTimer = null;
   let syncing = false;
+  let syncQueued = false;
   function syncToken(){ return localStorage.getItem(SYNC_TOKEN_KEY) || ''; }
   function setSyncStatus(text){
     $('syncStatus').textContent = text;
@@ -903,7 +904,7 @@
   function scheduleSync(){
     if (!syncToken()) return;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => syncNow(), 800);
+    syncTimer = setTimeout(() => syncNow(), 250);
   }
   function encodeBase64(text){
     const bytes = new TextEncoder().encode(text);
@@ -927,7 +928,8 @@
   }
   async function syncNow(){
     const token = syncToken();
-    if (!token || syncing) return;
+    if (!token) return;
+    if (syncing) { syncQueued = true; return; }
     syncing = true;
     setSyncStatus('동기화 중이에요…');
     try {
@@ -989,6 +991,10 @@
       setSyncStatus(`동기화 실패: ${error.message}`);
     } finally {
       syncing = false;
+      if (syncQueued) {
+        syncQueued = false;
+        setTimeout(() => syncNow(), 100);
+      }
     }
   }
   $('syncConnect').addEventListener('click', async () => {
@@ -1007,8 +1013,11 @@
   });
   setSyncStatus(syncToken() ? '자동 동기화 연결됨' : '동기화가 연결되지 않았어요.');
   if (syncToken()) syncNow();
-  setInterval(() => { if (!document.hidden) syncNow(); }, 20000);
+  setInterval(() => { if (!document.hidden) syncNow(); }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+  window.addEventListener('focus', () => syncNow());
+  window.addEventListener('pageshow', () => syncNow());
+  window.addEventListener('online', () => syncNow());
 
   render();
 })();
