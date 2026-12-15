@@ -421,8 +421,8 @@
           <option value="none">반복 없음</option>
           <option value="daily">매일</option>
           <option value="weekly">매주</option>
-          <option value="monthly">1개월마다</option>
-          <option value="yearly">1년마다</option>
+          <option value="monthly">1개월</option>
+          <option value="yearly">1년</option>
         </select>
       </div>
       <div>
@@ -462,7 +462,7 @@
 <script>
 (() => {
   const STORAGE_KEY = 'dohwa-note-v1';
-  const repeatLabels = {none:'반복 없음', daily:'매일', weekly:'매주', monthly:'1개월마다', yearly:'1년마다'};
+  const repeatLabels = {none:'반복 없음', daily:'매일', weekly:'매주', monthly:'1개월', yearly:'1년'};
   const $ = id => document.getElementById(id);
   const pad = n => String(n).padStart(2,'0');
   const toKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
