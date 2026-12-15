@@ -890,6 +890,8 @@
   let syncTimer = null;
   let syncing = false;
   let syncQueued = false;
+  let syncDirty = false;
+  let syncEtag = '';
   function syncToken(){ return localStorage.getItem(SYNC_TOKEN_KEY) || ''; }
   function setSyncStatus(text){
     $('syncStatus').textContent = text;
@@ -902,6 +904,7 @@
     if (!connected) $('syncToken').placeholder = 'GitHub 동기화 토큰';
   }
   function scheduleSync(){
+    syncDirty = true;
     if (!syncToken()) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => syncNow(), 100);
@@ -926,19 +929,22 @@
     });
     return [...merged.values()].sort((a,b)=>String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
   }
-  async function syncNow(){
+  async function syncNow(quiet = false){
     const token = syncToken();
     if (!token) return;
     if (syncing) { syncQueued = true; return; }
     syncing = true;
-    setSyncStatus('동기화 중이에요…');
+    if (!quiet) setSyncStatus('동기화 중이에요…');
     try {
       const headers = {Accept:'application/vnd.github+json', Authorization:`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28'};
+      if (syncEtag && !syncDirty) headers['If-None-Match'] = syncEtag;
       let remote = [];
       let remoteSettings = null;
       let sha = null;
-      const getRes = await fetch(`${SYNC_API}?t=${Date.now()}`, {headers, cache:'no-store'});
+      const getRes = await fetch(SYNC_API, {headers, cache:'no-store'});
+      if (getRes.status === 304) return;
       if (getRes.ok) {
+        syncEtag = getRes.headers.get('etag') || '';
         const file = await getRes.json();
         sha = file.sha;
         const parsed = JSON.parse(decodeBase64(file.content));
@@ -948,7 +954,9 @@
           remote = Array.isArray(parsed.memos) ? parsed.memos : [];
           remoteSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : null;
         }
-      } else if (getRes.status !== 404) {
+      } else if (getRes.status === 404) {
+        syncEtag = '';
+      } else {
         throw new Error(getRes.status === 401 || getRes.status === 403 ? '토큰 권한을 확인해주세요.' : `GitHub 오류 ${getRes.status}`);
       }
       const localSettings = {
@@ -989,7 +997,9 @@
           body:JSON.stringify({message:'도화가 NOTE 자동 동기화', content:encodeBase64(mergedText), ...(sha?{sha}:{})})
         });
         if (!putRes.ok) throw new Error(putRes.status === 409 ? '다른 기기와 동시에 저장됐어요. 다시 동기화해주세요.' : `저장 실패 ${putRes.status}`);
+        syncEtag = putRes.headers.get('etag') || '';
       }
+      syncDirty = false;
       const now = new Date();
       setSyncStatus(`자동 동기화 연결됨 · 마지막 동기화 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`);
     } catch (error) {
@@ -1019,11 +1029,11 @@
   });
   setSyncStatus(syncToken() ? '자동 동기화 연결됨' : '동기화가 연결되지 않았어요.');
   if (syncToken()) syncNow();
-  setInterval(() => { if (!document.hidden) syncNow(); }, 2000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
-  window.addEventListener('focus', () => syncNow());
-  window.addEventListener('pageshow', () => syncNow());
-  window.addEventListener('online', () => syncNow());
+  setInterval(() => { if (!document.hidden) syncNow(true); }, 700);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(true); });
+  window.addEventListener('focus', () => syncNow(true));
+  window.addEventListener('pageshow', () => syncNow(true));
+  window.addEventListener('online', () => syncNow(true));
 
   render();
 })();
