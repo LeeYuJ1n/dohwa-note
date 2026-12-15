@@ -308,6 +308,24 @@
   body.mobile-mode .memo-title-chip{padding:2px 5px;font-size:10px;letter-spacing:-.04em}
   body.mobile-mode .memo-more{font-size:9px}
 
+  button.sum{border:0;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+  button.sum:hover{outline:2px solid #f3c6cd}
+  .expense-list-wrap{padding:22px}
+  .expense-list-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .expense-list-head h2{margin:0;font-size:22px}
+  .expense-list-total{color:var(--red);font-size:20px;font-weight:900;white-space:nowrap}
+  .expense-list{max-height:min(58dvh,520px);overflow:auto;border-top:1px solid var(--line)}
+  .expense-row{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;padding:13px 2px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+  .expense-row:hover{background:#fff7f8}
+  .expense-row-date{color:var(--muted);font-size:13px;font-weight:800;white-space:nowrap}
+  .expense-row-title{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .expense-row-amount{color:var(--red);font-weight:900;white-space:nowrap}
+  .expense-empty{color:var(--muted);text-align:center;padding:34px 10px}
+  @media(max-width:640px){.expense-list-wrap{padding:20px 16px}.expense-row{grid-template-columns:76px minmax(0,1fr) auto;gap:8px}.expense-row-date{font-size:12px}}
+  body.mobile-mode .expense-list-wrap{padding:20px 16px}
+  body.mobile-mode .expense-row{grid-template-columns:76px minmax(0,1fr) auto;gap:8px}
+  body.mobile-mode .expense-row-date{font-size:12px}
+
 </style>
 </head>
 <body>
@@ -327,7 +345,7 @@
 
   <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
     <div class="sum"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong></div>
-    <div class="sum"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong></div>
+    <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong></button>
     <div class="sum"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong></div>
   </section>
 
@@ -469,6 +487,17 @@
       <button class="danger" id="detailDelete" type="button">삭제</button>
       <button class="primary" id="detailEdit" type="button">수정</button>
     </div>
+  </div>
+</dialog>
+
+<dialog id="expenseDialog">
+  <div class="expense-list-wrap">
+    <div class="expense-list-head">
+      <div><div class="detail-date" id="expenseListMonth"></div><h2>지출 내역</h2></div>
+      <div class="expense-list-total" id="expenseListTotal"></div>
+    </div>
+    <div class="expense-list" id="expenseList"></div>
+    <div class="detail-actions"><button class="btn" id="expenseClose" type="button">닫기</button></div>
   </div>
 </dialog>
 
@@ -752,6 +781,41 @@
     $('detailDoneText').textContent = done ? '완료' : '미완료';
     if (!$('detailDialog').open) $('detailDialog').showModal();
   }
+
+  function openExpenseList(){
+    const year = view.getFullYear();
+    const month = view.getMonth();
+    const lastDay = new Date(year, month+1, 0).getDate();
+    const weekdays = ['일','월','화','수','목','금','토'];
+    const rows = [];
+    for (let day=1; day<=lastDay; day++){
+      const date = new Date(year, month, day);
+      const key = toKey(date);
+      memosOn(key)
+        .filter(memo => Number(memo.expense||0) > 0)
+        .forEach(memo => rows.push({memo, key, date}));
+    }
+    const total = rows.reduce((sum,row) => sum + Number(row.memo.expense||0), 0);
+    $('expenseListMonth').textContent = `${year}년 ${month+1}월`;
+    $('expenseListTotal').textContent = money(total);
+    $('expenseList').innerHTML = rows.length ? rows.map(row => `
+      <button class="expense-row" type="button" data-expense-memo-id="${row.memo.id}" data-expense-date="${row.key}">
+        <span class="expense-row-date">${row.date.getMonth()+1}월 ${row.date.getDate()}일 (${weekdays[row.date.getDay()]})</span>
+        <span class="expense-row-title">${escapeHtml(row.memo.title)}</span>
+        <span class="expense-row-amount">-${money(row.memo.expense)}</span>
+      </button>`).join('') : '<div class="expense-empty">이번 달 지출 내역이 없어요.</div>';
+    if (!$('expenseDialog').open) $('expenseDialog').showModal();
+  }
+  $('expenseSummary').addEventListener('click', openExpenseList);
+  $('expenseClose').addEventListener('click', () => $('expenseDialog').close());
+  $('expenseList').addEventListener('click', event => {
+    const row = event.target.closest('[data-expense-memo-id]');
+    if (!row) return;
+    const memo = memos.find(m => m.id === row.dataset.expenseMemoId);
+    if (!memo) return;
+    $('expenseDialog').close();
+    openDetail(memo, row.dataset.expenseDate);
+  });
   $('detailClose').addEventListener('click', () => $('detailDialog').close());
   $('detailEdit').addEventListener('click', () => {
     const memo = memos.find(m => m.id === detailId);
