@@ -326,6 +326,17 @@
   body.mobile-mode .expense-row{grid-template-columns:76px minmax(0,1fr) auto;gap:8px}
   body.mobile-mode .expense-row-date{font-size:12px}
 
+  .expense-top{margin-bottom:16px}
+  .expense-top h3{margin:0 0 8px;font-size:15px}
+  .expense-top-list{display:grid;gap:7px}
+  .expense-top-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;border:0;border-radius:10px;background:#fff1f3;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+  .expense-top-row:hover{background:#ffe7eb}
+  .expense-rank{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:900}
+  .expense-top-main{min-width:0}
+  .expense-top-title{display:block;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .expense-top-date{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:700}
+  .expense-top-amount{color:var(--red);font-weight:900;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -496,6 +507,7 @@
       <div><div class="detail-date" id="expenseListMonth"></div><h2>지출 내역</h2></div>
       <div class="expense-list-total" id="expenseListTotal"></div>
     </div>
+    <div class="expense-top" id="expenseTop"></div>
     <div class="expense-list" id="expenseList"></div>
     <div class="detail-actions"><button class="btn" id="expenseClose" type="button">닫기</button></div>
   </div>
@@ -798,6 +810,13 @@
     const total = rows.reduce((sum,row) => sum + Number(row.memo.expense||0), 0);
     $('expenseListMonth').textContent = `${year}년 ${month+1}월`;
     $('expenseListTotal').textContent = money(total);
+    const topRows = [...rows].sort((a,b) => Number(b.memo.expense||0) - Number(a.memo.expense||0)).slice(0,3);
+    $('expenseTop').innerHTML = topRows.length ? `<h3>지출 TOP 3</h3><div class="expense-top-list">${topRows.map((row,index) => `
+      <button class="expense-top-row" type="button" data-expense-memo-id="${row.memo.id}" data-expense-date="${row.key}">
+        <span class="expense-rank">${index+1}</span>
+        <span class="expense-top-main"><span class="expense-top-title">${escapeHtml(row.memo.title)}</span><span class="expense-top-date">${row.date.getMonth()+1}월 ${row.date.getDate()}일 (${weekdays[row.date.getDay()]})</span></span>
+        <span class="expense-top-amount">-${money(row.memo.expense)}</span>
+      </button>`).join('')}</div>` : '';
     $('expenseList').innerHTML = rows.length ? rows.map(row => `
       <button class="expense-row" type="button" data-expense-memo-id="${row.memo.id}" data-expense-date="${row.key}">
         <span class="expense-row-date">${row.date.getMonth()+1}월 ${row.date.getDate()}일 (${weekdays[row.date.getDay()]})</span>
@@ -808,7 +827,7 @@
   }
   $('expenseSummary').addEventListener('click', openExpenseList);
   $('expenseClose').addEventListener('click', () => $('expenseDialog').close());
-  $('expenseList').addEventListener('click', event => {
+  $('expenseDialog').addEventListener('click', event => {
     const row = event.target.closest('[data-expense-memo-id]');
     if (!row) return;
     const memo = memos.find(m => m.id === row.dataset.expenseMemoId);
