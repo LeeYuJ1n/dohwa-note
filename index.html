@@ -176,6 +176,22 @@
   body.mobile-mode .form-actions{position:sticky;bottom:0;background:#fff;padding-top:10px}
   body.mobile-mode .form-actions button{flex:1;min-height:46px}
 
+
+  .mini[data-memo-id]{cursor:pointer}
+  .mini[data-memo-id]:hover{background:#ddd0ff}
+  .memo{cursor:pointer}
+  .detail{padding:22px}
+  .detail-date{color:var(--accent);font-weight:800;font-size:13px}
+  .detail h2{margin:6px 0 14px;font-size:24px;word-break:break-word}
+  .detail-content{white-space:pre-wrap;line-height:1.65;color:#444856;background:#f7f8fb;border-radius:10px;padding:14px;min-height:72px;word-break:break-word}
+  .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .detail-item{background:#f7f8fb;border-radius:10px;padding:12px}
+  .detail-item small{display:block;color:var(--muted);font-weight:700;margin-bottom:5px}
+  .detail-item strong{font-size:16px}
+  .detail-actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .detail-actions button{flex:1;min-height:42px}
+  .danger{border:1px solid #f0caca;background:#fff;color:var(--red);border-radius:8px;padding:10px 14px;font-weight:750}
+
 </style>
 </head>
 <body>
@@ -276,6 +292,26 @@
   </form>
 </dialog>
 
+<dialog id="detailDialog">
+  <div class="detail">
+    <div class="detail-date" id="detailDate"></div>
+    <h2 id="detailTitle"></h2>
+    <div class="detail-content" id="detailContent"></div>
+    <div class="detail-grid">
+      <div class="detail-item"><small>수입</small><strong class="income" id="detailIncome"></strong></div>
+      <div class="detail-item"><small>지출</small><strong class="expense" id="detailExpense"></strong></div>
+      <div class="detail-item"><small>반복 설정</small><strong id="detailRepeat"></strong></div>
+      <div class="detail-item"><small>완료 여부</small><strong id="detailDoneText"></strong></div>
+    </div>
+    <label class="check" style="margin-top:16px"><input id="detailDone" type="checkbox"> 완료로 표시</label>
+    <div class="detail-actions">
+      <button class="btn" id="detailClose" type="button">닫기</button>
+      <button class="danger" id="detailDelete" type="button">삭제</button>
+      <button class="primary" id="detailEdit" type="button">수정</button>
+    </div>
+  </div>
+</dialog>
+
 <script>
 (() => {
   const STORAGE_KEY = 'dohwa-note-v1';
@@ -351,7 +387,7 @@
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-num">${date.getDate()}</span>
-        ${dayMemos.slice(0,3).map(m=>`<span class="mini ${isDone(m,key)?'done':''}">${escapeHtml(m.title)}</span>`).join('')}
+        ${dayMemos.slice(0,3).map(m=>`<span class="mini ${isDone(m,key)?'done':''}" data-memo-id="${m.id}" title="자세히 보기">${escapeHtml(m.title)}</span>`).join('')}
         ${dayMemos.length>3?`<span class="mini">+${dayMemos.length-3}개 더</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${money(dayIncome)}</span><br>`:''}${dayExpense?`<span class="expense">-${money(dayExpense)}</span>`:''}</span>`:''}
       </button>`;
@@ -360,11 +396,16 @@
     $('sumIncome').textContent = money(income);
     $('sumExpense').textContent = money(expense);
     $('sumBalance').textContent = money(income-expense);
-    document.querySelectorAll('.day').forEach(el => el.addEventListener('click', () => {
+    document.querySelectorAll('.day').forEach(el => el.addEventListener('click', event => {
       selectedKey = el.dataset.date;
       const d = parseKey(selectedKey);
       if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) view = new Date(d.getFullYear(), d.getMonth(), 1);
+      const memoId = event.target.closest('[data-memo-id]')?.dataset.memoId;
       render();
+      if (memoId) {
+        const memo = memos.find(m => m.id === memoId);
+        if (memo) openDetail(memo, selectedKey);
+      }
     }));
     renderList();
   }
@@ -380,7 +421,7 @@
     }
     $('memoList').innerHTML = list.map(m => {
       const done = isDone(m, selectedKey);
-      return `<article class="memo ${done?'done':''}">
+      return `<article class="memo ${done?'done':''}" data-memo-id="${m.id}" title="자세히 보기">
         <div class="memo-top">
           <input type="checkbox" data-action="done" data-id="${m.id}" ${done?'checked':''} aria-label="완료 여부">
           <div class="memo-title">${escapeHtml(m.title)}</div>
@@ -399,6 +440,13 @@
       </article>`;
     }).join('');
 
+    $('memoList').querySelectorAll('.memo[data-memo-id]').forEach(card => {
+      card.addEventListener('click', event => {
+        if (event.target.closest('button,input')) return;
+        const memo = memos.find(m => m.id === card.dataset.memoId);
+        if (memo) openDetail(memo, selectedKey);
+      });
+    });
     $('memoList').querySelectorAll('[data-action]').forEach(el => {
       el.addEventListener(el.dataset.action === 'done' ? 'change' : 'click', () => {
         const memo = memos.find(m => m.id === el.dataset.id);
@@ -422,6 +470,53 @@
       });
     });
   }
+
+
+  let detailId = '';
+  let detailKey = '';
+  function openDetail(memo, key){
+    detailId = memo.id;
+    detailKey = key;
+    const d = parseKey(key);
+    const weekdays = ['일','월','화','수','목','금','토'];
+    $('detailDate').textContent = `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${weekdays[d.getDay()]})`;
+    $('detailTitle').textContent = memo.title;
+    $('detailContent').textContent = memo.content || '내용이 없어요.';
+    $('detailIncome').textContent = money(memo.income);
+    $('detailExpense').textContent = money(memo.expense);
+    $('detailRepeat').textContent = repeatLabels[memo.repeat] || '반복 없음';
+    const done = isDone(memo, key);
+    $('detailDone').checked = done;
+    $('detailDoneText').textContent = done ? '완료' : '미완료';
+    if (!$('detailDialog').open) $('detailDialog').showModal();
+  }
+  $('detailClose').addEventListener('click', () => $('detailDialog').close());
+  $('detailEdit').addEventListener('click', () => {
+    const memo = memos.find(m => m.id === detailId);
+    $('detailDialog').close();
+    if (memo) openDialog(memo);
+  });
+  $('detailDelete').addEventListener('click', () => {
+    const memo = memos.find(m => m.id === detailId);
+    if (!memo) return;
+    const msg = memo.repeat && memo.repeat !== 'none' ? '반복 일정 전체를 삭제할까요?' : '이 메모를 삭제할까요?';
+    if (confirm(msg)) {
+      memos = memos.filter(m => m.id !== memo.id);
+      save(); $('detailDialog').close(); render();
+    }
+  });
+  $('detailDone').addEventListener('change', event => {
+    const memo = memos.find(m => m.id === detailId);
+    if (!memo) return;
+    if (memo.repeat && memo.repeat !== 'none') {
+      memo.completedDates = Array.isArray(memo.completedDates) ? memo.completedDates : [];
+      memo.completedDates = event.target.checked
+        ? [...new Set([...memo.completedDates, detailKey])]
+        : memo.completedDates.filter(k => k !== detailKey);
+    } else memo.done = event.target.checked;
+    $('detailDoneText').textContent = event.target.checked ? '완료' : '미완료';
+    save(); render();
+  });
 
   function openDialog(memo = null){
     $('dialogTitle').textContent = memo ? '메모 수정' : '메모 추가';
