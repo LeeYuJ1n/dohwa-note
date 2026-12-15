@@ -274,6 +274,11 @@
   .day-num{flex:0 0 auto}
   body.actual-mobile #addTop{display:none!important}
 
+  .day-head{display:flex;align-items:center;gap:3px;white-space:nowrap}
+  .lunar-date{color:var(--muted);font-size:10px;font-weight:600;line-height:1}
+  @media(max-width:640px){.lunar-date{font-size:8px}}
+  body.mobile-mode .lunar-date{font-size:8px}
+
 </style>
 </head>
 <body>
@@ -556,6 +561,17 @@
     tab.addEventListener('click', () => switchView(tab.dataset.view));
   });
 
+
+  const lunarFormatter = (() => {
+    try { return new Intl.DateTimeFormat('ko-KR-u-ca-dangi', {month:'long', day:'numeric'}); }
+    catch { return new Intl.DateTimeFormat('ko-KR-u-ca-chinese', {month:'long', day:'numeric'}); }
+  })();
+  function lunarLabel(date){
+    const parts = lunarFormatter.formatToParts(date);
+    const month = (parts.find(part => part.type === 'month')?.value || '').replace('월','');
+    const day = parts.find(part => part.type === 'day')?.value || '';
+    return month && day ? `(${month}.${day})` : '';
+  }
   function render(){
     const year = view.getFullYear(), month = view.getMonth();
     $('monthTitle').textContent = `${year}년 ${month+1}월`;
@@ -576,7 +592,7 @@
       const dayExpense = dayMemos.reduce((s,m)=>s+Number(m.expense||0),0);
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
-        <span class="day-num">${date.getDate()}</span>
+        <span class="day-head"><span class="day-num">${date.getDate()}</span><span class="lunar-date">${lunarLabel(date)}</span></span>
         ${dayMemos.length?`<span class="memo-count" aria-label="메모 ${dayMemos.length}개">메모 ${dayMemos.length}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
       </button>`;
