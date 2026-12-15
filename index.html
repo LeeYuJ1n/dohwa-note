@@ -217,6 +217,27 @@
   .sync-row button{white-space:nowrap}
   .sync-disconnect{margin-top:7px;width:100%}
 
+  /* Button refresh */
+  button,.btn{transition:transform .12s ease,box-shadow .12s ease,background .12s ease,border-color .12s ease,color .12s ease}
+  button:active,.btn:active{transform:translateY(1px) scale(.985)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;border:1px solid #e3e5ef;background:#fbfbfe;border-radius:11px;padding:8px 14px;font-size:13px;font-weight:750;color:#4c5168;box-shadow:0 1px 2px rgba(35,38,70,.05);cursor:pointer}
+  .btn:hover{border-color:#c9bcf5;background:#f6f2ff;color:#6547d7;box-shadow:0 5px 14px rgba(108,76,246,.13)}
+  .primary,.add-small,.add-main{border:0;background:linear-gradient(135deg,#7b5cff,#6547e8);color:#fff;border-radius:11px;font-weight:800;box-shadow:0 7px 18px rgba(108,76,246,.28);cursor:pointer}
+  .primary:hover,.add-small:hover,.add-main:hover{filter:brightness(1.05);box-shadow:0 9px 22px rgba(108,76,246,.34)}
+  .add-small{min-height:38px;padding:8px 15px}
+  .actions button{border:1px solid #e3e5ef;background:#fbfbfe;border-radius:9px;padding:7px 12px;font-weight:750;color:#555a6e;cursor:pointer}
+  .actions button:hover{border-color:#c9bcf5;background:#f6f2ff;color:#6547d7}
+  .data-tools .btn{flex:1}
+  .sync-box{margin-top:16px;padding:15px;border:1px solid #e7e2fb;border-radius:14px;background:linear-gradient(180deg,#fbfaff,#f7f5ff)}
+  .sync-box h3{display:flex;align-items:center;gap:7px;margin:0 0 5px;font-size:14px}
+  .sync-box h3::before{content:'';width:8px;height:8px;border-radius:50%;background:#a8adbd;box-shadow:0 0 0 4px rgba(168,173,189,.14)}
+  .sync-box.connected h3::before{background:#22b573;box-shadow:0 0 0 4px rgba(34,181,115,.14)}
+  .sync-status{margin-bottom:11px}
+  .sync-row input{min-height:42px;border:1px solid #ddd7f5;border-radius:11px;padding:10px 12px;background:#fff}
+  .sync-row button{min-height:42px;padding:9px 16px}
+  .sync-disconnect{width:auto;margin:10px 0 0 auto;padding:5px 2px;border:0;background:transparent;box-shadow:none;color:#8a8fa3;font-size:12px;font-weight:700;cursor:pointer}
+  .sync-disconnect:hover{background:transparent;color:#d6455b;box-shadow:none}
+
 </style>
 </head>
 <body>
@@ -231,9 +252,8 @@
   </header>
 
   <div class="notice">
-    이 주소는 공개 주소예요. 다만 입력한 메모와 수입·지출은 GitHub에 올라가지 않고
-    <strong>지금 사용하는 브라우저 안에만</strong> 저장돼요. 다른 기기와는 동기화되지 않으니,
-    기기를 바꾸기 전에는 아래 백업 내보내기를 해주세요.
+    자동 동기화를 연결하면 메모와 수입·지출이 <strong>비공개 GitHub 저장소</strong>를 통해
+    PC와 휴대폰에 동기화돼요. 연결 전에는 지금 사용하는 브라우저 안에만 저장돼요.
   </div>
 
   <div class="toolbar" id="calendarToolbar">
@@ -275,7 +295,7 @@
           <input id="syncToken" type="password" autocomplete="off" placeholder="GitHub 동기화 토큰">
           <button class="primary" id="syncConnect" type="button">연결</button>
         </div>
-        <button class="btn sync-disconnect" id="syncDisconnect" type="button" hidden>이 기기에서 동기화 연결 해제</button>
+        <button class="btn sync-disconnect" id="syncDisconnect" type="button" hidden>연결 해제</button>
       </div>
 
     </aside>
@@ -735,9 +755,13 @@
   function syncToken(){ return localStorage.getItem(SYNC_TOKEN_KEY) || ''; }
   function setSyncStatus(text){
     $('syncStatus').textContent = text;
-    $('syncDisconnect').hidden = !syncToken();
-    $('syncConnect').textContent = syncToken() ? '지금 동기화' : '연결';
-    if (syncToken()) $('syncToken').placeholder = '연결됨';
+    const connected = !!syncToken();
+    $('syncDisconnect').hidden = !connected;
+    $('syncToken').hidden = connected;
+    document.querySelector('.sync-box').classList.toggle('connected', connected);
+    $('syncConnect').textContent = connected ? '지금 동기화' : '연결';
+    $('syncConnect').style.flex = connected ? '1' : '';
+    if (!connected) $('syncToken').placeholder = 'GitHub 동기화 토큰';
   }
   function scheduleSync(){
     if (!syncToken()) return;
