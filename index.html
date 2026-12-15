@@ -279,6 +279,17 @@
   @media(max-width:640px){.lunar-date{font-size:8px}}
   body.mobile-mode .lunar-date{font-size:8px}
 
+  .settings-display{margin:14px 0;padding:16px;border:1px solid var(--border);border-radius:14px;background:#fbfbfe}
+  .settings-display h3{margin:0 0 6px;font-size:15px}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .setting-row p{margin:0;color:var(--muted);font-size:13px}
+  .switch{position:relative;flex:0 0 auto;width:52px;height:30px;cursor:pointer}
+  .switch input{position:absolute;opacity:0;width:0;height:0}
+  .switch span{position:absolute;inset:0;border-radius:999px;background:#cfd3e3;transition:.2s}
+  .switch span:before{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);transition:.2s}
+  .switch input:checked+span{background:var(--accent)}
+  .switch input:checked+span:before{transform:translateX(22px)}
+
 </style>
 </head>
 <body>
@@ -335,6 +346,18 @@
   <section class="panel settings-view" id="settingsView" hidden>
     <h2>설정</h2>
     <p class="settings-desc">동기화와 백업은 여기서 관리해요.</p>
+    <div class="settings-display">
+      <div class="setting-row">
+        <div>
+          <h3>음력 날짜 표시</h3>
+          <p>달력 날짜 옆에 음력을 작은 글자로 보여줘요.</p>
+        </div>
+        <label class="switch" aria-label="음력 날짜 표시">
+          <input id="lunarToggle" type="checkbox" checked>
+          <span></span>
+        </label>
+      </div>
+    </div>
       <div class="sync-box">
         <h3>PC · 휴대폰 자동 동기화</h3>
         <div class="sync-status" id="syncStatus">동기화가 연결되지 않았어요.</div>
@@ -592,7 +615,7 @@
       const dayExpense = dayMemos.reduce((s,m)=>s+Number(m.expense||0),0);
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
-        <span class="day-head"><span class="day-num">${date.getDate()}</span><span class="lunar-date">${lunarLabel(date)}</span></span>
+        <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:}</span>
         ${dayMemos.length?`<span class="memo-count" aria-label="메모 ${dayMemos.length}개">메모 ${dayMemos.length}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
       </button>`;
@@ -795,6 +818,14 @@
     e.target.value = '';
   });
 
+  let showLunar = localStorage.getItem('dohwa-note-show-lunar') !== 'off';
+  const lunarToggle = $('lunarToggle');
+  lunarToggle.checked = showLunar;
+  lunarToggle.addEventListener('change', () => {
+    showLunar = lunarToggle.checked;
+    localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
+    render();
+  });
   const viewToggle = $('addTop');
   const actualMobile = window.matchMedia('(pointer: coarse) and (max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   document.body.classList.toggle('actual-mobile', actualMobile);
