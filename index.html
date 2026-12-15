@@ -738,9 +738,16 @@
   }
   function memosOn(key){ return memos.filter(m => occursOn(m,key)); }
   function sortMemosForDate(list, key){
+    const groupOf = memo => Number(memo.income) > 0 ? 0 : (Number(memo.expense) > 0 ? 1 : 2);
+    const amountOf = memo => groupOf(memo) === 0 ? Number(memo.income||0) : Number(memo.expense||0);
+    const orderOf = memo => memo.calendarOrders && Number.isFinite(Number(memo.calendarOrders[key])) ? Number(memo.calendarOrders[key]) : Infinity;
     return [...list].sort((a,b) => {
-      const aOrder = a.calendarOrders && Number.isFinite(Number(a.calendarOrders[key])) ? Number(a.calendarOrders[key]) : Infinity;
-      const bOrder = b.calendarOrders && Number.isFinite(Number(b.calendarOrders[key])) ? Number(b.calendarOrders[key]) : Infinity;
+      const groupDiff = groupOf(a) - groupOf(b);
+      if (groupDiff) return groupDiff;
+      const aOrder = orderOf(a), bOrder = orderOf(b);
+      if (Number.isFinite(aOrder) && Number.isFinite(bOrder) && aOrder !== bOrder) return aOrder - bOrder;
+      const amountDiff = amountOf(b) - amountOf(a);
+      if (amountDiff) return amountDiff;
       return aOrder - bOrder;
     });
   }
