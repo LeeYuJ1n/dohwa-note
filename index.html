@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="도화가 NOTE">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="logo.svg" type="image/png">
+<link rel="apple-touch-icon" href="logo.svg">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>도화가 NOTE</title>
 <meta name="description" content="달력으로 보는 개인 메모, 수입과 지출 기록">
@@ -247,14 +248,22 @@
   .settings-backup .data-tools{margin-top:12px;padding-top:0;border-top:0}
   @media(max-width:640px){.settings-view{padding:15px}}
 
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand-logo{width:48px;height:48px;object-fit:contain;flex:0 0 auto}
+  @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
+  body.mobile-mode .brand-logo{width:42px;height:42px}
+
 </style>
 </head>
 <body>
 <main class="wrap">
   <header>
-    <div>
-      <h1>도화가 <span>NOTE</span></h1>
-      <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
+    <div class="brand">
+      <img class="brand-logo" src="logo.svg" alt="도화가 NOTE 로고">
+      <div>
+        <h1>도화가 <span>NOTE</span></h1>
+        <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
+      </div>
     </div>
     <nav class="tabs" aria-label="메뉴"><button type="button" class="tab active" data-view="calendar">달력</button><button type="button" class="tab" data-view="repeat">반복</button><button type="button" class="tab" data-view="settings">설정</button></nav>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환">📱</button>
