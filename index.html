@@ -337,14 +337,21 @@
   .expense-top-date{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:700}
   .expense-top-amount{color:var(--red);font-weight:900;white-space:nowrap}
 
-  #expenseDialog{overflow:hidden}
-  #expenseDialog .expense-list-wrap{max-height:min(94dvh,820px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}
-  #expenseDialog .expense-list{max-height:none;overflow:visible}
-  @media(max-width:640px){#expenseDialog .expense-list-wrap{max-height:94dvh}}
-  body.mobile-mode #expenseDialog .expense-list-wrap{max-height:94dvh}
+  #expenseDialog,#incomeDialog{overflow:hidden}
+  #expenseDialog .expense-list-wrap,#incomeDialog .expense-list-wrap{max-height:min(94dvh,820px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}
+  #expenseDialog .expense-list,#incomeDialog .expense-list{max-height:none;overflow:visible}
+  @media(max-width:640px){#expenseDialog .expense-list-wrap,#incomeDialog .expense-list-wrap{max-height:94dvh}}
+  body.mobile-mode #expenseDialog .expense-list-wrap,#incomeDialog .expense-list-wrap{max-height:94dvh}
 
-  #expenseDialog{transition:transform .18s ease,opacity .18s ease}
-  #expenseDialog.dragging{transition:none}
+  #expenseDialog,#incomeDialog{transition:transform .18s ease,opacity .18s ease}
+  #expenseDialog.dragging,#incomeDialog.dragging{transition:none}
+
+  button.sum.income-summary:hover{outline:2px solid #bfe8d2}
+  #incomeDialog .expense-list-total,#incomeDialog .expense-row-amount,#incomeDialog .expense-top-amount{color:var(--green)}
+  #incomeDialog .expense-top-row{background:#edf9f2}
+  #incomeDialog .expense-top-row:hover{background:#ddf3e7}
+  #incomeDialog .expense-rank{background:var(--green)}
+  #incomeDialog .expense-row:hover{background:#f3fbf6}
 
 </style>
 </head>
@@ -364,7 +371,7 @@
 
 
   <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
-    <div class="sum"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong></div>
+    <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong></button>
     <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong></button>
     <div class="sum"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong></div>
   </section>
@@ -519,6 +526,18 @@
     <div class="expense-top" id="expenseTop"></div>
     <div class="expense-list" id="expenseList"></div>
     <div class="detail-actions"><button class="btn" id="expenseClose" type="button">닫기</button></div>
+  </div>
+</dialog>
+
+<dialog id="incomeDialog">
+  <div class="expense-list-wrap">
+    <div class="expense-list-head">
+      <div><div class="detail-date" id="incomeListMonth"></div><h2>수입 내역</h2></div>
+      <div class="expense-list-total" id="incomeListTotal"></div>
+    </div>
+    <div class="expense-top" id="incomeTop"></div>
+    <div class="expense-list" id="incomeList"></div>
+    <div class="detail-actions"><button class="btn" id="incomeClose" type="button">닫기</button></div>
   </div>
 </dialog>
 
@@ -803,7 +822,11 @@
     if (!$('detailDialog').open) $('detailDialog').showModal();
   }
 
-  function openExpenseList(){
+  function openMoneyList(type){
+    const isIncome = type === 'income';
+    const label = isIncome ? '수입' : '지출';
+    const sign = isIncome ? '+' : '-';
+    const prefix = isIncome ? 'income' : 'expense';
     const year = view.getFullYear();
     const month = view.getMonth();
     const lastDay = new Date(year, month+1, 0).getDate();
@@ -813,32 +836,36 @@
       const date = new Date(year, month, day);
       const key = toKey(date);
       memosOn(key)
-        .filter(memo => Number(memo.expense||0) > 0)
+        .filter(memo => Number(memo[type]||0) > 0)
         .forEach(memo => rows.push({memo, key, date}));
     }
-    const total = rows.reduce((sum,row) => sum + Number(row.memo.expense||0), 0);
-    $('expenseListMonth').textContent = `${year}년 ${month+1}월`;
-    $('expenseListTotal').textContent = money(total);
-    const topRows = [...rows].sort((a,b) => Number(b.memo.expense||0) - Number(a.memo.expense||0)).slice(0,3);
-    $('expenseTop').innerHTML = topRows.length ? `<h3>지출 TOP 3</h3><div class="expense-top-list">${topRows.map((row,index) => `
-      <button class="expense-top-row" type="button" data-expense-memo-id="${row.memo.id}" data-expense-date="${row.key}">
+    const total = rows.reduce((sum,row) => sum + Number(row.memo[type]||0), 0);
+    $(prefix+'ListMonth').textContent = `${year}년 ${month+1}월`;
+    $(prefix+'ListTotal').textContent = money(total);
+    const topRows = [...rows].sort((a,b) => Number(b.memo[type]||0) - Number(a.memo[type]||0)).slice(0,3);
+    $(prefix+'Top').innerHTML = topRows.length ? `<h3>${label} TOP 3</h3><div class="expense-top-list">${topRows.map((row,index) => `
+      <button class="expense-top-row" type="button" data-money-memo-id="${row.memo.id}" data-money-date="${row.key}">
         <span class="expense-rank">${index+1}</span>
         <span class="expense-top-main"><span class="expense-top-title">${escapeHtml(row.memo.title)}</span><span class="expense-top-date">${row.date.getMonth()+1}월 ${row.date.getDate()}일 (${weekdays[row.date.getDay()]})</span></span>
-        <span class="expense-top-amount">-${money(row.memo.expense)}</span>
+        <span class="expense-top-amount">${sign}${money(row.memo[type])}</span>
       </button>`).join('')}</div>` : '';
-    $('expenseList').innerHTML = rows.length ? rows.map(row => `
-      <button class="expense-row" type="button" data-expense-memo-id="${row.memo.id}" data-expense-date="${row.key}">
+    $(prefix+'List').innerHTML = rows.length ? rows.map(row => `
+      <button class="expense-row" type="button" data-money-memo-id="${row.memo.id}" data-money-date="${row.key}">
         <span class="expense-row-date">${row.date.getMonth()+1}월 ${row.date.getDate()}일 (${weekdays[row.date.getDay()]})</span>
         <span class="expense-row-title">${escapeHtml(row.memo.title)}</span>
-        <span class="expense-row-amount">-${money(row.memo.expense)}</span>
-      </button>`).join('') : '<div class="expense-empty">이번 달 지출 내역이 없어요.</div>';
-    if (!$('expenseDialog').open) $('expenseDialog').showModal();
+        <span class="expense-row-amount">${sign}${money(row.memo[type])}</span>
+      </button>`).join('') : `<div class="expense-empty">이번 달 ${label} 내역이 없어요.</div>`;
+    const dialog = $(prefix+'Dialog');
+    dialog.querySelector('.expense-list-wrap').scrollTop = 0;
+    if (!dialog.open) dialog.showModal();
   }
-  $('expenseSummary').addEventListener('click', openExpenseList);
+  $('incomeSummary').addEventListener('click', () => openMoneyList('income'));
+  $('expenseSummary').addEventListener('click', () => openMoneyList('expense'));
+  $('incomeClose').addEventListener('click', () => $('incomeDialog').close());
   $('expenseClose').addEventListener('click', () => $('expenseDialog').close());
 
-  (() => {
-    const dialog = $('expenseDialog');
+  ['expenseDialog','incomeDialog'].forEach(dialogId => {
+    const dialog = $(dialogId);
     const scroller = dialog.querySelector('.expense-list-wrap');
     let startY = 0;
     let startX = 0;
@@ -879,14 +906,16 @@
     scroller.addEventListener('touchend', finish, {passive:true});
     scroller.addEventListener('touchcancel', reset, {passive:true});
     dialog.addEventListener('close', reset);
-  })();
-  $('expenseDialog').addEventListener('click', event => {
-    const row = event.target.closest('[data-expense-memo-id]');
-    if (!row) return;
-    const memo = memos.find(m => m.id === row.dataset.expenseMemoId);
-    if (!memo) return;
-    $('expenseDialog').close();
-    openDetail(memo, row.dataset.expenseDate);
+  });
+  ['expenseDialog','incomeDialog'].forEach(dialogId => {
+    $(dialogId).addEventListener('click', event => {
+      const row = event.target.closest('[data-money-memo-id]');
+      if (!row) return;
+      const memo = memos.find(m => m.id === row.dataset.moneyMemoId);
+      if (!memo) return;
+      $(dialogId).close();
+      openDetail(memo, row.dataset.moneyDate);
+    });
   });
   $('detailClose').addEventListener('click', () => $('detailDialog').close());
   $('detailEdit').addEventListener('click', () => {
