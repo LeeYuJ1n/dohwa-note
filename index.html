@@ -904,7 +904,7 @@
   function scheduleSync(){
     if (!syncToken()) return;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => syncNow(), 250);
+    syncTimer = setTimeout(() => syncNow(), 100);
   }
   function encodeBase64(text){
     const bytes = new TextEncoder().encode(text);
@@ -937,7 +937,7 @@
       let remote = [];
       let remoteSettings = null;
       let sha = null;
-      const getRes = await fetch(SYNC_API, {headers, cache:'no-store'});
+      const getRes = await fetch(`${SYNC_API}?t=${Date.now()}`, {headers, cache:'no-store'});
       if (getRes.ok) {
         const file = await getRes.json();
         sha = file.sha;
@@ -970,7 +970,12 @@
       }
       const merged = mergeMemos(memos, remote);
       const mergedPayload = {memos:merged, settings:mergedSettings};
-      const remotePayload = {memos:mergeMemos(remote, []), settings:remoteSettings};
+      const normalizedRemoteSettings = remoteSettings ? {
+        showLunar:remoteSettings.showLunar !== false,
+        currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won',
+        updatedAt:Number(remoteSettings.updatedAt || 0)
+      } : null;
+      const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings};
       const mergedText = JSON.stringify(mergedPayload, null, 2);
       const remoteText = JSON.stringify(remotePayload, null, 2);
       memos = merged;
@@ -989,6 +994,7 @@
       setSyncStatus(`자동 동기화 연결됨 · 마지막 동기화 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`);
     } catch (error) {
       setSyncStatus(`동기화 실패: ${error.message}`);
+      if (String(error.message).includes('동시에')) setTimeout(() => syncNow(), 500);
     } finally {
       syncing = false;
       if (syncQueued) {
@@ -1013,7 +1019,7 @@
   });
   setSyncStatus(syncToken() ? '자동 동기화 연결됨' : '동기화가 연결되지 않았어요.');
   if (syncToken()) syncNow();
-  setInterval(() => { if (!document.hidden) syncNow(); }, 5000);
+  setInterval(() => { if (!document.hidden) syncNow(); }, 2000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
   window.addEventListener('focus', () => syncNow());
   window.addEventListener('pageshow', () => syncNow());
