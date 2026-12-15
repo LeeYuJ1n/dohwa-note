@@ -615,7 +615,7 @@
       const dayExpense = dayMemos.reduce((s,m)=>s+Number(m.expense||0),0);
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
-        <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:}</span>
+        <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
         ${dayMemos.length?`<span class="memo-count" aria-label="메모 ${dayMemos.length}개">메모 ${dayMemos.length}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
       </button>`;
