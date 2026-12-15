@@ -1305,10 +1305,10 @@
     button.addEventListener('click', () => {
       const rule = resetRules[button.dataset.reset];
       if (!rule) return;
-      const targets = memos.filter(memo => !memo.deletedAt && rule.matches(memo));
-      if (!targets.length) { alert('삭제할 내용이 없어요.'); return; }
-      if (!confirm(`${rule.label}을(를) 할까요?\n메모 ${targets.length}개가 삭제되고 되돌릴 수 없어요.`)) return;
       if (!confirm('정말 초기화 하시겠습니까?')) return;
+      const targets = memos.filter(memo => !memo.deletedAt && rule.matches(memo));
+      if (!targets.length) { alert('삭제할 내용이 없습니다.'); return; }
+      if (!confirm(`${rule.label}을(를) 할까요?\n메모 ${targets.length}개가 삭제되고 되돌릴 수 없어요.`)) return;
       const now = Date.now();
       targets.forEach(memo => { memo.deletedAt = now; });
       save();
