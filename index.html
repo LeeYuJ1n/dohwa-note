@@ -881,7 +881,13 @@
       diff: item.next ? Math.round((parseKey(item.next) - today) / 86400000) : Infinity
     }));
     const urgentItems = withDiff.filter(item => item.diff <= 7);
-    const otherItems = withDiff.filter(item => item.diff > 7);
+    const otherItems = withDiff.filter(item => item.diff > 7).sort((a,b) => {
+      if (a.diff !== b.diff) return a.diff - b.diff;
+      const aOrder = Number.isFinite(Number(a.memo.sortOrder)) && a.memo.sortOrder !== undefined && a.memo.sortOrder !== null ? Number(a.memo.sortOrder) : Infinity;
+      const bOrder = Number.isFinite(Number(b.memo.sortOrder)) && b.memo.sortOrder !== undefined && b.memo.sortOrder !== null ? Number(b.memo.sortOrder) : Infinity;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return a.memo.title.localeCompare(b.memo.title,'ko');
+    });
     const repeatItemHtml = ({memo,next,diff}) => {
       let dday = '종료';
       let nextText = '다음 일정 없음';
