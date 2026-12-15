@@ -1215,6 +1215,7 @@
     $('fieldContent').value = memo?.content || '';
     $('fieldIncome').value = memo?.income ? Number(memo.income).toLocaleString('ko-KR') : '';
     $('fieldExpense').value = memo?.expense ? Number(memo.expense).toLocaleString('ko-KR') : '';
+    updateMoneyLabels();
     $('fieldRepeat').value = memo?.repeat || 'none';
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
     $('fieldDone').checked = memo ? isDone(memo, selectedKey) : false;
@@ -1223,6 +1224,29 @@
   }
 
 
+
+  function koreanMoneyText(amount){
+    if (!amount) return '';
+    const units = [['조',1000000000000],['억',100000000],['만',10000]];
+    const parts = [];
+    let remaining = amount;
+    units.forEach(([label,value]) => {
+      if (remaining >= value) {
+        const group = Math.floor(remaining / value);
+        parts.push(`${group.toLocaleString('ko-KR')}${label}`);
+        remaining %= value;
+      }
+    });
+    if (remaining) parts.push(remaining.toLocaleString('ko-KR'));
+    return `${parts.join(' ')}원`;
+  }
+  function updateMoneyLabels(){
+    const symbol = currencyUnit === 'symbol';
+    const income = Number($('fieldIncome').value.replace(/,/g,'') || 0);
+    const expense = Number($('fieldExpense').value.replace(/,/g,'') || 0);
+    $('incomeLabel').textContent = income ? `수입 ${koreanMoneyText(income)}` : (symbol ? '수입 (₩)' : '수입 (원)');
+    $('expenseLabel').textContent = expense ? `지출 ${koreanMoneyText(expense)}` : (symbol ? '지출 (₩)' : '지출 (원)');
+  }
   function formatMoneyInput(input){
     const cursor = input.selectionStart ?? input.value.length;
     const digitsBeforeCursor = input.value.slice(0,cursor).replace(/\D/g,'').length;
@@ -1237,7 +1261,7 @@
     input.setSelectionRange(nextCursor,nextCursor);
   }
   ['fieldIncome','fieldExpense'].forEach(id => {
-    $(id).addEventListener('input', event => formatMoneyInput(event.target));
+    $(id).addEventListener('input', event => { formatMoneyInput(event.target); updateMoneyLabels(); });
   });
 
   $('memoForm').addEventListener('submit', e => {
@@ -1382,8 +1406,7 @@
     $('currencySymbol').classList.toggle('active', symbol);
     $('currencyWon').setAttribute('aria-pressed', String(!symbol));
     $('currencySymbol').setAttribute('aria-pressed', String(symbol));
-    $('incomeLabel').textContent = symbol ? '수입 (₩)' : '수입 (원)';
-    $('expenseLabel').textContent = symbol ? '지출 (₩)' : '지출 (원)';
+    updateMoneyLabels();
     render();
   }
   function chooseCurrencyUnit(unit){
