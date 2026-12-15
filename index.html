@@ -366,6 +366,10 @@
     body:not(.mobile-mode) #incomeDialog .expense-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
   }
 
+  .sum-diff{display:block;margin-top:6px;color:var(--muted);font-size:12px;font-weight:700;line-height:1.35;letter-spacing:-.02em}
+  @media(max-width:640px){.sum-diff{font-size:11px}}
+  body.mobile-mode .sum-diff{font-size:11px}
+
 </style>
 </head>
 <body>
@@ -384,8 +388,8 @@
 
 
   <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
-    <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong></button>
-    <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong></button>
+    <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong><span class="sum-diff" id="incomeDiff"></span></button>
+    <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong><span class="sum-diff" id="expenseDiff"></span></button>
     <div class="sum"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong></div>
   </section>
 
@@ -740,6 +744,28 @@
     $('sumIncome').textContent = money(income);
     $('sumExpense').textContent = money(expense);
     $('sumBalance').textContent = money(income-expense);
+    const prevDate = new Date(year, month-1, 1);
+    const prevYear = prevDate.getFullYear(), prevMonth = prevDate.getMonth();
+    const prevLastDay = new Date(prevYear, prevMonth+1, 0).getDate();
+    let prevIncome = 0, prevExpense = 0;
+    for (let day=1; day<=prevLastDay; day++){
+      memosOn(toKey(new Date(prevYear, prevMonth, day))).forEach(m => {
+        prevIncome += Number(m.income||0);
+        prevExpense += Number(m.expense||0);
+      });
+    }
+    const incomeDiff = income - prevIncome;
+    const expenseDiff = expense - prevExpense;
+    $('incomeDiff').textContent = incomeDiff > 0
+      ? `저번달보다 ${money(incomeDiff)} 더 벌었어요`
+      : incomeDiff < 0
+        ? `저번달보다 ${money(-incomeDiff)} 덜 벌었어요`
+        : '저번달과 수입이 같아요';
+    $('expenseDiff').textContent = expenseDiff > 0
+      ? `저번달보다 ${money(expenseDiff)} 더 썼어요`
+      : expenseDiff < 0
+        ? `저번달보다 ${money(-expenseDiff)} 덜 썼어요`
+        : '저번달과 지출이 같아요';
     document.querySelectorAll('.day').forEach(el => el.addEventListener('click', event => {
       selectedKey = el.dataset.date;
       const d = parseKey(selectedKey);
