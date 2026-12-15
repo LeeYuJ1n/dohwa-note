@@ -391,6 +391,25 @@
   .repeat-group-count{color:var(--muted);font-size:12px;font-weight:800}
   .repeat-group-empty{color:var(--muted);padding:16px 0 18px;text-align:center;font-size:13px}
 
+  button.month-title{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:8px;padding:6px 8px}
+  button.month-title:hover{background:#f3f1fb;color:var(--accent)}
+  .date-picker{padding:20px}
+  .date-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .date-picker-selects{display:flex;gap:7px;align-items:center}
+  .date-picker-selects select{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;font:inherit;font-weight:800;color:var(--ink)}
+  .date-picker-weekdays,.date-picker-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .date-picker-weekdays div{text-align:center;color:var(--muted);font-size:12px;font-weight:800;padding:5px 0}
+  .date-picker-weekdays div:first-child{color:var(--red)}
+  .date-picker-weekdays div:last-child{color:var(--blue)}
+  .date-picker-day{border:0;background:transparent;border-radius:50%;aspect-ratio:1;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+  .date-picker-day:hover{background:#f3f1fb}
+  .date-picker-day.other{color:#c2c6d4}
+  .date-picker-day.today{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+  .date-picker-day.selected{background:var(--accent);color:#fff}
+  .date-picker-day.sun{color:var(--red)}
+  .date-picker-day.sat{color:var(--blue)}
+  .date-picker-day.selected.sun,.date-picker-day.selected.sat{color:#fff}
+
 </style>
 </head>
 <body>
@@ -417,7 +436,7 @@
   <div class="toolbar" id="calendarToolbar">
     <div class="month-nav">
       <button class="btn" id="prevMonth" aria-label="이전 달">‹</button>
-      <div class="month-title" id="monthTitle"></div>
+      <button class="month-title" id="monthTitle" type="button" title="날짜 선택 달력 열기"></button>
       <button class="btn" id="nextMonth" aria-label="다음 달">›</button>
     </div>
     <button class="btn" id="todayBtn">오늘</button>
@@ -576,6 +595,22 @@
     <div class="expense-top" id="incomeTop"></div>
     <div class="expense-list" id="incomeList"></div>
     <div class="detail-actions"><button class="btn" id="incomeClose" type="button">닫기</button></div>
+  </div>
+</dialog>
+
+<dialog id="datePickerDialog">
+  <div class="date-picker">
+    <div class="date-picker-head">
+      <button class="btn" id="pickerPrevMonth" type="button" aria-label="이전 달">‹</button>
+      <div class="date-picker-selects">
+        <select id="pickerYear" aria-label="연도 선택"></select>
+        <select id="pickerMonth" aria-label="월 선택"></select>
+      </div>
+      <button class="btn" id="pickerNextMonth" type="button" aria-label="다음 달">›</button>
+    </div>
+    <div class="date-picker-weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+    <div class="date-picker-grid" id="datePickerGrid"></div>
+    <div class="detail-actions"><button class="btn" id="datePickerClose" type="button">닫기</button></div>
   </div>
 </dialog>
 
@@ -1171,6 +1206,51 @@
 
   $('cancelBtn').addEventListener('click', () => $('memoDialog').close());
   $('addSelected').addEventListener('click', () => openDialog());
+
+  let pickerView = new Date(view.getFullYear(), view.getMonth(), 1);
+  function renderDatePicker(){
+    const year = pickerView.getFullYear();
+    const month = pickerView.getMonth();
+    const yearSelect = $('pickerYear');
+    const monthSelect = $('pickerMonth');
+    if (!yearSelect.options.length) {
+      const currentYear = new Date().getFullYear();
+      for (let y=currentYear-20; y<=currentYear+20; y++) yearSelect.add(new Option(`${y}년`, y));
+      for (let m=0; m<12; m++) monthSelect.add(new Option(`${m+1}월`, m));
+    }
+    yearSelect.value = String(year);
+    monthSelect.value = String(month);
+    const first = new Date(year, month, 1);
+    const start = new Date(year, month, 1-first.getDay());
+    const todayKey = toKey(new Date());
+    let html = '';
+    for (let i=0;i<42;i++){
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate()+i);
+      const key = toKey(date);
+      const classes = ['date-picker-day', date.getMonth()!==month?'other':'', key===todayKey?'today':'', key===selectedKey?'selected':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
+      html += `<button class="${classes}" type="button" data-picker-date="${key}" aria-label="${date.getFullYear()}년 ${date.getMonth()+1}월 ${date.getDate()}일">${date.getDate()}</button>`;
+    }
+    $('datePickerGrid').innerHTML = html;
+    $('datePickerGrid').querySelectorAll('[data-picker-date]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedKey = button.dataset.pickerDate;
+        const selected = parseKey(selectedKey);
+        view = new Date(selected.getFullYear(), selected.getMonth(), 1);
+        $('datePickerDialog').close();
+        render();
+      });
+    });
+  }
+  $('monthTitle').addEventListener('click', () => {
+    pickerView = new Date(view.getFullYear(), view.getMonth(), 1);
+    renderDatePicker();
+    if (!$('datePickerDialog').open) $('datePickerDialog').showModal();
+  });
+  $('pickerPrevMonth').addEventListener('click', () => { pickerView = addMonths(pickerView,-1); renderDatePicker(); });
+  $('pickerNextMonth').addEventListener('click', () => { pickerView = addMonths(pickerView,1); renderDatePicker(); });
+  $('pickerYear').addEventListener('change', event => { pickerView = new Date(Number(event.target.value), pickerView.getMonth(), 1); renderDatePicker(); });
+  $('pickerMonth').addEventListener('change', event => { pickerView = new Date(pickerView.getFullYear(), Number(event.target.value), 1); renderDatePicker(); });
+  $('datePickerClose').addEventListener('click', () => $('datePickerDialog').close());
   $('prevMonth').addEventListener('click', () => { view = addMonths(view,-1); render(); });
   $('nextMonth').addEventListener('click', () => { view = addMonths(view,1); render(); });
   $('todayBtn').addEventListener('click', () => {
