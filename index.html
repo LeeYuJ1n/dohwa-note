@@ -138,6 +138,44 @@
     .form-actions button{flex:1;min-height:46px}
   }
 
+  .view-toggle{white-space:nowrap}
+  /* Forced mobile view on PC */
+  body.mobile-mode{background:#dfe3ec}
+  body.mobile-mode .wrap{max-width:430px;min-height:100dvh;background:var(--bg);box-shadow:0 0 0 1px #d3d8e4,0 18px 50px rgba(30,32,50,.18);padding:10px 10px calc(92px + env(safe-area-inset-bottom))}
+  body.mobile-mode header{flex-wrap:wrap;padding:13px 14px 10px;gap:10px}
+  body.mobile-mode header>div{flex:1;min-width:0}
+  body.mobile-mode h1{font-size:20px}
+  body.mobile-mode .sub{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.mobile-mode .tabs{display:flex;order:3;width:100%;gap:20px;overflow-x:auto;scrollbar-width:none;padding-top:2px}
+  body.mobile-mode .tabs::-webkit-scrollbar{display:none}
+  body.mobile-mode .tabs span{white-space:nowrap}
+  body.mobile-mode .add-main{position:fixed;right:max(18px,calc(50% - 197px));bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;font-size:34px;box-shadow:0 10px 26px rgba(124,92,255,.38);z-index:20}
+  body.mobile-mode .notice{font-size:12px;padding:10px 12px}
+  body.mobile-mode .toolbar{position:sticky;top:8px;z-index:10;padding:8px 10px}
+  body.mobile-mode .month-title{min-width:104px;font-size:17px}
+  body.mobile-mode .btn{min-height:38px;padding:7px 11px}
+  body.mobile-mode .summary{gap:7px}
+  body.mobile-mode .sum{padding:11px 10px}
+  body.mobile-mode .sum small{font-size:11px;white-space:nowrap}
+  body.mobile-mode .sum strong{font-size:16px;white-space:nowrap}
+  body.mobile-mode .layout{grid-template-columns:1fr;gap:10px}
+  body.mobile-mode .weekdays div{padding:8px 2px;font-size:12px}
+  body.mobile-mode .day{min-height:66px;padding:5px 4px}
+  body.mobile-mode .day-num{min-width:23px;height:23px;font-size:13px}
+  body.mobile-mode .mini{font-size:10px;padding:2px 3px;margin-top:3px}
+  body.mobile-mode .mini-money{display:none}
+  body.mobile-mode .side{padding:14px}
+  body.mobile-mode .side h2{font-size:16px}
+  body.mobile-mode .add-small{min-height:38px}
+  body.mobile-mode .memo{padding:12px 0}
+  body.mobile-mode .actions button{min-height:36px;padding:7px 12px}
+  body.mobile-mode .data-tools .btn{flex:1;text-align:center}
+  body.mobile-mode dialog{width:min(430px,100%);max-height:94dvh;margin:auto auto 0;border-radius:18px 18px 0 0}
+  body.mobile-mode form{padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;max-height:94dvh}
+  body.mobile-mode input,body.mobile-mode textarea,body.mobile-mode select{font-size:16px;min-height:46px}
+  body.mobile-mode .form-actions{position:sticky;bottom:0;background:#fff;padding-top:10px}
+  body.mobile-mode .form-actions button{flex:1;min-height:46px}
+
 </style>
 </head>
 <body>
@@ -148,6 +186,7 @@
       <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
     </div>
     <nav class="tabs" aria-label="메뉴"><span class="active">달력</span><span>메모</span><span>수입 · 지출</span><span>반복</span></nav>
+    <button class="btn view-toggle" id="viewToggle" type="button" aria-pressed="false">📱 모바일 버전</button>
     <button class="add-main" id="addTop" aria-label="메모 추가">+</button>
   </header>
 
@@ -457,6 +496,16 @@
     } catch { alert('백업 파일을 읽을 수 없어요.'); }
     e.target.value = '';
   });
+
+  const viewToggle = $('viewToggle');
+  function applyViewMode(mobile){
+    document.body.classList.toggle('mobile-mode', mobile);
+    viewToggle.textContent = mobile ? '🖥 PC 버전' : '📱 모바일 버전';
+    viewToggle.setAttribute('aria-pressed', String(mobile));
+    try { localStorage.setItem('dohwa-note-view', mobile ? 'mobile' : 'pc'); } catch {}
+  }
+  applyViewMode(localStorage.getItem('dohwa-note-view') === 'mobile');
+  viewToggle.addEventListener('click', () => applyViewMode(!document.body.classList.contains('mobile-mode')));
 
   render();
 })();
