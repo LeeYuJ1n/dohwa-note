@@ -390,7 +390,7 @@
   <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
     <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong><span class="sum-diff" id="incomeDiff"></span></button>
     <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong><span class="sum-diff" id="expenseDiff"></span></button>
-    <div class="sum"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong></div>
+    <div class="sum"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong><span class="sum-diff" id="balanceDiff"></span></div>
   </section>
 
   <div class="toolbar" id="calendarToolbar">
@@ -756,6 +756,7 @@
     }
     const incomeDiff = income - prevIncome;
     const expenseDiff = expense - prevExpense;
+    const balanceDiff = (income - expense) - (prevIncome - prevExpense);
     $('incomeDiff').textContent = incomeDiff > 0
       ? `저번달보다 ${money(incomeDiff)} 더 벌었어요`
       : incomeDiff < 0
@@ -766,6 +767,11 @@
       : expenseDiff < 0
         ? `저번달보다 ${money(-expenseDiff)} 덜 썼어요`
         : '저번달과 지출이 같아요';
+    $('balanceDiff').textContent = balanceDiff > 0
+      ? `저번달보다 ${money(balanceDiff)} 더 벌었어요`
+      : balanceDiff < 0
+        ? `저번달보다 ${money(-balanceDiff)} 덜 벌었어요`
+        : '저번달과 순수익이 같아요';
     document.querySelectorAll('.day').forEach(el => el.addEventListener('click', event => {
       selectedKey = el.dataset.date;
       const d = parseKey(selectedKey);
