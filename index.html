@@ -192,6 +192,22 @@
   .detail-actions button{flex:1;min-height:42px}
   .danger{border:1px solid #f0caca;background:#fff;color:var(--red);border-radius:8px;padding:10px 14px;font-weight:750}
 
+  .tabs .tab{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:6px 2px}
+  .tabs .tab.active{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+  .repeat-view{padding:18px}
+  .repeat-view h2{margin:0;font-size:19px}
+  .repeat-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+  .repeat-count{color:var(--muted);font-size:13px;font-weight:700}
+  .repeat-item{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:15px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .repeat-item:last-child{border-bottom:0}
+  .repeat-title{font-weight:800;font-size:16px;word-break:break-word}
+  .repeat-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .dday{text-align:right;flex:0 0 auto}
+  .dday strong{display:block;color:var(--accent);font-size:22px;letter-spacing:-.03em}
+  .dday span{color:var(--muted);font-size:12px;font-weight:700}
+  .repeat-ended{opacity:.55}
+  @media(max-width:640px){.repeat-view{padding:14px}.dday strong{font-size:19px}}
+
 </style>
 </head>
 <body>
@@ -201,7 +217,7 @@
       <h1>도화가 <span>NOTE</span></h1>
       <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
     </div>
-    <nav class="tabs" aria-label="메뉴"><span class="active">달력</span><span>메모</span><span>수입 · 지출</span><span>반복</span></nav>
+    <nav class="tabs" aria-label="메뉴"><button type="button" class="tab active" data-view="calendar">달력</button><button type="button" class="tab" data-view="repeat">반복</button></nav>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환">📱</button>
   </header>
 
@@ -211,7 +227,7 @@
     기기를 바꾸기 전에는 아래 백업 내보내기를 해주세요.
   </div>
 
-  <div class="toolbar">
+  <div class="toolbar" id="calendarToolbar">
     <div class="month-nav">
       <button class="btn" id="prevMonth" aria-label="이전 달">‹</button>
       <div class="month-title" id="monthTitle"></div>
@@ -220,13 +236,13 @@
     <button class="btn" id="todayBtn">오늘</button>
   </div>
 
-  <section class="summary" aria-label="이번 달 합계">
+  <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
     <div class="sum"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong></div>
     <div class="sum"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong></div>
     <div class="sum"><small>수입 - 지출</small><strong class="balance" id="sumBalance">0원</strong></div>
   </section>
 
-  <div class="layout">
+  <div class="layout" id="calendarLayout">
     <section class="panel" aria-label="달력">
       <div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
       <div class="calendar" id="calendar"></div>
@@ -245,6 +261,13 @@
       </div>
     </aside>
   </div>
+  <section class="panel repeat-view" id="repeatView" hidden>
+    <div class="repeat-head">
+      <h2>반복 일정</h2>
+      <span class="repeat-count" id="repeatCount"></span>
+    </div>
+    <div id="repeatList"></div>
+  </section>
 </main>
 
 <dialog id="memoDialog">
@@ -365,6 +388,78 @@
     return !!memo.done;
   }
   function memosOn(key){ return memos.filter(m => occursOn(m,key)); }
+
+
+  function nextOccurrence(memo){
+    const today = parseKey(toKey(new Date()));
+    let cursor = new Date(Math.max(today, parseKey(memo.date)));
+    for (let i=0;i<3700;i++){
+      const key = toKey(cursor);
+      if (memo.repeatEnd && key > memo.repeatEnd) return null;
+      if (occursOn(memo, key)) return key;
+      cursor.setDate(cursor.getDate()+1);
+    }
+    return null;
+  }
+  function renderRepeat(){
+    const items = memos
+      .filter(m => m.repeat && m.repeat !== 'none')
+      .map(memo => ({memo, next: nextOccurrence(memo)}))
+      .sort((a,b) => {
+        if (!a.next && !b.next) return a.memo.title.localeCompare(b.memo.title,'ko');
+        if (!a.next) return 1;
+        if (!b.next) return -1;
+        return a.next.localeCompare(b.next);
+      });
+    $('repeatCount').textContent = `${items.length}개`;
+    if (!items.length) {
+      $('repeatList').innerHTML = '<div class="empty">반복으로 설정된 메모가 없어요.<br>메모를 추가할 때 반복 설정을 선택해보세요.</div>';
+      return;
+    }
+    const today = parseKey(toKey(new Date()));
+    const weekdays = ['일','월','화','수','목','금','토'];
+    $('repeatList').innerHTML = items.map(({memo,next}) => {
+      let dday = '종료';
+      let nextText = '다음 일정 없음';
+      if (next) {
+        const d = parseKey(next);
+        const diff = Math.round((d - today) / 86400000);
+        dday = diff === 0 ? 'D-DAY' : `D-${diff}`;
+        nextText = `다음 ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${weekdays[d.getDay()]})`;
+      }
+      const done = next ? isDone(memo,next) : false;
+      return `<article class="repeat-item ${next?'':'repeat-ended'}" data-memo-id="${memo.id}" data-date="${next || memo.date}" title="자세히 보기">
+        <div>
+          <div class="repeat-title">${escapeHtml(memo.title)}</div>
+          <div class="repeat-meta">
+            <span class="chip">${repeatLabels[memo.repeat]}</span>
+            ${Number(memo.income)?`<span class="chip income">수입 ${money(memo.income)}</span>`:''}
+            ${Number(memo.expense)?`<span class="chip expense">지출 ${money(memo.expense)}</span>`:''}
+            <span class="chip">${next ? (done?'완료':'미완료') : '종료됨'}</span>
+          </div>
+        </div>
+        <div class="dday"><strong>${dday}</strong><span>${nextText}</span></div>
+      </article>`;
+    }).join('');
+    $('repeatList').querySelectorAll('.repeat-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const memo = memos.find(m => m.id === item.dataset.memoId);
+        if (memo) openDetail(memo, item.dataset.date);
+      });
+    });
+  }
+  function switchView(view){
+    const repeat = view === 'repeat';
+    $('calendarToolbar').hidden = repeat;
+    $('calendarSummary').hidden = repeat;
+    $('calendarLayout').hidden = repeat;
+    $('repeatView').hidden = !repeat;
+    document.querySelectorAll('.tabs .tab').forEach(tab => tab.classList.toggle('active', tab.dataset.view === view));
+    if (repeat) renderRepeat();
+  }
+  document.querySelectorAll('.tabs .tab').forEach(tab => {
+    tab.addEventListener('click', () => switchView(tab.dataset.view));
+  });
 
   function render(){
     const year = view.getFullYear(), month = view.getMonth();
