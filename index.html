@@ -788,7 +788,7 @@
         <div class="repeat-group-list">${groupItems.length ? groupItems.map(repeatItemHtml).join('') : '<div class="repeat-group-empty">해당하는 반복 일정이 없어요.</div>'}</div>
       </section>`;
     $('repeatList').innerHTML =
-      groupHtml('7일 이내 반복 일정', urgentItems, true) +
+      groupHtml('곧 다가오는 일정', urgentItems, true) +
       groupHtml('그 외 반복 일정', otherItems);
     const combinedIds = items.map(item => item.memo.id);
     $('repeatList').querySelectorAll('.repeat-group-list').forEach(list => {
