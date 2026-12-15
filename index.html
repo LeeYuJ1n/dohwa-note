@@ -209,6 +209,14 @@
   .repeat-ended{opacity:.55}
   @media(max-width:640px){.repeat-view{padding:14px}.dday strong{font-size:19px}}
 
+  .sync-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .sync-box h3{margin:0 0 6px;font-size:14px}
+  .sync-status{color:var(--muted);font-size:12px;line-height:1.5;margin-bottom:9px}
+  .sync-row{display:flex;gap:7px}
+  .sync-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
+  .sync-row button{white-space:nowrap}
+  .sync-disconnect{margin-top:7px;width:100%}
+
 </style>
 </head>
 <body>
@@ -260,6 +268,16 @@
         <label class="btn" for="importFile" style="margin:0">백업 불러오기</label>
         <input id="importFile" type="file" accept="application/json" hidden>
       </div>
+      <div class="sync-box">
+        <h3>PC · 휴대폰 자동 동기화</h3>
+        <div class="sync-status" id="syncStatus">동기화가 연결되지 않았어요.</div>
+        <div class="sync-row">
+          <input id="syncToken" type="password" autocomplete="off" placeholder="GitHub 동기화 토큰">
+          <button class="primary" id="syncConnect" type="button">연결</button>
+        </div>
+        <button class="btn sync-disconnect" id="syncDisconnect" type="button" hidden>이 기기에서 동기화 연결 해제</button>
+      </div>
+
     </aside>
   </div>
   <section class="panel repeat-view" id="repeatView" hidden>
@@ -358,7 +376,18 @@
       return Array.isArray(data) ? data : [];
     } catch { return []; }
   }
-  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(memos)); }
+  const memoSnapshot = memo => JSON.stringify({...memo, updatedAt:0});
+  let lastMemoSnapshots = new Map();
+  function rememberSnapshots(){ lastMemoSnapshots = new Map(memos.map(m => [m.id, memoSnapshot(m)])); }
+  function save(){
+    const now = Date.now();
+    memos.forEach(memo => {
+      if (!memo.updatedAt || lastMemoSnapshots.get(memo.id) !== memoSnapshot(memo)) memo.updatedAt = now;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+    rememberSnapshots();
+    scheduleSync();
+  }
 
   function addMonths(date, months){
     const d = new Date(date.getFullYear(), date.getMonth()+months, 1);
@@ -367,6 +396,7 @@
     return d;
   }
   function occursOn(memo, key){
+    if (memo.deletedAt) return false;
     if (key < memo.date) return false;
     if (memo.repeatEnd && key > memo.repeatEnd) return false;
     if (!memo.repeat || memo.repeat === 'none') return key === memo.date;
@@ -404,7 +434,7 @@
   }
   function renderRepeat(){
     const items = memos
-      .filter(m => m.repeat && m.repeat !== 'none')
+      .filter(m => !m.deletedAt && m.repeat && m.repeat !== 'none')
       .map(memo => ({memo, next: nextOccurrence(memo)}))
       .sort((a,b) => {
         if (!a.next && !b.next) return a.memo.title.localeCompare(b.memo.title,'ko');
@@ -561,7 +591,7 @@
           const msg = memo.repeat && memo.repeat !== 'none'
             ? '반복 일정 전체를 삭제할까요?'
             : '이 메모를 삭제할까요?';
-          if (confirm(msg)) { memos = memos.filter(m => m.id !== memo.id); save(); render(); }
+          if (confirm(msg)) { memo.deletedAt = Date.now(); save(); render(); }
         }
       });
     });
@@ -597,7 +627,7 @@
     if (!memo) return;
     const msg = memo.repeat && memo.repeat !== 'none' ? '반복 일정 전체를 삭제할까요?' : '이 메모를 삭제할까요?';
     if (confirm(msg)) {
-      memos = memos.filter(m => m.id !== memo.id);
+      memo.deletedAt = Date.now();
       save(); $('detailDialog').close(); render();
     }
   });
@@ -681,7 +711,7 @@
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data)) throw new Error('형식 오류');
       if (!confirm('현재 메모를 백업 파일 내용으로 바꿀까요?')) return;
-      memos = data; save(); render(); alert('백업을 불러왔어요.');
+      memos = data.map(m=>({...m,deletedAt:null,updatedAt:Date.now()})); rememberSnapshots(); save(); render(); alert('백업을 불러왔어요.');
     } catch { alert('백업 파일을 읽을 수 없어요.'); }
     e.target.value = '';
   });
@@ -697,6 +727,102 @@
   }
   applyViewMode(localStorage.getItem('dohwa-note-view') === 'mobile');
   viewToggle.addEventListener('click', () => applyViewMode(!document.body.classList.contains('mobile-mode')));
+
+  const SYNC_TOKEN_KEY = 'dohwa-note-github-token';
+  const SYNC_API = 'https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/data.json';
+  let syncTimer = null;
+  let syncing = false;
+  function syncToken(){ return localStorage.getItem(SYNC_TOKEN_KEY) || ''; }
+  function setSyncStatus(text){
+    $('syncStatus').textContent = text;
+    $('syncDisconnect').hidden = !syncToken();
+    $('syncConnect').textContent = syncToken() ? '지금 동기화' : '연결';
+    if (syncToken()) $('syncToken').placeholder = '연결됨';
+  }
+  function scheduleSync(){
+    if (!syncToken()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncNow(), 800);
+  }
+  function encodeBase64(text){
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    bytes.forEach(b => binary += String.fromCharCode(b));
+    return btoa(binary);
+  }
+  function decodeBase64(base64){
+    const binary = atob(base64.replace(/\s/g,''));
+    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  function mergeMemos(local, remote){
+    const merged = new Map();
+    [...remote, ...local].forEach(memo => {
+      if (!memo || !memo.id) return;
+      const old = merged.get(memo.id);
+      if (!old || Number(memo.updatedAt||0) >= Number(old.updatedAt||0)) merged.set(memo.id, memo);
+    });
+    return [...merged.values()].sort((a,b)=>String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+  }
+  async function syncNow(){
+    const token = syncToken();
+    if (!token || syncing) return;
+    syncing = true;
+    setSyncStatus('동기화 중이에요…');
+    try {
+      const headers = {Accept:'application/vnd.github+json', Authorization:`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28'};
+      let remote = [];
+      let sha = null;
+      const getRes = await fetch(SYNC_API, {headers, cache:'no-store'});
+      if (getRes.ok) {
+        const file = await getRes.json();
+        sha = file.sha;
+        remote = JSON.parse(decodeBase64(file.content));
+        if (!Array.isArray(remote)) remote = [];
+      } else if (getRes.status !== 404) {
+        throw new Error(getRes.status === 401 || getRes.status === 403 ? '토큰 권한을 확인해주세요.' : `GitHub 오류 ${getRes.status}`);
+      }
+      const merged = mergeMemos(memos, remote);
+      const mergedText = JSON.stringify(merged, null, 2);
+      const remoteText = JSON.stringify(mergeMemos(remote, []), null, 2);
+      memos = merged;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+      rememberSnapshots();
+      render();
+      if ($('repeatView').hidden === false) renderRepeat();
+      if (mergedText !== remoteText) {
+        const putRes = await fetch(SYNC_API, {
+          method:'PUT', headers:{...headers,'Content-Type':'application/json'},
+          body:JSON.stringify({message:'도화가 NOTE 자동 동기화', content:encodeBase64(mergedText), ...(sha?{sha}:{})})
+        });
+        if (!putRes.ok) throw new Error(putRes.status === 409 ? '다른 기기와 동시에 저장됐어요. 다시 동기화해주세요.' : `저장 실패 ${putRes.status}`);
+      }
+      const now = new Date();
+      setSyncStatus(`자동 동기화 연결됨 · 마지막 동기화 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`);
+    } catch (error) {
+      setSyncStatus(`동기화 실패: ${error.message}`);
+    } finally {
+      syncing = false;
+    }
+  }
+  $('syncConnect').addEventListener('click', async () => {
+    const entered = $('syncToken').value.trim();
+    if (entered) {
+      localStorage.setItem(SYNC_TOKEN_KEY, entered);
+      $('syncToken').value = '';
+    }
+    if (!syncToken()) { setSyncStatus('GitHub 동기화 토큰을 입력해주세요.'); return; }
+    await syncNow();
+  });
+  $('syncDisconnect').addEventListener('click', () => {
+    localStorage.removeItem(SYNC_TOKEN_KEY);
+    $('syncToken').placeholder = 'GitHub 동기화 토큰';
+    setSyncStatus('이 기기에서 동기화 연결을 해제했어요. 메모는 그대로 남아 있어요.');
+  });
+  setSyncStatus(syncToken() ? '자동 동기화 연결됨' : '동기화가 연결되지 않았어요.');
+  if (syncToken()) syncNow();
+  setInterval(() => { if (!document.hidden) syncNow(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
 
   render();
 })();
