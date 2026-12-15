@@ -297,10 +297,7 @@
 
   .memo-status{display:flex;align-items:center;gap:4px;margin-top:5px;white-space:nowrap}
   .memo-status .memo-count{margin-top:0}
-  .incomplete-label{color:var(--red);font-size:13px;font-weight:800;line-height:1.2}
-  @media(max-width:640px){.memo-status{margin-top:4px;gap:3px}.incomplete-label{font-size:11px}}
   body.mobile-mode .memo-status{margin-top:4px;gap:3px}
-  body.mobile-mode .incomplete-label{font-size:11px}
 
   .memo-titles{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:5px;max-width:100%}
   .memo-title-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 7px;border-radius:999px;background:var(--accent-soft);color:#5a439e;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden}
@@ -650,11 +647,10 @@
       }
       const dayIncome = dayMemos.reduce((s,m)=>s+Number(m.income||0),0);
       const dayExpense = dayMemos.reduce((s,m)=>s+Number(m.expense||0),0);
-      const incompleteCount = dayMemos.filter(m=>!isDone(m,key)).length;
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
-        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map((m,index)=>`<span class="memo-title-chip ${isDone(m,key)?'done':''}" data-memo-id="${m.id}" title="${escapeHtml(m.title)}">${escapeHtml(Array.from(m.title||'').slice(0,5).join(''))}${index===0&&incompleteCount?`<span class="incomplete-label" title="미완료 ${incompleteCount}개" aria-label="미완료 ${incompleteCount}개">✕ ${incompleteCount}</span>`:''}</span>`).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
+        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>`<span class="memo-title-chip ${isDone(m,key)?'done':''}" data-memo-id="${m.id}" title="${escapeHtml(m.title)}">${escapeHtml(Array.from(m.title||'').slice(0,5).join(''))}</span>`).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${money(dayIncome)}</span>`:''}${dayExpense?`<span class="expense">-${money(dayExpense)}</span>`:''}</span>`:''}
       </button>`;
     }
