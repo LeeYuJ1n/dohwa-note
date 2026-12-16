@@ -2917,11 +2917,9 @@
     }
     if (saved?.parts) {
       let downloadedParts = 0;
-      setLogoSyncProgress(0, '모바일로 동기화 중');
       const chunks = await Promise.all(Array.from({length:saved.parts}, async (_, part) => {
         const chunk = await fetchSyncJson(`logo-photos/${photo.id}.part${part}.json`, token);
         downloadedParts++;
-        setLogoSyncProgress(downloadedParts / saved.parts * 100, '모바일로 동기화 중');
         return chunk;
       }));
       const dataUrl = chunks.map(chunk => chunk.chunk || '').join('');
@@ -2976,7 +2974,6 @@
           if (checked % 10 === 0 || checked === photos.length) {
             logoSyncStatus = `사진 복구 확인 중 · ${checked} / ${photos.length}장`;
             const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus;
-            setLogoSyncProgress(photos.length ? checked / photos.length * 100 : 100, '사진 동기화 확인 중');
           }
         }
       };
