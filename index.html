@@ -471,6 +471,13 @@
   .nmax-check-list{display:flex;flex-wrap:wrap;gap:7px}
   .nmax-check-list span{background:#f1edff;color:#5a439e;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:800}
   .nmax-card.wide{grid-column:1/-1}
+  .nmax-weekly-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .nmax-weekly-range{color:var(--muted);font-size:12px;font-weight:800;white-space:nowrap}
+  .nmax-weekly-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+  .nmax-weekly-metric{border:1px solid #e3ddff;border-radius:12px;background:linear-gradient(135deg,#faf8ff,#f3efff);padding:11px 13px}
+  .nmax-weekly-metric small{display:block;color:var(--muted);font-size:12px;font-weight:800}
+  .nmax-weekly-metric strong{display:block;margin-top:3px;font-size:21px;line-height:1.15;white-space:nowrap}
+  .nmax-weekly-metric strong em{font-style:normal;color:var(--muted);font-size:13px;margin-left:2px}
   .nmax-maintenance-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
   .nmax-maintenance-item{background:#f1edff;color:#5a439e;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:800}
   .nmax-maintenance-item.overdue{background:#ffe8e8;color:#b42318}
@@ -660,7 +667,13 @@
       <div class="nmax-card"><small>누적 주행거리</small><strong id="nmaxOdometer">입력 필요</strong><span id="nmaxOdometerTime">아래에서 정확한 값을 입력하세요</span></div>
       <div class="nmax-card"><small>엔진오일</small><strong>Motul 7100</strong><span>점도 미확인</span></div>
       <div class="nmax-card wide"><small>다음 정비 · 남은 주기 10% 이하</small><div class="nmax-maintenance-list" id="nmaxMaintenanceList"></div></div>
-      <div class="nmax-card wide"><small>이번 주 평균 (수요일~화요일)</small><strong id="nmaxWeeklyAverage">평균 주행: 0km | 평균 연비: 0km/L</strong><span id="nmaxWeeklyRange"></span></div>
+      <div class="nmax-card wide">
+        <div class="nmax-weekly-head"><small>이번 주 평균 (수요일~화요일)</small><span class="nmax-weekly-range" id="nmaxWeeklyRange"></span></div>
+        <div class="nmax-weekly-metrics">
+          <div class="nmax-weekly-metric"><small>평균 주행</small><strong><span id="nmaxWeeklyDistance">0.0</span><em>km</em></strong></div>
+          <div class="nmax-weekly-metric"><small>평균 연비</small><strong><span id="nmaxWeeklyEfficiency">0.0</span><em>km/L</em></strong></div>
+        </div>
+      </div>
     </div>
     <div class="nmax-form">
       <h3>누적 주행거리 입력</h3>
@@ -1864,8 +1877,9 @@
     const fuelUsed = weekly.filter(record=>record.efficiencyKmL>0).reduce((sum,record)=>sum+record.distanceKm/record.efficiencyKmL,0);
     const averageDistance = weekly.length ? totalDistance / weekly.length : 0;
     const averageEfficiency = fuelUsed ? totalDistance / fuelUsed : 0;
-    $('nmaxWeeklyAverage').textContent = `평균 주행: ${formatNmaxNumber(averageDistance,1)}km | 평균 연비: ${formatNmaxNumber(averageEfficiency,1)}km/L`;
-    $('nmaxWeeklyRange').textContent = `${dateKey(start)} ~ ${dateKey(end)} · ${weekly.length}일 기록`;
+    $('nmaxWeeklyDistance').textContent = formatNmaxNumber(averageDistance,1);
+    $('nmaxWeeklyEfficiency').textContent = formatNmaxNumber(averageEfficiency,1);
+    $('nmaxWeeklyRange').textContent = `${start.getMonth()+1}/${start.getDate()} ~ ${end.getMonth()+1}/${end.getDate()} · ${weekly.length}일 기록`;
     const recent = nmaxData.records.filter(record=>!record.deletedAt).slice(-7).reverse();
     $('nmaxRecordList').innerHTML = recent.length ? recent.map(record =>
       `<div class="nmax-record"><span>${record.date} · ${formatNmaxNumber(record.distanceKm,1)}km · ${formatNmaxNumber(record.efficiencyKmL,1)}km/L</span><span class="nmax-record-actions"><button type="button" data-nmax-edit="${record.id}">수정</button><button type="button" data-nmax-delete="${record.id}">삭제</button></span></div>`
