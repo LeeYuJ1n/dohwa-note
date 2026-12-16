@@ -2884,7 +2884,7 @@
     if (schedule.lastResetAt >= scheduled.getTime()) return;
     const scheduledDate = scheduled.toLocaleDateString('en-CA');
     nmaxData.records.forEach(record => {
-      if (!record.deletedAt && record.date <= scheduledDate) {
+      if (!record.deletedAt && record.date < scheduledDate && record.updatedAt <= scheduled.getTime()) {
         record.deletedAt = Date.now();
         record.updatedAt = Date.now();
       }
