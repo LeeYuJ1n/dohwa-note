@@ -888,6 +888,17 @@
   .cat-children-box{background:#eef1f3;border-radius:12px;padding:16px;line-height:1.65;color:#444;min-height:54px}
   .cat-edit-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}.cat-edit-actions button{height:62px;border:0;border-radius:12px;font-size:19px;font-weight:800}
   #categoryEditCancel{background:#d7dee5}#categoryEditSave{background:#22262b;color:#fff}
+  .category-children-dialog,.category-add-child-dialog{width:100vw!important;max-width:100vw!important;height:94dvh!important;max-height:94dvh!important;left:0!important;right:0!important;margin:auto 0 0!important;border:0;border-radius:28px 28px 0 0;padding:24px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;overflow:auto}
+  .cat-child-head{display:flex;justify-content:space-between;align-items:center}.cat-child-head h2{font-size:21px}.cat-child-head button{border:0;background:transparent}.cat-child-head svg{width:38px;height:38px}
+  #categoryChildrenLine{height:5px;background:#f00;margin:14px -18px 18px}
+  #categoryChildrenList{display:grid;gap:12px}
+  .cat-child-row{display:flex;justify-content:space-between;align-items:center;min-height:72px;background:#f4f8f9;border-radius:12px;padding:10px 16px;font-size:18px;touch-action:pan-y}
+  .cat-child-row button{border:0;background:transparent;color:#999}.cat-child-row svg{width:30px;height:30px}
+  #categoryChildrenClose{width:100%;height:62px;border:0;border-radius:12px;background:#22262b;color:#fff;font-size:19px;font-weight:800;margin-top:28px}
+  .category-add-child-dialog h2{font-size:21px}
+  #categoryAddChildName{width:100%;height:64px;border:1px solid #aaa;border-radius:10px;padding:0 16px;font-size:19px;box-sizing:border-box;margin-top:20px}
+  #categoryAddChildCancel{background:#d7dee5}#categoryAddChildSave{background:#d7dee5;color:#999}#categoryAddChildSave:not(:disabled){background:#22262b;color:#fff}
+  .category-row{touch-action:pan-y}.category-row.dragging,.cat-child-row.dragging{opacity:.75;box-shadow:0 10px 24px rgba(0,0,0,.18);position:relative;z-index:5}
 </style>
 </head>
 <body>
@@ -1198,6 +1209,17 @@
     <div id="categoryEditChildren" class="cat-children-box"></div>
   </div>
   <div class="cat-edit-actions"><button type="button" id="categoryEditCancel">취소</button><button type="button" id="categoryEditSave">편집 완료</button></div>
+</dialog>
+<dialog id="categoryChildrenDialog" class="category-children-dialog">
+  <div class="cat-child-head"><h2 id="categoryChildrenTitle"></h2><button type="button" id="categoryChildrenAdd" aria-label="소분류 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button></div>
+  <div id="categoryChildrenLine"></div>
+  <div id="categoryChildrenList"></div>
+  <button type="button" id="categoryChildrenClose">닫기</button>
+</dialog>
+<dialog id="categoryAddChildDialog" class="category-add-child-dialog">
+  <h2 id="categoryAddChildTitle"></h2>
+  <input id="categoryAddChildName" type="text" placeholder="소분류명">
+  <div class="cat-edit-actions"><button type="button" id="categoryAddChildCancel">취소</button><button type="button" id="categoryAddChildSave" disabled>추가</button></div>
 </dialog>
 <dialog id="detailDialog">
   <div class="detail">
@@ -1966,10 +1988,10 @@
     const rows=[`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select="">○ 분류 안 함</button></div>`];
     ordered.forEach(({parent,pi})=>{
       const expanded=categoryParentIndex===pi;
-      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}"><button type="button" class="name" data-cat-parent="${pi}"><span style="color:${parent.color||'#2f7bff'}">●</span> ${escapeHtml(parent.name)}${(parent.children||[]).length?(expanded?' ⌄':' ›'):''}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
+      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}" data-drag-parent="${pi}"><button type="button" class="name" data-cat-parent="${pi}"><span style="color:${parent.color||'#2f7bff'}">●</span> ${escapeHtml(parent.name)}${(parent.children||[]).length?(expanded?' ⌄':' ›'):''}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
       if(expanded)(parent.children||[]).forEach((child,ci)=>{
         const path=`${parent.name} > ${child.name}`;
-        rows.push(`<div class="category-row child ${selected===path?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}"><span style="color:${child.color||parent.color||'#2f7bff'}">○</span> ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="수정">${editIcon}</button></div>`);
+        rows.push(`<div class="category-row child ${selected===path?'selected':''}" data-drag-child="${pi}:${ci}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}"><span style="color:${child.color||parent.color||'#2f7bff'}">○</span> ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="수정">${editIcon}</button></div>`);
       });
     });
     $('categoryList').innerHTML=rows.join('');
@@ -1977,6 +1999,74 @@
 
   let categoryEditTarget=null;
   function categoryEditItem(){if(!categoryEditTarget)return null;const p=categories[categoryKind][categoryEditTarget.pi];return categoryEditTarget.ci===null?p:p?.children?.[categoryEditTarget.ci];}
+
+  let categoryChildrenParent=null;
+  function renderCategoryChildren(){
+    const pi=categoryChildrenParent; const parent=categories[categoryKind][pi]; if(!parent)return;
+    $('categoryChildrenTitle').textContent=`${String(pi+1).padStart(3,'0')}. ${parent.name} 소분류`;
+    $('categoryChildrenLine').style.background=parent.color||'#f00';
+    $('categoryChildrenList').innerHTML=(parent.children||[]).map((c,ci)=>`<div class="cat-child-row" data-drag-child="${pi}:${ci}"><span>${String(ci+1).padStart(3,'0')}. ${escapeHtml(c.name)}</span><button type="button" data-child-manage-edit="${ci}" aria-label="수정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg></button></div>`).join('');
+  }
+  function openCategoryChildren(pi){categoryChildrenParent=pi;renderCategoryChildren();$('categoryChildrenDialog').showModal();}
+  $('categoryChildrenClose').addEventListener('click',()=>$('categoryChildrenDialog').close());
+  $('categoryChildrenAdd').addEventListener('click',()=>{
+    const pi=categoryChildrenParent; const parent=categories[categoryKind][pi];
+    $('categoryAddChildTitle').textContent=`${String(pi+1).padStart(3,'0')}. ${parent.name} 소분류 추가`;
+    $('categoryAddChildName').value=''; $('categoryAddChildSave').disabled=true;
+    $('categoryAddChildDialog').showModal(); setTimeout(()=>$('categoryAddChildName').focus(),50);
+  });
+  $('categoryAddChildName').addEventListener('input',e=>$('categoryAddChildSave').disabled=!e.target.value.trim());
+  $('categoryAddChildCancel').addEventListener('click',()=>$('categoryAddChildDialog').close());
+  $('categoryAddChildSave').addEventListener('click',()=>{
+    const name=$('categoryAddChildName').value.trim(); if(!name)return;
+    categories[categoryKind][categoryChildrenParent].children.push({id:crypto.randomUUID(),name});
+    $('categoryAddChildDialog').close(); saveCategories(); renderCategoryChildren();
+  });
+  $('categoryChildrenList').addEventListener('click',e=>{
+    const b=e.target.closest('[data-child-manage-edit]'); if(!b)return;
+    openCategoryEdit(categoryChildrenParent,+b.dataset.childManageEdit);
+  });
+  // Long-press drag reorder for parents and children
+  let catDrag=null;
+  document.addEventListener('pointerdown',e=>{
+    const row=e.target.closest('[data-drag-parent],[data-drag-child]');
+    if(!row||e.target.closest('.mini')||e.target.closest('[data-child-manage-edit]'))return;
+    const startY=e.clientY;
+    const timer=setTimeout(()=>{
+      catDrag={row,startY,type:row.dataset.dragParent!==undefined?'parent':'child',value:row.dataset.dragParent??row.dataset.dragChild};
+      row.classList.add('dragging');
+      if(navigator.vibrate)navigator.vibrate(10);
+    },350);
+    const cancel=()=>clearTimeout(timer);
+    row.addEventListener('pointerup',cancel,{once:true});
+    row.addEventListener('pointercancel',cancel,{once:true});
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!catDrag)return;
+    e.preventDefault();
+    catDrag.row.style.transform=`translateY(${e.clientY-catDrag.startY}px)`;
+    catDrag.y=e.clientY;
+  },{passive:false});
+  document.addEventListener('pointerup',e=>{
+    if(!catDrag)return;
+    const {row,type,value}=catDrag; catDrag=null;
+    row.classList.remove('dragging'); row.style.transform='';
+    const selector=type==='parent'?'[data-drag-parent]':'[data-drag-child]';
+    const rows=[...row.parentElement.querySelectorAll(selector)];
+    let target=rows.findIndex(r=>{const rect=r.getBoundingClientRect();return e.clientY<rect.top+rect.height/2;});
+    if(target<0)target=rows.length-1;
+    if(type==='parent'){
+      const from=+value; const to=+rows[target].dataset.dragParent;
+      if(from!==to){const [item]=categories[categoryKind].splice(from,1);categories[categoryKind].splice(to,0,item);categoryParentIndex=null;saveCategories();}
+    }else{
+      const [pi,from]=value.split(':').map(Number);
+      const same=rows.filter(r=>r.dataset.dragChild.startsWith(pi+':'));
+      let t=same.findIndex(r=>{const rect=r.getBoundingClientRect();return e.clientY<rect.top+rect.height/2;});
+      if(t<0)t=same.length-1;
+      const to=+same[t].dataset.dragChild.split(':')[1];
+      if(from!==to){const arr=categories[categoryKind][pi].children;const [item]=arr.splice(from,1);arr.splice(to,0,item);saveCategories();if($('categoryChildrenDialog').open)renderCategoryChildren();}
+    }
+  });
   function openCategoryEdit(pi,ci){
     categoryEditTarget={pi,ci};
     const item=categoryEditItem(); if(!item)return;
@@ -1993,13 +2083,7 @@
   $('categoryEditPinned').addEventListener('click',e=>e.currentTarget.classList.toggle('on'));
   $('categoryEditDefault').addEventListener('click',e=>e.currentTarget.classList.toggle('on'));
   $('categoryEditCancel').addEventListener('click',()=>$('categoryEditDialog').close());
-  $('categoryEditAddChild').addEventListener('click',()=>{
-    const parent=categories[categoryKind][categoryEditTarget.pi];
-    const name=prompt('새 소분류 이름'); if(!name?.trim())return;
-    parent.children.push({id:crypto.randomUUID(),name:name.trim()});
-    $('categoryEditChildren').textContent=parent.children.map((c,i)=>`${String(i+1).padStart(3,'0')}. ${c.name}`).join(' · ');
-    saveCategories();
-  });
+  $('categoryEditAddChild').addEventListener('click',()=>openCategoryChildren(categoryEditTarget.pi));
   $('categoryEditDelete').addEventListener('click',()=>{
     const item=categoryEditItem(); if(!item||!confirm(`'${item.name}' 분류를 삭제할까요?`))return;
     if(categoryEditTarget.ci===null){categories[categoryKind].splice(categoryEditTarget.pi,1);categoryParentIndex=null;}
