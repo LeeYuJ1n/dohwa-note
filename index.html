@@ -2084,7 +2084,7 @@
     const parent=categories[categoryKind][pi];
     $('categoryEditChildrenWrap').hidden=ci!==null;
     if(ci===null)$('categoryEditChildren').textContent=(parent.children||[]).map(c=>c.name).join(' · ')||'소분류 없음';
-    $('categoryEditDialog').showModal();
+    const editDlg=$('categoryEditDialog'); if(editDlg.open)editDlg.close(); editDlg.showModal();
   }
   $('categoryEditPinned').addEventListener('click',e=>e.currentTarget.classList.toggle('on'));
   $('categoryEditDefault').addEventListener('click',e=>e.currentTarget.classList.toggle('on'));
@@ -2094,7 +2094,7 @@
     const item=categoryEditItem(); if(!item||!confirm(`'${item.name}' 분류를 삭제할까요?`))return;
     if(categoryEditTarget.ci===null){categories[categoryKind].splice(categoryEditTarget.pi,1);categoryParentIndex=null;}
     else categories[categoryKind][categoryEditTarget.pi].children.splice(categoryEditTarget.ci,1);
-    $('categoryEditDialog').close(); saveCategories();
+    $('categoryEditDialog').close(); saveCategories(); if($('categoryChildrenDialog').open)renderCategoryChildren();
   });
   $('categoryEditSave').addEventListener('click',()=>{
     const item=categoryEditItem(); const name=$('categoryEditName').value.trim(); if(!item||!name)return;
