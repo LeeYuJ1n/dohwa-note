@@ -795,8 +795,6 @@
     <button class="logo-photo-change" id="logoPhotoChange" type="button">사진 추가</button>
     <button class="logo-photo-change" id="logoPhotoGridToggle" type="button">바둑판</button>
     <button class="logo-photo-change" id="logoPhotoDelete" type="button">삭제</button>
-    <button class="logo-photo-nav" id="logoPhotoPrev" type="button" aria-label="이전 사진">‹</button>
-    <button class="logo-photo-nav" id="logoPhotoNext" type="button" aria-label="다음 사진">›</button>
   </div>
   <input id="logoPhotoFile" type="file" accept="image/*" multiple hidden>
 </dialog>
@@ -2008,6 +2006,9 @@
       if (logoZoom > 1) {
         logoPanX = logoPanStart.panX + dx; logoPanY = logoPanStart.panY + dy;
         clampLogoPan(); applyLogoPhotoZoom();
+      } else if (Math.abs(dx) > Math.abs(dy)) {
+        logoPhotoImg.style.transition = 'none';
+        logoPhotoImg.style.transform = `translate(${dx}px,0) scale(1)`;
       }
     }
   });
@@ -2020,7 +2021,10 @@
       const swipeX = logoPanStart?.dx || 0, swipeY = logoPanStart?.dy || 0;
       logoPanStart = null;
       if (wasSingle && event.type === 'pointerup' && logoZoom === 1 && Math.abs(swipeX) > 50 && Math.abs(swipeX) > Math.abs(swipeY) * 1.5) {
-        moveLogoPhoto(swipeX < 0 ? 1 : -1);
+        slideLogoPhoto(swipeX < 0 ? 1 : -1);
+      } else if (wasSingle && event.type === 'pointerup' && logoZoom === 1 && moved) {
+        logoPhotoImg.style.transition = 'transform .2s ease';
+        logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
       } else if (wasSingle && !moved && event.type === 'pointerup') {
         const now = Date.now();
         if (now - logoLastTap < 320) {
@@ -2136,18 +2140,37 @@
     $('logoPhotoGridToggle').hidden = logoSlotMode;
     $('logoPhotoSlotEdit').textContent = logoSlotMode ? '완료' : '슬롯편집';
     $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${filled.length} / ${LOGO_PHOTO_MAX}` : (photo ? (logoGridMode ? `사진 ${filled.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${filled.length}`) : '0 / 0');
-    $('logoPhotoPrev').disabled = !photo || logoGridMode || logoSlotMode || logoPhotoIndex === 0;
-    $('logoPhotoNext').disabled = !photo || logoGridMode || logoSlotMode || logoPhotoIndex === filled.length - 1;
-    $('logoPhotoPrev').hidden = logoSlotMode;
-    $('logoPhotoNext').hidden = logoSlotMode;
     $('logoPhotoDelete').hidden = logoSlotMode ? logoSelectedSlot < 0 : (!photo || logoGridMode);
     resetLogoPhotoZoom();
   }
   function moveLogoPhoto(direction){
     const next = logoPhotoIndex + direction;
-    if (next < 0 || next >= filledLogoPhotos().length) return;
+    if (next < 0 || next >= filledLogoPhotos().length) return false;
     logoPhotoIndex = next;
     renderLogoPhoto();
+    return true;
+  }
+  function slideLogoPhoto(direction){
+    const next = logoPhotoIndex + direction;
+    if (next < 0 || next >= filledLogoPhotos().length) {
+      logoPhotoImg.style.transition = 'transform .2s ease';
+      logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
+      return;
+    }
+    logoPhotoImg.style.transition = 'transform .18s ease, opacity .18s ease';
+    logoPhotoImg.style.transform = `translate(${-direction * 90}px,0) scale(1)`;
+    logoPhotoImg.style.opacity = '0.25';
+    setTimeout(() => {
+      moveLogoPhoto(direction);
+      logoPhotoImg.style.transition = 'none';
+      logoPhotoImg.style.transform = `translate(${direction * 90}px,0) scale(1)`;
+      logoPhotoImg.style.opacity = '0.25';
+      requestAnimationFrame(() => {
+        logoPhotoImg.style.transition = 'transform .2s ease, opacity .2s ease';
+        logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
+        logoPhotoImg.style.opacity = '1';
+      });
+    }, 180);
   }
   $('logoPhotoSlotEdit').addEventListener('click', () => {
     logoSlotMode = !logoSlotMode;
@@ -2156,8 +2179,6 @@
     renderLogoPhoto();
   });
   $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; renderLogoPhoto(); });
-  $('logoPhotoPrev').addEventListener('click', () => moveLogoPhoto(-1));
-  $('logoPhotoNext').addEventListener('click', () => moveLogoPhoto(1));
   function logoPhotoDb(){
     return new Promise((resolve,reject) => {
       const request = indexedDB.open('dohwa-note',1);
