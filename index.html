@@ -3101,6 +3101,37 @@
     renderLogoPhoto();
     repairAllLogoPhotos().catch(() => {});
   };
+  (() => {
+    const grid = $('logoPhotoGrid');
+    let startX = 0, startY = 0, dx = 0, active = false;
+    grid.addEventListener('pointerdown', event => {
+      if (!logoGridMode || logoSlotMode) return;
+      startX = event.clientX; startY = event.clientY; dx = 0; active = true;
+      grid.style.transition = 'none';
+    });
+    grid.addEventListener('pointermove', event => {
+      if (!active) return;
+      dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) grid.style.transform = `translateX(${dx}px)`;
+    });
+    const finish = () => {
+      if (!active) return;
+      active = false;
+      grid.style.transition = 'transform .22s ease';
+      grid.style.transform = 'translateX(0)';
+      if (Math.abs(dx) < 60) return;
+      const index = logoAlbums.findIndex(album => album.id === logoCollection);
+      const next = index + (dx < 0 ? 1 : -1);
+      if (next < 0 || next >= logoAlbums.length) return;
+      logoLongPressSuppressUntil = Date.now() + 500;
+      selectLogoAlbum(logoAlbums[next].id);
+      logoGridMode = true;
+      renderLogoPhoto();
+    };
+    grid.addEventListener('pointerup', finish);
+    grid.addEventListener('pointercancel', finish);
+  })();
   $('logoAlbumToggle').addEventListener('click', () => { logoAlbumOpen = !logoAlbumOpen; logoFilterOpen = false; renderLogoPhoto(); });
   $('logoAlbumDelete').addEventListener('click', async () => {
     if (!confirm(`'${logoAlbumName(logoCollection)}' 앨범과 안의 사진을 삭제할까요?`)) return;
