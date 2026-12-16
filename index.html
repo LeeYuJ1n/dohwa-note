@@ -1935,8 +1935,8 @@
   }
   applyViewMode(localStorage.getItem('dohwa-note-view') === 'mobile');
   viewToggle.addEventListener('click', () => applyViewMode(!document.body.classList.contains('mobile-mode')));
-  $('brandLogo').addEventListener('click', () => $('logoPhotoDialog').showModal());
-  $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('logoPhotoDialog').showModal(); } });
+  $('brandLogo').addEventListener('click', () => openLogoPhoto());
+  $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
   $('logoSyncStatus').addEventListener('click', () => {
     logoSyncStatus = '사진 동기화 재시도 중…';
     renderLogoPhoto();
@@ -2146,6 +2146,14 @@
       button.addEventListener('click', () => { logoPhotoIndex = index; logoGridMode = false; renderLogoPhoto(); });
       grid.appendChild(button);
     });
+  }
+  function openLogoPhoto(){
+    logoPhotoIndex = 0;
+    logoGridMode = false;
+    logoSlotMode = false;
+    logoSelectedSlots.clear();
+    renderLogoPhoto();
+    $('logoPhotoDialog').showModal();
   }
   function renderLogoPhoto(){
     const filled = filledLogoPhotos();
