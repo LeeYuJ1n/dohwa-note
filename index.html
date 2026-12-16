@@ -1733,7 +1733,7 @@
     syncDirty = true;
     if (!syncToken()) return;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => syncNow(), 100);
+    syncTimer = setTimeout(() => syncNow(), 30);
   }
   function encodeBase64(text){
     const bytes = new TextEncoder().encode(text);
@@ -1767,7 +1767,7 @@
       let remote = [];
       let remoteSettings = null;
       let sha = null;
-      const getRes = await fetch(SYNC_API, {headers, cache:'no-store', signal:AbortSignal.timeout(15000)});
+      const getRes = await fetch(`${SYNC_API}?_=${Date.now()}`, {headers, cache:'no-store', signal:AbortSignal.timeout(15000)});
       if (getRes.status === 304) { syncDirty = false; if (!quiet) setSyncStatus(lastSyncStatus); return; }
       if (getRes.ok) {
         syncEtag = getRes.headers.get('etag') || '';
@@ -1861,7 +1861,7 @@
   });
   setSyncStatus(syncToken() ? '자동 동기화 연결됨' : '동기화가 연결되지 않았어요.');
   if (syncToken()) syncNow();
-  setInterval(() => { if (!document.hidden) syncNow(true); }, 700);
+  setInterval(() => { if (!document.hidden) syncNow(true); }, 500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(true); });
   window.addEventListener('focus', () => syncNow(true));
   window.addEventListener('pageshow', () => syncNow(true));
