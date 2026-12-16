@@ -1942,8 +1942,8 @@
     renderLogoPhoto();
     uploadLogoPhotos(Date.now()).catch(() => {});
   });
-  $('logoPhotoPrev').addEventListener('click', () => goLogoPhoto(-1));
-  $('logoPhotoNext').addEventListener('click', () => goLogoPhoto(1));
+  $('logoPhotoPrev').addEventListener('click', () => moveLogoPhoto(-1));
+  $('logoPhotoNext').addEventListener('click', () => moveLogoPhoto(1));
   $('logoPhotoClose').addEventListener('click', () => $('logoPhotoDialog').close());
   $('logoPhotoDialog').addEventListener('click', event => { if (event.target === $('logoPhotoDialog')) $('logoPhotoDialog').close(); });
   $('logoPhotoDialog').addEventListener('close', () => {
