@@ -484,6 +484,11 @@
   .nmax-record-list{margin-top:12px;display:grid;gap:7px}
   .nmax-record{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:8px;font-size:13px;font-weight:700}
   .nmax-record button{margin:0;padding:5px 9px}
+  .nmax-record-actions{display:flex;gap:6px;flex:none}
+  .nmax-maintenance-rows{display:grid;gap:10px}
+  .nmax-maintenance-row{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
+  .nmax-maintenance-row h4{margin:0 0 9px;font-size:15px}
+  .nmax-maintenance-saved{margin-top:8px;color:var(--muted);font-size:12px;font-weight:700}
   @media(max-width:640px){.nmax-view{padding:15px}.nmax-grid{grid-template-columns:1fr 1fr}.nmax-form-grid{grid-template-columns:1fr}}
 
   #calendar{touch-action:pan-y}
@@ -664,12 +669,7 @@
     </div>
     <div class="nmax-form">
       <h3>정비 기록</h3>
-      <div class="nmax-form-grid">
-        <label>정비 항목<select id="nmaxMaintenanceItem"></select></label>
-        <label>마지막 정비 누적 거리 (km)<input class="nmax-number" id="nmaxMaintenanceLast" type="text" min="0" step="1" inputmode="numeric" placeholder="예: 57,000"></label>
-        <label>정비 주기 (km)<input class="nmax-number" id="nmaxMaintenanceInterval" type="text" min="1" step="1" inputmode="numeric"></label>
-      </div>
-      <button class="primary" id="nmaxMaintenanceSave" type="button">정비 기록 저장</button>
+      <div class="nmax-maintenance-rows" id="nmaxMaintenanceRows"></div>
     </div>
   </section>
 </main>
@@ -1763,10 +1763,7 @@
     {id:'spark-plug', name:'점화플러그', intervalKm:12000},
     {id:'gear-oil', name:'미션오일', intervalKm:12000},
     {id:'air-filter', name:'에어필터', intervalKm:18000},
-    {id:'v-belt', name:'V-벨트', intervalKm:18000},
-    {id:'drive', name:'구동계', intervalKm:18000},
-    {id:'brake-pad', name:'브레이크 패드', intervalKm:10000},
-    {id:'tire', name:'타이어', intervalKm:15000}
+    {id:'drive', name:'구동계', intervalKm:18000}
   ];
   function normalizeNmax(data){
     const source = data && typeof data === 'object' ? data : {};
@@ -1859,22 +1856,70 @@
     $('nmaxWeeklyRange').textContent = `${dateKey(start)} ~ ${dateKey(end)} · ${weekly.length}일 기록`;
     const recent = nmaxData.records.filter(record=>!record.deletedAt).slice(-7).reverse();
     $('nmaxRecordList').innerHTML = recent.length ? recent.map(record =>
-      `<div class="nmax-record"><span>${record.date} · ${formatNmaxNumber(record.distanceKm,1)}km · ${formatNmaxNumber(record.efficiencyKmL,1)}km/L</span><button type="button" data-nmax-delete="${record.id}">삭제</button></div>`
+      `<div class="nmax-record"><span>${record.date} · ${formatNmaxNumber(record.distanceKm,1)}km · ${formatNmaxNumber(record.efficiencyKmL,1)}km/L</span><span class="nmax-record-actions"><button type="button" data-nmax-edit="${record.id}">수정</button><button type="button" data-nmax-delete="${record.id}">삭제</button></span></div>`
     ).join('') : '<span class="nmax-empty">아직 주행 기록이 없어요.</span>';
+    document.querySelectorAll('[data-nmax-edit]').forEach(button => button.addEventListener('click', () => {
+      const record = nmaxData.records.find(item=>item.id===button.dataset.nmaxEdit);
+      if (!record) return;
+      $('nmaxRecordDate').value = record.date;
+      $('nmaxRecordDistance').value = formatNmaxInputValue(record.distanceKm);
+      $('nmaxRecordEfficiency').value = formatNmaxInputValue(record.efficiencyKmL);
+      $('nmaxRecordSave').textContent = '기록 수정 저장';
+      $('nmaxRecordDistance').focus();
+      $('nmaxRecordDistance').scrollIntoView({behavior:'smooth',block:'center'});
+    }));
     document.querySelectorAll('[data-nmax-delete]').forEach(button => button.addEventListener('click', () => {
       const record = nmaxData.records.find(item=>item.id===button.dataset.nmaxDelete);
       if (record) { record.deletedAt = Date.now(); record.updatedAt = Date.now(); saveNmax(); }
     }));
+    renderNmaxMaintenanceRows();
   }
-  const nmaxMaintenanceSelect = $('nmaxMaintenanceItem');
-  nmaxMaintenanceSelect.innerHTML = NMAX_MAINTENANCE_DEFAULTS.map(item=>`<option value="${item.id}">${item.name}</option>`).join('');
-  function fillNmaxMaintenanceForm(){
-    const item = nmaxData.maintenance.find(entry=>entry.id===nmaxMaintenanceSelect.value);
-    if (!item) return;
-    $('nmaxMaintenanceLast').value = item.lastKm === null ? '' : formatNmaxNumber(item.lastKm);
-    $('nmaxMaintenanceInterval').value = formatNmaxNumber(item.intervalKm);
+  function formatNmaxSavedTime(timestamp){
+    if (!timestamp) return '최근 저장: 저장 기록 없음';
+    const formatted = new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(timestamp));
+    return `최근 저장: ${formatted}`;
   }
-  nmaxMaintenanceSelect.addEventListener('change', fillNmaxMaintenanceForm);
+  function renderNmaxMaintenanceRows(){
+    const container = $('nmaxMaintenanceRows');
+    if (!container) return;
+    if (!container.children.length) {
+      container.innerHTML = nmaxData.maintenance.map(item => `
+        <div class="nmax-maintenance-row" data-maintenance-row="${item.id}">
+          <h4>${item.name}</h4>
+          <div class="nmax-form-grid">
+            <label>마지막 정비 누적 거리 (km)<input class="nmax-number" data-maintenance-last type="text" inputmode="numeric" placeholder="예: 57,000"></label>
+            <label>정비 주기 (km)<input class="nmax-number" data-maintenance-interval type="text" inputmode="numeric"></label>
+          </div>
+          <button class="primary" type="button" data-maintenance-save>저장</button>
+          <div class="nmax-maintenance-saved" data-maintenance-saved></div>
+        </div>`).join('');
+      container.querySelectorAll('.nmax-number').forEach(input => {
+        input.addEventListener('input', () => { input.value = formatNmaxInputValue(input.value); });
+      });
+      container.querySelectorAll('[data-maintenance-row]').forEach(row => {
+        row.querySelector('[data-maintenance-save]').addEventListener('click', () => {
+          const item = nmaxData.maintenance.find(entry=>entry.id===row.dataset.maintenanceRow);
+          const lastInput = row.querySelector('[data-maintenance-last]');
+          const intervalInput = row.querySelector('[data-maintenance-interval]');
+          const lastKm = parseNmaxNumber(lastInput.value);
+          const intervalKm = parseNmaxNumber(intervalInput.value);
+          if (!item || lastInput.value === '' || !(lastKm >= 0) || !(intervalKm > 0)) { alert('마지막 정비 누적 거리와 정비 주기를 입력해주세요.'); return; }
+          Object.assign(item,{lastKm,intervalKm,updatedAt:Date.now()});
+          saveNmax();
+        });
+      });
+    }
+    nmaxData.maintenance.forEach(item => {
+      const row = container.querySelector(`[data-maintenance-row="${item.id}"]`);
+      if (!row) return;
+      const lastInput = row.querySelector('[data-maintenance-last]');
+      const intervalInput = row.querySelector('[data-maintenance-interval]');
+      if (document.activeElement !== lastInput) lastInput.value = item.lastKm === null ? '' : formatNmaxNumber(item.lastKm);
+      if (document.activeElement !== intervalInput) intervalInput.value = formatNmaxNumber(item.intervalKm);
+      row.querySelector('[data-maintenance-saved]').textContent = formatNmaxSavedTime(item.updatedAt);
+    });
+  }
+  function fillNmaxMaintenanceForm(){ renderNmaxMaintenanceRows(); }
   $('nmaxOdometerSave').addEventListener('click', () => {
     const value = parseNmaxNumber($('nmaxOdometerInput').value);
     if (!Number.isFinite(value) || value < 0 || $('nmaxOdometerInput').value === '') { alert('정확한 누적 주행거리를 입력해주세요.'); return; }
@@ -1891,14 +1936,7 @@
     const existing = nmaxData.records.find(record=>record.date===date && !record.deletedAt);
     if (existing) Object.assign(existing,{distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
     else nmaxData.records.push({id:`nmax-${date}-${Date.now()}`,date,distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
-    saveNmax();
-  });
-  $('nmaxMaintenanceSave').addEventListener('click', () => {
-    const item = nmaxData.maintenance.find(entry=>entry.id===nmaxMaintenanceSelect.value);
-    const lastKm = parseNmaxNumber($('nmaxMaintenanceLast').value);
-    const intervalKm = parseNmaxNumber($('nmaxMaintenanceInterval').value);
-    if (!item || $('nmaxMaintenanceLast').value === '' || !(lastKm >= 0) || !(intervalKm > 0)) { alert('마지막 정비 누적 거리와 정비 주기를 입력해주세요.'); return; }
-    Object.assign(item,{lastKm,intervalKm,updatedAt:Date.now()});
+    $('nmaxRecordSave').textContent = '기록 저장';
     saveNmax();
   });
   fillNmaxMaintenanceForm();
