@@ -249,7 +249,8 @@
   @media(max-width:640px){.settings-view{padding:15px}}
 
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
-  .brand-logo{width:48px;height:48px;object-fit:contain;flex:0 0 auto;cursor:pointer}
+  .brand-logo{width:48px;height:48px;object-fit:contain;flex:0 0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .brand-logo:focus,.brand-logo:focus-visible{outline:none}
   .logo-photo-dialog{position:fixed;inset:0;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;border:0;border-radius:18px;background:transparent;overflow:visible;text-align:center}
   .logo-photo-dialog::backdrop{background:rgba(20,18,35,.72)}
   .logo-photo-dialog img{display:block;margin:0 auto;width:min(94vw,calc((100dvh - 110px)*.611),620px);height:auto;max-width:none;max-height:calc(100dvh - 110px);border-radius:18px}
@@ -1885,6 +1886,7 @@
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('logoPhotoDialog').showModal(); } });
   $('logoPhotoClose').addEventListener('click', () => $('logoPhotoDialog').close());
   $('logoPhotoDialog').addEventListener('click', event => { if (event.target === $('logoPhotoDialog')) $('logoPhotoDialog').close(); });
+  $('logoPhotoDialog').addEventListener('close', () => $('brandLogo').blur());
 
 
   const NMAX_STORAGE_KEY = 'dohwa-note-nmax';
