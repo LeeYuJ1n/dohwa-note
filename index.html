@@ -1791,7 +1791,7 @@
         showMoneyColors,
         updatedAt:Number(localStorage.getItem('dohwa-note-settings-updated-at') || 0)
       };
-      const mergedSettings = remoteSettings && Number(remoteSettings.updatedAt || 0) > localSettings.updatedAt
+      const mergedSettings = remoteSettings && Number(remoteSettings.updatedAt || 0) >= localSettings.updatedAt
         ? {showLunar:remoteSettings.showLunar !== false, currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won', showMoneyColors:remoteSettings.showMoneyColors !== false, updatedAt:Number(remoteSettings.updatedAt || 0)}
         : localSettings;
       if (mergedSettings.updatedAt !== localSettings.updatedAt || mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors) {
