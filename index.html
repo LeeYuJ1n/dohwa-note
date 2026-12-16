@@ -2697,6 +2697,21 @@
     if (!photo.url) photo.url = URL.createObjectURL(photo.blob?.type === 'image/apng' ? new Blob([photo.blob], {type:'image/png'}) : photo.blob);
     return photo.url;
   }
+  async function decodeLogoImage(blob){
+    const source = blob?.type === 'image/apng' ? new Blob([blob], {type:'image/png'}) : blob;
+    const url = URL.createObjectURL(source);
+    try {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      await img.decode();
+      return {source:img,width:img.naturalWidth,height:img.naturalHeight,close:()=>URL.revokeObjectURL(url)};
+    } catch {
+      URL.revokeObjectURL(url);
+      const bitmap = await createImageBitmap(source);
+      return {source:bitmap,width:bitmap.width,height:bitmap.height,close:()=>bitmap.close?.()};
+    }
+  }
   const logoThumbCache = new Map();
   const logoThumbPending = new Set();
   let logoThumbActive = 0;
@@ -2715,14 +2730,14 @@
       logoThumbPending.add(photo.id);
       logoThumbQueue.push(async () => {
         try {
-          let bitmap; try { bitmap = await createImageBitmap(photo.blob, {resizeWidth:360, resizeQuality:'medium'}); } catch { bitmap = await createImageBitmap(photo.blob); }
+          const bitmap = await decodeLogoImage(photo.blob);
           const scale = Math.min(1, 360 / Math.max(bitmap.width, bitmap.height));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(bitmap.width * scale));
           canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-          canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          canvas.getContext('2d').drawImage(bitmap.source, 0, 0, canvas.width, canvas.height);
           bitmap.close?.();
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.72));
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
           if (blob) {
             logoThumbCache.set(photo.id, URL.createObjectURL(blob));
             document.querySelectorAll(`#logoPhotoGrid img[data-photo-id="${CSS.escape(photo.id)}"]`).forEach(img => { img.src = logoThumbCache.get(photo.id); });
@@ -2744,16 +2759,14 @@
       logoDisplayPending.add(photo.id);
       (async () => {
         try {
-          let bitmap;
-          try { bitmap = await createImageBitmap(photo.blob, {resizeWidth:1440, resizeQuality:'high'}); }
-          catch { bitmap = await createImageBitmap(photo.blob); }
+          const bitmap = await decodeLogoImage(photo.blob);
           const scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(bitmap.width * scale));
           canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-          canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          canvas.getContext('2d').drawImage(bitmap.source, 0, 0, canvas.width, canvas.height);
           bitmap.close?.();
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
           if (blob) {
             logoDisplayCache.set(photo.id, URL.createObjectURL(blob));
             const current = visibleLogoPhotos()[logoPhotoIndex];
