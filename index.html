@@ -2456,7 +2456,7 @@
       logoThumbPending.add(photo.id);
       logoThumbQueue.push(async () => {
         try {
-          const bitmap = await createImageBitmap(photo.blob);
+          let bitmap; try { bitmap = await createImageBitmap(photo.blob, {resizeWidth:360, resizeQuality:'medium'}); } catch { bitmap = await createImageBitmap(photo.blob); }
           const scale = Math.min(1, 360 / Math.max(bitmap.width, bitmap.height));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -2466,10 +2466,7 @@
           const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.72));
           if (blob) {
             logoThumbCache.set(photo.id, URL.createObjectURL(blob));
-            if (logoGridMode || logoSlotMode) {
-              clearTimeout(logoThumbRerenderTimer);
-              logoThumbRerenderTimer = setTimeout(() => renderLogoGrid(), 120);
-            }
+            document.querySelectorAll(`#logoPhotoGrid img[data-photo-id="${CSS.escape(photo.id)}"]`).forEach(img => { img.src = logoThumbCache.get(photo.id); });
           }
         } catch {}
         logoThumbPending.delete(photo.id);
@@ -2644,7 +2641,7 @@
           button.className = (logoSelectedSlots.has(slot) ? 'selected' : (photo === visibleLogoPhotos()[logoPhotoIndex] ? 'current' : '')) + (filteredOut ? ' filtered-out' : '');
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
           if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
-          img.src = logoThumbSrc(photo);
+          img.dataset.photoId = photo.id; img.src = logoThumbSrc(photo);
       attachLogoImgRecovery(img, photo);
           attachLogoImgRecovery(img, photo);
           img.alt = `${slot + 1}번 슬롯 사진`;
@@ -2675,7 +2672,7 @@
       button.className = index === logoPhotoIndex ? 'current' : '';
       const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
       if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
-      img.src = logoThumbSrc(photo);
+      img.dataset.photoId = photo.id; img.src = logoThumbSrc(photo);
       img.alt = `${index + 1}번째 사진`;
       img.loading = 'lazy'; img.decoding = 'async';
       button.appendChild(img);
@@ -2864,7 +2861,6 @@
       } catch {}
       setTimeout(() => {
         logoSlots.filter(Boolean).slice(0,25).forEach(photo => logoThumbSrc(photo));
-        setTimeout(() => allLogoPhotos().forEach(photo => logoThumbSrc(photo)), 1200);
       }, 300);
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
@@ -2998,7 +2994,7 @@
     logoRepairRunning = true;
     const generation = ++logoRepairGeneration;
     try {
-      const orderedCollections = [logoCollection, ...Object.keys(logoCollections).filter(name => name !== logoCollection)];
+      const orderedCollections = [logoCollection];
       const photos = orderedCollections.flatMap(name => logoCollections[name]).filter(photo => photo && photo.id !== 'default');
       let repaired = 0, checked = 0, nextIndex = 0;
       let validated = {};
@@ -3008,7 +3004,7 @@
           if (generation !== logoRepairGeneration) return;
           const photo = photos[nextIndex++];
           const signature = photo.blob ? `${photo.blob.size}:${photo.blob.type}` : '';
-          let valid = Boolean(signature && validated[photo.id] === signature && photo.blob?.type !== 'image/apng');
+          let valid = Boolean(signature && validated[photo.id] === signature);
           if (!valid) {
             try {
               if (photo.blob && photo.blob.size > 0) {
@@ -3019,7 +3015,6 @@
           }
           if (valid) {
             validated[photo.id] = signature;
-            logoThumbSrc(photo);
           } else {
             try {
               photo.blob = await fetchSyncPhotoBlob(photo, token);
@@ -3037,7 +3032,7 @@
           }
         }
       };
-      const repairConcurrency = document.body.classList.contains('actual-mobile') || document.body.classList.contains('mobile-mode') ? 8 : 16;
+      const repairConcurrency = document.body.classList.contains('actual-mobile') || document.body.classList.contains('mobile-mode') ? 3 : 8;
       await Promise.all(Array.from({length:Math.min(repairConcurrency, photos.length)}, () => worker()));
       try { localStorage.setItem('dohwa-note-logo-validated', JSON.stringify(validated)); } catch {}
       if (repaired) {
