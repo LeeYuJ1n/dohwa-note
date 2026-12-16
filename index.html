@@ -2042,7 +2042,14 @@
   }
   logoPhotoImg.addEventListener('load', fitLogoPhoto);
   const LOGO_PHOTO_META_KEY = 'dohwa-note-logo-photo-updated-at';
-  let logoPhotos = [{id:'default', src:'logo-photo.svg'}];
+  let logoSlots = Array(100).fill(null);
+  logoSlots[0] = {id:'default', src:'logo-photo.svg'};
+  function filledLogoPhotos(){ return logoSlots.filter(Boolean); }
+  function setLogoSlots(list, sparse = false){
+    logoSlots = Array(100).fill(null);
+    if (sparse) list.slice(0,100).forEach((photo,index) => { logoSlots[index] = photo; });
+    else list.slice(0,100).forEach((photo,index) => { logoSlots[index] = photo; });
+  }
   let logoPhotoIndex = 0;
   let logoGridMode = false;
   let logoSlotMode = false;
@@ -2059,7 +2066,7 @@
     grid.innerHTML = '';
     if (logoSlotMode) {
       for (let slot = 0; slot < LOGO_PHOTO_MAX; slot++) {
-        const photo = logoPhotos[slot];
+        const photo = logoSlots[slot];
         const button = document.createElement('button');
         button.type = 'button';
         if (!photo) {
@@ -2068,8 +2075,8 @@
           button.setAttribute('aria-label', `${slot + 1}번 슬롯에 사진 추가`);
           button.addEventListener('click', async () => {
             if (logoSelectedSlot >= 0) {
-              const [moved] = logoPhotos.splice(logoSelectedSlot,1);
-              logoPhotos.splice(Math.min(slot, logoPhotos.length),0,moved);
+              logoSlots[slot] = logoSlots[logoSelectedSlot];
+              logoSlots[logoSelectedSlot] = null;
               logoSelectedSlot = -1;
               const updatedAt = Date.now();
               await saveLogoPhotosLocal(updatedAt);
@@ -2081,7 +2088,7 @@
             }
           });
         } else {
-          button.className = slot === logoSelectedSlot ? 'selected' : (slot === logoPhotoIndex ? 'current' : '');
+          button.className = slot === logoSelectedSlot ? 'selected' : (photo === filledLogoPhotos()[logoPhotoIndex] ? 'current' : '');
           const img = document.createElement('img');
           img.src = logoPhotoSrc(photo);
           img.alt = `${slot + 1}번 슬롯 사진`;
@@ -2090,7 +2097,7 @@
           button.addEventListener('click', async () => {
             if (logoSelectedSlot === -1) { logoSelectedSlot = slot; renderLogoPhoto(); return; }
             if (logoSelectedSlot === slot) { logoSelectedSlot = -1; renderLogoPhoto(); return; }
-            [logoPhotos[logoSelectedSlot], logoPhotos[slot]] = [logoPhotos[slot], logoPhotos[logoSelectedSlot]];
+            [logoSlots[logoSelectedSlot], logoSlots[slot]] = [logoSlots[slot], logoSlots[logoSelectedSlot]];
             logoSelectedSlot = -1;
             const updatedAt = Date.now();
             await saveLogoPhotosLocal(updatedAt);
@@ -2102,7 +2109,7 @@
       }
       return;
     }
-    logoPhotos.forEach((photo,index) => {
+    filledLogoPhotos().forEach((photo,index) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = index === logoPhotoIndex ? 'current' : '';
@@ -2116,8 +2123,9 @@
     });
   }
   function renderLogoPhoto(){
-    logoPhotoIndex = Math.max(0, Math.min(logoPhotos.length - 1, logoPhotoIndex));
-    const photo = logoPhotos[logoPhotoIndex];
+    const filled = filledLogoPhotos();
+    logoPhotoIndex = Math.max(0, Math.min(filled.length - 1, logoPhotoIndex));
+    const photo = filled[logoPhotoIndex];
     logoPhotoImg.hidden = !photo || logoGridMode || logoSlotMode;
     $('logoPhotoViewport').hidden = logoPhotoImg.hidden;
     $('logoPhotoEmpty').hidden = !!photo || logoSlotMode;
@@ -2127,9 +2135,9 @@
     $('logoPhotoGridToggle').textContent = logoGridMode ? '크게 보기' : '바둑판';
     $('logoPhotoGridToggle').hidden = logoSlotMode;
     $('logoPhotoSlotEdit').textContent = logoSlotMode ? '완료' : '슬롯편집';
-    $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${logoPhotos.length} / ${LOGO_PHOTO_MAX}` : (photo ? (logoGridMode ? `사진 ${logoPhotos.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${logoPhotos.length}`) : '0 / 0');
+    $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${filled.length} / ${LOGO_PHOTO_MAX}` : (photo ? (logoGridMode ? `사진 ${filled.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${filled.length}`) : '0 / 0');
     $('logoPhotoPrev').disabled = !photo || logoGridMode || logoSlotMode || logoPhotoIndex === 0;
-    $('logoPhotoNext').disabled = !photo || logoGridMode || logoSlotMode || logoPhotoIndex === logoPhotos.length - 1;
+    $('logoPhotoNext').disabled = !photo || logoGridMode || logoSlotMode || logoPhotoIndex === filled.length - 1;
     $('logoPhotoPrev').hidden = logoSlotMode;
     $('logoPhotoNext').hidden = logoSlotMode;
     $('logoPhotoDelete').hidden = logoSlotMode ? logoSelectedSlot < 0 : (!photo || logoGridMode);
@@ -2137,7 +2145,7 @@
   }
   function moveLogoPhoto(direction){
     const next = logoPhotoIndex + direction;
-    if (next < 0 || next >= logoPhotos.length) return;
+    if (next < 0 || next >= filledLogoPhotos().length) return;
     logoPhotoIndex = next;
     renderLogoPhoto();
   }
@@ -2168,10 +2176,10 @@
   }
   async function saveLogoPhotosLocal(updatedAt){
     const db = await logoPhotoDb();
-    const added = logoPhotos.map(photo => photo.id === 'default' ? {id:'default'} : {id:photo.id, blob:photo.blob});
+    const added = logoSlots.map(photo => !photo ? null : (photo.id === 'default' ? {id:'default'} : {id:photo.id, blob:photo.blob}));
     await new Promise((resolve,reject) => {
       const tx = db.transaction('files','readwrite');
-      tx.objectStore('files').put({full:true, photos:added},'logoPhotos');
+      tx.objectStore('files').put({full:true, sparse:true, photos:added},'logoPhotos');
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     });
     localStorage.setItem(LOGO_PHOTO_META_KEY, String(updatedAt));
@@ -2184,9 +2192,10 @@
         if (legacy) added = [{id:'legacy', blob:legacy}];
       }
       if (added?.full) {
-        logoPhotos = added.photos.map(photo => photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : photo);
+        const restored = added.photos.map(photo => !photo ? null : (photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : photo));
+        setLogoSlots(restored, !!added.sparse);
       } else if (Array.isArray(added)) {
-        logoPhotos = [{id:'default', src:'logo-photo.svg'}, ...added];
+        setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
       }
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
@@ -2208,10 +2217,10 @@
     const current = await fetch(api,{headers});
     if (current.ok) sha = (await current.json()).sha;
     const photos = [];
-    for (const photo of logoPhotos) {
-      photos.push(photo.id === 'default' ? {id:'default'} : {id:photo.id, dataUrl:await blobToDataUrl(photo.blob)});
+    for (const photo of logoSlots) {
+      photos.push(!photo ? null : (photo.id === 'default' ? {id:'default'} : {id:photo.id, dataUrl:await blobToDataUrl(photo.blob)}));
     }
-    const payload = JSON.stringify({updatedAt, photos});
+    const payload = JSON.stringify({updatedAt, sparse:true, photos});
     const response = await fetch(api,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'로고 사진 목록 변경',content:btoa(payload),...(sha?{sha}:{})})});
     return response.ok;
   }
@@ -2232,11 +2241,13 @@
       if (!remotePhotos) return;
       const added = [];
       for (const photo of remotePhotos) {
-        if (photo.id === 'default') added.push({id:'default', src:'logo-photo.svg'});
+        if (!photo) added.push(null);
+        else if (photo.id === 'default') added.push({id:'default', src:'logo-photo.svg'});
         else added.push({id:photo.id, blob:await (await fetch(photo.dataUrl)).blob()});
       }
-      logoPhotos = remote.photos ? added : [{id:'default', src:'logo-photo.svg'}, ...added];
-      logoPhotoIndex = Math.min(logoPhotoIndex, logoPhotos.length - 1);
+      if (remote.photos) setLogoSlots(added, !!remote.sparse);
+      else setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
+      logoPhotoIndex = Math.min(logoPhotoIndex, filledLogoPhotos().length - 1);
       await saveLogoPhotosLocal(remote.updatedAt);
       renderLogoPhoto();
     } catch {}
@@ -2259,20 +2270,25 @@
     let files = [...event.target.files];
     event.target.value = '';
     if (!files.length) return;
-    const remaining = LOGO_PHOTO_MAX - logoPhotos.length;
+    const remaining = logoSlots.filter(slot => !slot).length;
     if (remaining <= 0) { alert(`사진은 최대 ${LOGO_PHOTO_MAX}장까지 등록할 수 있어요.`); return; }
     if (files.length > remaining) {
       alert(`사진은 최대 ${LOGO_PHOTO_MAX}장까지라 ${remaining}장만 추가해요.`);
       files = files.slice(0, remaining);
     }
     try {
-      const firstAddedIndex = logoAddSlotIndex === null ? logoPhotos.length : Math.min(logoAddSlotIndex, logoPhotos.length);
-      let insertIndex = firstAddedIndex;
+      let targetSlot = logoAddSlotIndex;
+      let firstAddedSlot = -1;
       for (const file of files) {
+        if (targetSlot === null || logoSlots[targetSlot]) targetSlot = logoSlots.findIndex(slot => !slot);
+        if (targetSlot < 0) break;
         const blob = await prepareLogoPhoto(file);
-        logoPhotos.splice(insertIndex++,0,{id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`, blob});
+        logoSlots[targetSlot] = {id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`, blob};
+        if (firstAddedSlot < 0) firstAddedSlot = targetSlot;
+        targetSlot = null;
       }
       logoAddSlotIndex = null;
+      const firstAddedIndex = filledLogoPhotos().indexOf(logoSlots[firstAddedSlot]);
       logoPhotoIndex = firstAddedIndex;
       const updatedAt = Date.now();
       await saveLogoPhotosLocal(updatedAt);
@@ -2281,13 +2297,13 @@
     } catch { alert('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해주세요.'); }
   });
   $('logoPhotoDelete').addEventListener('click', async () => {
-    if (!logoPhotos.length) return;
+    if (!filledLogoPhotos().length) return;
     if (!confirm('이 사진을 삭제할까요?')) return;
-    const deleteIndex = logoSlotMode ? logoSelectedSlot : logoPhotoIndex;
-    if (deleteIndex < 0) return;
-    logoPhotos.splice(deleteIndex,1);
+    const deleteSlot = logoSlotMode ? logoSelectedSlot : logoSlots.indexOf(filledLogoPhotos()[logoPhotoIndex]);
+    if (deleteSlot < 0) return;
+    logoSlots[deleteSlot] = null;
     logoSelectedSlot = -1;
-    logoPhotoIndex = Math.max(0, Math.min(logoPhotoIndex, logoPhotos.length - 1));
+    logoPhotoIndex = Math.max(0, Math.min(logoPhotoIndex, filledLogoPhotos().length - 1));
     const updatedAt = Date.now();
     await saveLogoPhotosLocal(updatedAt);
     renderLogoPhoto();
