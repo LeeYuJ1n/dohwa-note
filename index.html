@@ -2387,7 +2387,7 @@
   function isLogoVideo(photo){ return !!photo?.blob && (photo.blob.type.startsWith('video/') || photo.blob.type === 'application/mp4'); }
   function logoPhotoSrc(photo){
     if (photo.src) return photo.src;
-    if (!photo.url) photo.url = URL.createObjectURL(photo.blob);
+    if (!photo.url) photo.url = URL.createObjectURL(photo.blob?.type === 'image/apng' ? new Blob([photo.blob], {type:'image/png'}) : photo.blob);
     return photo.url;
   }
   const logoThumbCache = new Map();
@@ -2925,11 +2925,11 @@
           if (generation !== logoRepairGeneration) return;
           const photo = photos[nextIndex++];
           const signature = photo.blob ? `${photo.blob.size}:${photo.blob.type}` : '';
-          let valid = Boolean(signature && validated[photo.id] === signature);
+          let valid = Boolean(signature && validated[photo.id] === signature && photo.blob?.type !== 'image/apng');
           if (!valid) {
             try {
               if (photo.blob && photo.blob.size > 0) {
-                if (isLogoVideo(photo) || photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng') valid = true;
+                if (isLogoVideo(photo)) valid = true;
                 else { const bitmap = await createImageBitmap(photo.blob); bitmap.close?.(); valid = true; }
               }
             } catch {}
