@@ -698,6 +698,7 @@
         <div class="reset-row"><div><h4>일반 초기화</h4><p>반복 일정만 남기고 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="general">초기화</button></div>
         <div class="reset-row"><div><h4>수입 내역 초기화</h4><p>수입 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="income">초기화</button></div>
         <div class="reset-row"><div><h4>지출 내역 초기화</h4><p>지출 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="expense">초기화</button></div>
+        <div class="reset-row"><div><h4>NMAX 기록 전체 초기화</h4><p>누적 주행거리, 주행 기록, 정비 기록 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="nmax">초기화</button></div>
       </div>
     </div>
   </section>
@@ -1734,13 +1735,30 @@
     repeat: { label:'반복 일정 초기화', matches: memo => memo.repeat && memo.repeat !== 'none' },
     general: { label:'일반 초기화', matches: memo => !memo.repeat || memo.repeat === 'none' },
     income: { label:'수입 내역 초기화', matches: memo => Number(memo.income || 0) > 0 },
-    expense: { label:'지출 내역 초기화', matches: memo => Number(memo.expense || 0) > 0 }
+    expense: { label:'지출 내역 초기화', matches: memo => Number(memo.expense || 0) > 0 },
+    nmax: { label:'NMAX 기록 전체 초기화', matches: () => false }
   };
   document.querySelectorAll('[data-reset]').forEach(button => {
     button.addEventListener('click', () => {
       const rule = resetRules[button.dataset.reset];
       if (!rule) return;
       if (!confirm('정말 초기화 하시겠습니까?')) return;
+      if (button.dataset.reset === 'nmax') {
+        const hasNmaxData = nmaxData.odometer !== null || nmaxData.records.some(record=>!record.deletedAt) || nmaxData.maintenance.some(item=>item.lastKm !== null) || nmaxData.resetSchedule.enabled;
+        if (!hasNmaxData) { alert('삭제할 내용이 없습니다.'); return; }
+        if (!confirm('NMAX 기록 전체 초기화를 할까요?\n누적 주행거리, 주행 기록, 정비 기록이 삭제되고 되돌릴 수 없어요.')) return;
+        const now = Date.now();
+        nmaxData.odometer = null;
+        nmaxData.odometerUpdatedAt = now;
+        nmaxData.records.forEach(record => { if (!record.deletedAt) { record.deletedAt = now; record.updatedAt = now; } });
+        nmaxData.maintenance = NMAX_MAINTENANCE_DEFAULTS.map(item => ({...item,lastKm:null,updatedAt:now}));
+        nmaxData.maintenanceOrder = NMAX_MAINTENANCE_DEFAULTS.map(item=>item.id);
+        nmaxData.maintenanceOrderUpdatedAt = now;
+        nmaxData.resetSchedule = {enabled:false,weekday:2,time:'23:59',updatedAt:now,lastResetAt:now};
+        saveNmax();
+        alert('NMAX 기록 전체 초기화가 완료됐어요.');
+        return;
+      }
       const targets = memos.filter(memo => !memo.deletedAt && rule.matches(memo));
       if (!targets.length) { alert('삭제할 내용이 없습니다.'); return; }
       if (!confirm(`${rule.label}을(를) 할까요?\n메모 ${targets.length}개가 삭제되고 되돌릴 수 없어요.`)) return;
