@@ -479,6 +479,8 @@
   #calendar.calendar-slide-next{animation:calendarSlideNext .22s ease-out}
   #calendar.calendar-slide-prev{animation:calendarSlidePrev .22s ease-out}
 
+  #calendar{will-change:transform}
+
 </style>
 </head>
 <body>
@@ -1456,11 +1458,56 @@
   $('prevMonth').addEventListener('click', () => { view = addMonths(view,-1); render(); animateCalendarMonth('prev'); });
   $('nextMonth').addEventListener('click', () => { view = addMonths(view,1); render(); animateCalendarMonth('next'); });
   let calendarTouchStart = null;
+  function resetCalendarDrag(animate = true){
+    const calendar = $('calendar');
+    calendar.style.transition = animate ? 'transform .18s ease-out, opacity .18s ease-out' : 'none';
+    calendar.style.transform = 'translateX(0)';
+    calendar.style.opacity = '1';
+    if (animate) setTimeout(() => { calendar.style.transition = ''; calendar.style.transform = ''; calendar.style.opacity = ''; }, 200);
+  }
   $('calendar').addEventListener('touchstart', event => {
     if (event.touches.length !== 1 || event.target.closest('.memo-title-chip')) { calendarTouchStart = null; return; }
     const touch = event.touches[0];
-    calendarTouchStart = {x: touch.clientX, y: touch.clientY, time: Date.now()};
+    calendarTouchStart = {x: touch.clientX, y: touch.clientY, time: Date.now(), dragging:false};
+    $('calendar').classList.remove('calendar-slide-next','calendar-slide-prev');
+    $('calendar').style.transition = 'none';
   }, {passive:true});
+  $('calendar').addEventListener('touchmove', event => {
+    if (!calendarTouchStart || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - calendarTouchStart.x;
+    const dy = touch.clientY - calendarTouchStart.y;
+    if (!calendarTouchStart.dragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) calendarTouchStart.dragging = true;
+    if (!calendarTouchStart.dragging) return;
+    event.preventDefault();
+    const followX = Math.max(-160, Math.min(160, dx));
+    $('calendar').style.transform = `translateX(${followX}px)`;
+    $('calendar').style.opacity = String(1 - Math.min(Math.abs(followX) / 500, .25));
+  }, {passive:false});
+  $('calendar').addEventListener('touchend', event => {
+    if (!calendarTouchStart || event.touches.length) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - calendarTouchStart.x;
+    const dy = touch.clientY - calendarTouchStart.y;
+    const elapsed = Date.now() - calendarTouchStart.time;
+    const wasDragging = calendarTouchStart.dragging;
+    calendarTouchStart = null;
+    if (!wasDragging) { resetCalendarDrag(false); return; }
+    calendarSwipeEndedAt = Date.now();
+    if (elapsed > 1000 || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) { resetCalendarDrag(true); return; }
+    const direction = dx < 0 ? 'next' : 'prev';
+    const calendar = $('calendar');
+    calendar.style.transition = 'transform .16s ease-out, opacity .16s ease-out';
+    calendar.style.transform = `translateX(${dx < 0 ? -90 : 90}px)`;
+    calendar.style.opacity = '.25';
+    setTimeout(() => {
+      view = addMonths(view, dx < 0 ? 1 : -1);
+      render();
+      resetCalendarDrag(false);
+      animateCalendarMonth(direction);
+    }, 150);
+  }, {passive:true});
+  $('calendar').addEventListener('touchcancel', () => { calendarTouchStart = null; resetCalendarDrag(true); }, {passive:true});
   $('calendar').addEventListener('touchend', event => {
     if (!calendarTouchStart || event.touches.length) return;
     const touch = event.changedTouches[0];
