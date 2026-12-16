@@ -311,8 +311,11 @@
   .logo-photo-grid button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   .logo-photo-grid button img,.logo-photo-grid button video{pointer-events:none;-webkit-user-drag:none}
   .logo-photo-counter{margin-top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-  #logoIsegyeToggle{overflow:hidden;padding:0}
-  #logoIsegyeToggle img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+  #logoIsegyeToggle{overflow:hidden;padding:0;background:#fff}
+  #logoPhotoDelete{position:relative}
+  #logoPhotoDeleteCount{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:999px;background:#7c5cff;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px;box-sizing:border-box}
+  #logoPhotoDeleteCount:empty{display:none}
+  #logoIsegyeToggle img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block;background:#fff}
   #logoIsegyeToggle.active{outline:3px solid #7c5cff;outline-offset:2px}
   .logo-photo-change{height:44px;width:44px;min-width:44px;padding:0;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
@@ -840,8 +843,8 @@
     <button class="logo-photo-change" id="logoPhotoGridToggle" type="button" aria-label="바둑판" title="바둑판"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="16" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="16" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="3" y="16" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="16" width="5.5" height="5.5" rx="1"/><rect x="16" y="16" width="5.5" height="5.5" rx="1"/></svg></button>
     <button class="logo-photo-change" id="logoPhotoChange" type="button" aria-label="사진 추가" title="사진 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 18 4.5-4.5 3 3L15 14l3 3"/><path d="M19 3v6M16 6h6"/></svg></button>
     <button class="logo-photo-change" id="logoPhotoDelete" type="button" aria-label="삭제" title="삭제"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span id="logoPhotoDeleteCount"></span></button>
-    <button class="logo-photo-nav" id="logoPhotoPrev" type="button" aria-label="이전 사진">‹</button>
-    <button class="logo-photo-nav" id="logoPhotoNext" type="button" aria-label="다음 사진">›</button>
+    <button class="logo-photo-nav" id="logoPhotoPrev" type="button" aria-label="이전 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>
+    <button class="logo-photo-nav" id="logoPhotoNext" type="button" aria-label="다음 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>
   </div>
   <input id="logoPhotoFile" type="file" accept="image/*,.gif,video/mp4,.mp4" multiple hidden>
 </dialog>
