@@ -489,9 +489,19 @@
   .nmax-maintenance-row{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
   .nmax-maintenance-row h4{margin:0 0 9px;font-size:15px}
   .nmax-maintenance-saved{margin-top:8px;color:var(--muted);font-size:12px;font-weight:700}
-  .nmax-maintenance-next{align-self:end;border:1px solid var(--line);border-radius:10px;background:#fafaff;padding:10px;font-size:13px;font-weight:800;line-height:1.45}
-  .nmax-maintenance-next small{display:block;color:var(--muted);font-size:11px}
-  @media(max-width:640px){.nmax-view{padding:15px}.nmax-grid{grid-template-columns:1fr 1fr}.nmax-form-grid{grid-template-columns:1fr}}
+  .nmax-maintenance-row .nmax-form-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(150px,.9fr);align-items:end}
+  .nmax-maintenance-next{border:1px solid #e3ddff;border-radius:12px;background:linear-gradient(135deg,#faf8ff,#f3efff);padding:10px 12px;min-height:58px;box-sizing:border-box}
+  .nmax-maintenance-next small{display:block;color:var(--muted);font-size:11px;font-weight:800}
+  .nmax-maintenance-next strong{display:block;margin-top:2px;font-size:17px;line-height:1.2;white-space:nowrap}
+  .nmax-maintenance-usage{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:var(--muted);font-size:12px;font-weight:800;white-space:nowrap}
+  .nmax-maintenance-usage b{color:#5a439e}
+  .nmax-maintenance-bar{height:5px;margin-top:5px;border-radius:999px;background:#e7e1ff;overflow:hidden}
+  .nmax-maintenance-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8b6cf0,#6d4bd8)}
+  .nmax-maintenance-next.overdue{border-color:#ffd2d2;background:linear-gradient(135deg,#fff8f8,#ffecec)}
+  .nmax-maintenance-next.overdue .nmax-maintenance-usage b{color:#b42318}
+  .nmax-maintenance-next.overdue .nmax-maintenance-bar{background:#ffdede}
+  .nmax-maintenance-next.overdue .nmax-maintenance-bar i{background:#e5484d}
+  @media(max-width:640px){.nmax-view{padding:15px}.nmax-grid{grid-template-columns:1fr 1fr}.nmax-form-grid,.nmax-maintenance-row .nmax-form-grid{grid-template-columns:1fr}}
 
   #calendar{touch-action:pan-y}
 
@@ -1921,12 +1931,16 @@
       if (document.activeElement !== intervalInput) intervalInput.value = formatNmaxNumber(item.intervalKm);
       const nextInfo = row.querySelector('[data-maintenance-next]');
       if (item.lastKm === null || !(item.intervalKm > 0)) {
-        nextInfo.innerHTML = '<small>다음 정비</small>기록 입력 필요';
+        nextInfo.classList.remove('overdue');
+        nextInfo.innerHTML = '<small>다음 정비</small><strong>기록 입력 필요</strong>';
       } else if (nmaxData.odometer === null) {
-        nextInfo.innerHTML = `<small>다음 정비</small>${formatNmaxNumber(item.lastKm + item.intervalKm)}km · 누적 거리 입력 필요`;
+        nextInfo.classList.remove('overdue');
+        nextInfo.innerHTML = `<small>다음 정비</small><strong>${formatNmaxNumber(item.lastKm + item.intervalKm)}km</strong><div class="nmax-maintenance-usage"><span>누적 거리 입력 필요</span></div>`;
       } else {
         const usedPercent = (nmaxData.odometer - item.lastKm) / item.intervalKm * 100;
-        nextInfo.innerHTML = `<small>다음 정비</small>${formatNmaxNumber(item.lastKm + item.intervalKm)}km · 현재 ${formatNmaxNumber(usedPercent,1)}% 사용`;
+        const barPercent = Math.min(100, Math.max(0, usedPercent));
+        nextInfo.classList.toggle('overdue', usedPercent >= 100);
+        nextInfo.innerHTML = `<small>다음 정비</small><strong>${formatNmaxNumber(item.lastKm + item.intervalKm)}km</strong><div class="nmax-maintenance-usage"><span>현재 사용률</span><b>${formatNmaxNumber(usedPercent,1)}%</b></div><div class="nmax-maintenance-bar"><i style="width:${barPercent}%"></i></div>`;
       }
       row.querySelector('[data-maintenance-saved]').textContent = formatNmaxSavedTime(item.updatedAt);
     });
