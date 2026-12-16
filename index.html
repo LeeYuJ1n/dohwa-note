@@ -2145,7 +2145,13 @@
     const grid = $('logoPhotoGrid');
     grid.innerHTML = '';
     if (logoSlotMode) {
-      for (let slot = 0; slot < LOGO_PHOTO_MAX; slot++) {
+      const slotOrder = logoFilter === 'all'
+        ? Array.from({length:LOGO_PHOTO_MAX}, (_,slot) => slot)
+        : [
+            ...logoSlots.map((photo,slot) => photo && logoPhotoType(photo) === logoFilter ? slot : -1).filter(slot => slot >= 0),
+            ...logoSlots.map((photo,slot) => !photo ? slot : -1).filter(slot => slot >= 0)
+          ];
+      for (const slot of slotOrder) {
         const photo = logoSlots[slot];
         const button = document.createElement('button');
         button.type = 'button';
