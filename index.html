@@ -2901,7 +2901,7 @@
         await new Promise(resolve => { const tx = db.transaction('files','readwrite'); tx.objectStore('files').delete('logoThumbs'); tx.oncomplete = resolve; tx.onerror = resolve; });
       } catch {}
       setTimeout(() => {
-        logoSlots.filter(Boolean).slice(0,25).forEach(photo => logoThumbSrc(photo));
+        logoAlbums.forEach(album => (logoCollections[album.id] || []).filter(Boolean).slice(0,25).forEach(photo => logoThumbSrc(photo)));
       }, 300);
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
