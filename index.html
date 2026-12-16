@@ -875,6 +875,7 @@
   <div class="logo-photo-actions">
     <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
     <button class="logo-photo-change" id="logoPhotoGridToggle" type="button" aria-label="바둑판" title="바둑판"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="16" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="16" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="3" y="16" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="16" width="5.5" height="5.5" rx="1"/><rect x="16" y="16" width="5.5" height="5.5" rx="1"/></svg></button>
+    <button class="logo-photo-change" id="logoSlotCancel" type="button" hidden>취소</button>
     <button class="logo-photo-change" id="logoPhotoChange" type="button" aria-label="사진 추가" title="사진 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 18 4.5-4.5 3 3L15 14l3 3"/><path d="M19 3v6M16 6h6"/></svg></button>
     <button class="logo-photo-change" id="logoPhotoDelete" type="button" aria-label="삭제" title="삭제"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span id="logoPhotoDeleteCount"></span></button>
     <button class="logo-photo-nav" id="logoPhotoPrev" type="button" aria-label="이전 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>
@@ -2387,6 +2388,17 @@
       startX = event.clientX; startY = event.clientY;
       clearTimeout(timer);
       timer = setTimeout(() => {
+        if (logoGridMode && !logoSlotMode) {
+          logoGridMode = false;
+          logoSlotMode = true;
+          logoSelectedSlots.clear();
+          const slot = logoSlots.indexOf(photo);
+          if (slot >= 0) logoSelectedSlots.add(slot);
+          logoLongPressSuppressUntil = Date.now() + 600;
+          navigator.vibrate?.(15);
+          renderLogoPhoto();
+          return;
+        }
         shown = true;
         preview.innerHTML = '';
         const media = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
@@ -2463,13 +2475,6 @@
           button.addEventListener('pointerup', event => {
             if (filteredOut || Date.now() < logoLongPressSuppressUntil) return;
             event.preventDefault();
-            if (!event.target.closest('.slot-check') && !logoSelectedSlots.size) {
-              const visibleIndex = visibleLogoPhotos().indexOf(photo);
-              if (visibleIndex >= 0) logoPhotoIndex = visibleIndex;
-              logoSlotMode = false;
-              renderLogoPhoto();
-              return;
-            }
             if (logoSelectedSlots.has(slot)) logoSelectedSlots.delete(slot);
             else logoSelectedSlots.add(slot);
             button.classList.toggle('selected', logoSelectedSlots.has(slot));
@@ -2534,8 +2539,10 @@
     $('logoPhotoGrid').hidden = !(logoGridMode || logoSlotMode);
     if (photo && !isLogoVideo(photo)) logoPhotoImg.src = logoPhotoSrc(photo);
     if (logoGridMode || logoSlotMode) renderLogoGrid();
-    $('logoPhotoGridToggle').innerHTML = logoSlotMode ? LOGO_EXPAND_ICON : LOGO_GRID_ICON;
-    $('logoPhotoGridToggle').setAttribute('aria-label', logoSlotMode ? '크게 보기' : '바둑판');
+    $('logoPhotoGridToggle').innerHTML = logoGridMode ? LOGO_EXPAND_ICON : LOGO_GRID_ICON;
+    $('logoPhotoGridToggle').setAttribute('aria-label', logoGridMode ? '크게 보기' : '바둑판');
+    $('logoPhotoGridToggle').hidden = logoSlotMode;
+    $('logoSlotCancel').hidden = !logoSlotMode;
     $('logoPhotoPrev').hidden = logoGridMode || logoSlotMode;
     $('logoPhotoNext').hidden = logoGridMode || logoSlotMode;
     $('logoPhotoPrev').disabled = logoPhotoIndex <= 0;
@@ -2585,12 +2592,8 @@
       setLogoPreviewDrag(0);
     }, 230);
   }
-  $('logoPhotoGridToggle').addEventListener('click', () => {
-    logoSlotMode = !logoSlotMode;
-    logoGridMode = false;
-    logoSelectedSlots.clear();
-    renderLogoPhoto();
-  });
+  $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; logoSlotMode = false; logoSelectedSlots.clear(); renderLogoPhoto(); });
+  $('logoSlotCancel').addEventListener('click', () => { logoSlotMode = false; logoGridMode = true; logoSelectedSlots.clear(); renderLogoPhoto(); });
   $('logoIsegyeToggle').addEventListener('click', () => {
     logoCollection = logoCollection === 'isegye' ? 'main' : 'isegye';
     logoSlots = logoCollections[logoCollection];
