@@ -871,6 +871,7 @@
 
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
   <input class="logo-album-title" id="logoAlbumTitle" maxlength="40" aria-label="앨범 제목">
+  <button id="logoAlbumDelete" type="button" aria-label="앨범 삭제" title="앨범 삭제">🗑</button>
   <div class="logo-photo-viewport" id="logoPhotoViewport">
     <div class="logo-photo-preview" id="logoPhotoPrevPreview"></div>
     <img id="logoPhotoImg" alt="도화가 사진">
@@ -2394,35 +2395,8 @@
       else if (album.id === 'main') button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></svg>';
       else if (album.id === 'extra') button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
       else button.innerHTML = `<span class="album-name">${album.name.replace(/[<>&"]/g,'')}</span>`;
-      let longTimer = null, longPressed = false;
-      {
-        button.addEventListener('pointerdown', () => { longPressed = false; longTimer = setTimeout(() => { longPressed = true; logoAlbumDeleteId = album.id; renderLogoAlbumMenu(); }, 450); });
-        ['pointerup','pointerleave','pointercancel'].forEach(type => button.addEventListener(type, () => clearTimeout(longTimer)));
-      }
-      button.addEventListener('click', () => { if (longPressed) return; logoAlbumDeleteId = null; selectLogoAlbum(album.id); });
-      const wrap = document.createElement('span');
-      wrap.style.cssText = 'position:relative;display:inline-flex;flex:0 0 auto';
-      wrap.appendChild(button);
-      if (logoAlbumDeleteId === album.id) {
-        const badge = document.createElement('button');
-        badge.type = 'button'; badge.className = 'album-delete-badge'; badge.textContent = '×';
-        badge.setAttribute('aria-label','앨범 삭제');
-        badge.addEventListener('click', async event => {
-          event.stopPropagation();
-          if (!confirm(`'${album.name}' 앨범과 안의 사진을 삭제할까요?`)) return;
-          logoAlbums = logoAlbums.filter(item => item.id !== album.id);
-          delete logoCollections[album.id];
-          logoAlbumDeleteId = null;
-          if (!logoAlbums.length) { logoAlbums = [{id:'main',name:'일반'}]; logoCollections.main = Array(100).fill(null); }
-          if (logoCollection === album.id) { logoCollection = logoAlbums[0].id; ensureLogoAlbum(logoCollection, logoAlbums[0].name); logoSlots = logoCollections[logoCollection]; logoPhotoIndex = 0; }
-          const updatedAt = Date.now();
-          await saveLogoPhotosLocal(updatedAt);
-          renderLogoPhoto();
-          uploadLogoPhotos(updatedAt).catch(() => {});
-        });
-        wrap.appendChild(badge);
-      }
-      menu.appendChild(wrap);
+      button.addEventListener('click', () => selectLogoAlbum(album.id));
+      menu.appendChild(button);
     });
   }
   function filledLogoPhotos(){ return logoSlots.filter(Boolean); }
@@ -2825,6 +2799,21 @@
     if (!name) { event.target.value = logoAlbumName(logoCollection); return; }
     const album = logoAlbums.find(item => item.id === logoCollection);
     if (album) album.name = name;
+    const updatedAt = Date.now();
+    await saveLogoPhotosLocal(updatedAt);
+    renderLogoPhoto();
+    uploadLogoPhotos(updatedAt).catch(() => {});
+  });
+  $('logoAlbumDelete').addEventListener('click', async () => {
+    if (!confirm(`'${logoAlbumName(logoCollection)}' 앨범과 안의 사진을 삭제할까요?`)) return;
+    const deletedId = logoCollection;
+    logoAlbums = logoAlbums.filter(album => album.id !== deletedId);
+    delete logoCollections[deletedId];
+    if (!logoAlbums.length) { logoAlbums = [{id:'main',name:'일반'}]; logoCollections.main = Array(100).fill(null); }
+    logoCollection = logoAlbums[0].id;
+    ensureLogoAlbum(logoCollection, logoAlbums[0].name);
+    logoSlots = logoCollections[logoCollection];
+    logoPhotoIndex = 0; logoAlbumOpen = false;
     const updatedAt = Date.now();
     await saveLogoPhotosLocal(updatedAt);
     renderLogoPhoto();
