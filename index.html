@@ -3254,7 +3254,7 @@
       return `<article class="goal-card">
         <div class="goal-card-top"><h3>${escapeHtml(goal.title)}</h3><div class="goal-percent">${goal.percent}%</div></div>
         <div class="goal-progress"><div class="goal-progress-fill" style="width:${goal.percent}%"></div></div>
-        <div class="goal-meta"><span>목표 금액 ${formatWon(goal.amount)}</span><span>완성 금액 ${formatWon(current)}</span><span>남은 금액 ${formatWon(remain)}</span></div>
+        <div class="goal-meta"><span>목표 금액 ${money(goal.amount)}</span><span>완성 금액 ${money(current)}</span><span>남은 금액 ${money(remain)}</span></div>
         <div class="goal-actions"><button type="button" data-goal-edit="${goal.id}">수정</button><button type="button" data-goal-delete="${goal.id}">삭제</button></div>
       </article>`;
     }).join('');
