@@ -1294,8 +1294,9 @@
     requestAnimationFrame(() => moveTabLiquid());
     if (repeat) renderRepeat();
   }
+  let tabSlideSuppressUntil = 0;
   document.querySelectorAll('.tabs .tab').forEach(tab => {
-    tab.addEventListener('click', () => switchView(tab.dataset.view));
+    tab.addEventListener('click', () => { if (Date.now() >= tabSlideSuppressUntil) switchView(tab.dataset.view); });
   });
   function moveTabLiquid(pointerX = null, stretch = 0){
     const tabs = document.querySelector('.tabs');
@@ -1318,7 +1319,7 @@
         const rect = item.getBoundingClientRect();
         return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top - 8 && event.clientY <= rect.bottom + 8;
       });
-      if (tab && !tab.classList.contains('active')) switchView(tab.dataset.view);
+      if (tab && !tab.classList.contains('active')) { tabSlideSuppressUntil = Date.now() + 600; switchView(tab.dataset.view); }
     };
     tabs.style.touchAction = 'pan-y';
     tabs.addEventListener('pointerdown', event => {
