@@ -499,9 +499,12 @@
     body:not(.mobile-mode) .tabs .tab:hover{color:var(--accent);background:#fff;transform:translateY(-1px);box-shadow:0 5px 12px rgba(111,77,240,.14)}
     body:not(.mobile-mode) .tabs .tab:hover::after{transform:translateX(-50%) scaleX(1)}
     body:not(.mobile-mode) .tabs .tab.active::after{background:#fff}
-    body:not(.mobile-mode) .tabs .tab.active:hover{color:#fff;background:linear-gradient(135deg,#9678ff,#7752f2);box-shadow:0 7px 16px rgba(111,77,240,.3)}
+    body:not(.mobile-mode) .tabs .tab.active:hover{color:#fff;background:transparent;box-shadow:none}
   }
-  .tabs .tab.active{color:#fff;background:linear-gradient(135deg,#8b6cff,#6f4df0);box-shadow:0 5px 14px rgba(111,77,240,.28)}
+  .tabs{position:relative;isolation:isolate}
+  .tab-liquid{position:absolute;left:0;top:4px;height:calc(100% - 8px);width:72px;border-radius:999px;background:linear-gradient(135deg,#8b6cff,#6f4df0);box-shadow:0 5px 14px rgba(111,77,240,.28);z-index:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.6,.3,1),width .45s cubic-bezier(.2,1.6,.3,1)}
+  .tabs .tab{position:relative;z-index:1}
+  .tabs .tab.active{color:#fff;background:transparent;box-shadow:none}
   @media(max-width:640px){
     .tabs{width:100%;margin:2px 0 0;padding:4px}
     .tabs .tab{flex:1;min-width:0;padding:9px 8px}
@@ -672,7 +675,7 @@
         <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
       </div>
     </div>
-    <nav class="tabs" aria-label="메뉴"><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button></nav>
+    <nav class="tabs" aria-label="메뉴"><span class="tab-liquid" aria-hidden="true"></span><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button></nav>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></button>
   </header>
 
@@ -1288,14 +1291,28 @@
     $('nmaxView').hidden = !nmax;
     if (settings) loadLatestGithubApplyTime();
     document.querySelectorAll('.tabs .tab').forEach(tab => tab.classList.toggle('active', tab.dataset.view === view));
+    requestAnimationFrame(() => moveTabLiquid());
     if (repeat) renderRepeat();
   }
   document.querySelectorAll('.tabs .tab').forEach(tab => {
     tab.addEventListener('click', () => switchView(tab.dataset.view));
   });
+  function moveTabLiquid(pointerX = null, stretch = 0){
+    const tabs = document.querySelector('.tabs');
+    const active = tabs.querySelector('.tab.active');
+    const liquid = tabs.querySelector('.tab-liquid');
+    if (!active || !liquid) return;
+    const tabsRect = tabs.getBoundingClientRect(), rect = active.getBoundingClientRect();
+    const width = rect.width + stretch;
+    const center = pointerX === null ? rect.left + rect.width / 2 : Math.max(tabsRect.left + width / 2 + 4, Math.min(tabsRect.right - width / 2 - 4, pointerX));
+    liquid.style.width = width + 'px';
+    liquid.style.transform = `translateX(${center - tabsRect.left - width / 2}px) scaleY(${stretch ? 0.92 : 1})`;
+  }
+  window.addEventListener('resize', () => moveTabLiquid());
+  requestAnimationFrame(() => moveTabLiquid());
   (() => {
     const tabs = document.querySelector('.tabs');
-    let sliding = false;
+    let sliding = false, lastX = 0;
     const pick = event => {
       const tab = [...tabs.querySelectorAll('.tab')].find(item => {
         const rect = item.getBoundingClientRect();
@@ -1305,12 +1322,23 @@
     };
     tabs.style.touchAction = 'pan-y';
     tabs.addEventListener('pointerdown', event => {
-      sliding = true;
+      sliding = true; lastX = event.clientX;
       tabs.setPointerCapture(event.pointerId);
+      tabs.querySelector('.tab-liquid').style.transition = 'transform .18s cubic-bezier(.2,1.4,.3,1),width .18s ease';
       pick(event);
+      moveTabLiquid(event.clientX, 10);
     });
-    tabs.addEventListener('pointermove', event => { if (sliding) pick(event); });
-    ['pointerup','pointercancel'].forEach(type => tabs.addEventListener(type, () => { sliding = false; }));
+    tabs.addEventListener('pointermove', event => {
+      if (!sliding) return;
+      pick(event);
+      moveTabLiquid(event.clientX, Math.min(42, Math.abs(event.clientX - lastX) * 1.6 + 8));
+      lastX = event.clientX;
+    });
+    ['pointerup','pointercancel'].forEach(type => tabs.addEventListener(type, () => {
+      sliding = false;
+      tabs.querySelector('.tab-liquid').style.transition = '';
+      moveTabLiquid();
+    }));
   })();
 
 
