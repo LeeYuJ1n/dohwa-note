@@ -2385,7 +2385,7 @@
   const logoThumbPending = new Set();
   let logoThumbRerenderTimer = null;
   function logoThumbSrc(photo){
-    if (!photo?.blob || (photo.(blob.type === 'image/gif' || blob.type === 'image/apng') || photo.blob.type === 'image/apng') || isLogoVideo(photo)) return logoPhotoSrc(photo);
+    if (!photo?.blob || (photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng') || isLogoVideo(photo)) return logoPhotoSrc(photo);
     if (logoThumbCache.has(photo.id)) return logoThumbCache.get(photo.id);
     if (!logoThumbPending.has(photo.id)) {
       logoThumbPending.add(photo.id);
@@ -2877,7 +2877,7 @@
         let valid = false;
         try {
           if (photo.blob && photo.blob.size > 0) {
-            if (isLogoVideo(photo) || (photo.(blob.type === 'image/gif' || blob.type === 'image/apng') || photo.blob.type === 'image/apng')) valid = true;
+            if (isLogoVideo(photo) || (photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng')) valid = true;
             else { const bitmap = await createImageBitmap(photo.blob); bitmap.close?.(); valid = true; }
           }
         } catch {}
