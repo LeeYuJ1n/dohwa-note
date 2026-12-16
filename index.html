@@ -2905,33 +2905,45 @@
     try {
       const orderedCollections = [logoCollection, ...['main','isegye','extra'].filter(name => name !== logoCollection)];
       const photos = orderedCollections.flatMap(name => logoCollections[name]).filter(photo => photo && photo.id !== 'default');
-      let repaired = 0, checked = 0;
-      for (const photo of photos) {
-        if (generation !== logoRepairGeneration) break;
-        checked++;
-        if (checked % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
-        let valid = false;
-        try {
-          if (photo.blob && photo.blob.size > 0) {
-            if (isLogoVideo(photo) || (photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng')) valid = true;
-            else { const bitmap = await createImageBitmap(photo.blob); bitmap.close?.(); valid = true; }
+      let repaired = 0, checked = 0, nextIndex = 0;
+      let validated = {};
+      try { validated = JSON.parse(localStorage.getItem('dohwa-note-logo-validated') || '{}'); } catch {}
+      const worker = async () => {
+        while (nextIndex < photos.length) {
+          if (generation !== logoRepairGeneration) return;
+          const photo = photos[nextIndex++];
+          const signature = photo.blob ? `${photo.blob.size}:${photo.blob.type}` : '';
+          let valid = Boolean(signature && validated[photo.id] === signature);
+          if (!valid) {
+            try {
+              if (photo.blob && photo.blob.size > 0) {
+                if (isLogoVideo(photo) || photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng') valid = true;
+                else { const bitmap = await createImageBitmap(photo.blob); bitmap.close?.(); valid = true; }
+              }
+            } catch {}
           }
-        } catch {}
-        if (valid) logoThumbSrc(photo);
-        if (!valid) {
-          try {
-            photo.blob = await fetchSyncPhotoBlob(photo, token);
-            logoThumbCache.delete(photo.id);
-            if (photo.url) URL.revokeObjectURL(photo.url);
-            photo.url = URL.createObjectURL(photo.blob);
-            repaired++;
-          } catch {}
+          if (valid) {
+            validated[photo.id] = signature;
+            logoThumbSrc(photo);
+          } else {
+            try {
+              photo.blob = await fetchSyncPhotoBlob(photo, token);
+              validated[photo.id] = `${photo.blob.size}:${photo.blob.type}`;
+              logoThumbCache.delete(photo.id);
+              if (photo.url) URL.revokeObjectURL(photo.url);
+              photo.url = URL.createObjectURL(photo.blob);
+              repaired++;
+            } catch {}
+          }
+          checked++;
+          if (checked % 10 === 0 || checked === photos.length) {
+            logoSyncStatus = `사진 복구 확인 중 · ${checked} / ${photos.length}장`;
+            const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus;
+          }
         }
-        if (checked % 10 === 0) {
-          logoSyncStatus = `사진 복구 확인 중 · ${checked} / ${photos.length}장`;
-          const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus;
-        }
-      }
+      };
+      await Promise.all(Array.from({length:Math.min(8, photos.length)}, () => worker()));
+      try { localStorage.setItem('dohwa-note-logo-validated', JSON.stringify(validated)); } catch {}
       if (repaired) {
         await saveLogoPhotosLocal(Date.now());
         logoSyncStatus = `사진 ${repaired}장 복구 완료`;
