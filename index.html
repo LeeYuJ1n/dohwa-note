@@ -256,8 +256,11 @@
   .brand-logo:focus,.brand-logo:focus-visible{outline:none}
   .logo-photo-dialog:not([open]){display:none}
   .logo-photo-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:10px 0 14px;border:0;border-radius:0;background:transparent;overflow:visible;text-align:center;display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
-  .logo-photo-viewport{overflow:visible;border-radius:18px;margin:0 auto;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;line-height:0}
+  .logo-photo-viewport{position:relative;overflow:visible;border-radius:18px;margin:0 auto;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;line-height:0}
   .logo-photo-viewport[hidden]{display:none}
+  .logo-photo-preview{position:absolute;z-index:0;pointer-events:none;opacity:0;border-radius:18px;overflow:hidden}
+  .logo-photo-preview img,.logo-photo-preview video{width:100%;height:100%;object-fit:contain;display:block;border-radius:18px}
+  #logoPhotoImg{position:relative;z-index:1}
   .logo-photo-dialog.zoomed{max-width:none;max-height:none;overflow:visible}
   .logo-photo-dialog.zoomed .logo-photo-viewport{max-width:none;max-height:none;overflow:visible}
   .logo-photo-dialog img{position:relative;z-index:2}
@@ -815,7 +818,9 @@
 
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
   <div class="logo-photo-viewport" id="logoPhotoViewport">
+    <div class="logo-photo-preview" id="logoPhotoPrevPreview"></div>
     <img id="logoPhotoImg" src="logo-photo.svg" alt="도화가 사진">
+    <div class="logo-photo-preview" id="logoPhotoNextPreview"></div>
     <video id="logoPhotoVideo" autoplay loop muted playsinline controls hidden></video>
   </div>
   <div class="logo-photo-empty" id="logoPhotoEmpty" hidden>등록된 사진이 없습니다</div>
@@ -2093,6 +2098,30 @@
     if (logoZoom === 1) { logoPanX = 0; logoPanY = 0; }
     clampLogoPan(); applyLogoPhotoZoom();
   }, {passive:false});
+  function prepareLogoPreviews(){
+    const filled = visibleLogoPhotos();
+    const viewport = $('logoPhotoViewport');
+    const w = logoPhotoImg.offsetWidth, hh = logoPhotoImg.offsetHeight;
+    const centerX = viewport.clientWidth / 2, top = (viewport.clientHeight - hh) / 2;
+    [['logoPhotoPrevPreview', filled[logoPhotoIndex - 1], centerX - w * 1.5 - 14],
+     ['logoPhotoNextPreview', filled[logoPhotoIndex + 1], centerX + w / 2 + 14]].forEach(([id, photo, left]) => {
+      const el = $(id);
+      el.innerHTML = '';
+      el.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${hh}px;opacity:0;transform:none;transition:none`;
+      if (!photo) return;
+      const media = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
+      media.src = logoPhotoSrc(photo);
+      if (isLogoVideo(photo)) { media.muted = true; media.loop = true; media.playsInline = true; media.autoplay = true; }
+      el.appendChild(media);
+    });
+  }
+  function setLogoPreviewDrag(dx, animate = false){
+    [$('logoPhotoPrevPreview'), $('logoPhotoNextPreview')].forEach(el => {
+      el.style.transition = animate ? 'transform .2s ease, opacity .2s ease' : 'none';
+      el.style.transform = `translateX(${dx}px)`;
+      el.style.opacity = dx ? '1' : '0';
+    });
+  }
   logoPhotoImg.addEventListener('pointerdown', event => {
     event.preventDefault();
     logoPhotoImg.setPointerCapture(event.pointerId);
@@ -2103,6 +2132,7 @@
       logoPanStart = null;
     } else if (logoPointers.size === 1) {
       logoPanStart = {x:event.clientX,y:event.clientY,panX:logoPanX,panY:logoPanY,moved:false};
+      if (logoZoom === 1) prepareLogoPreviews();
     }
   });
   logoPhotoImg.addEventListener('pointermove', event => {
@@ -2125,6 +2155,7 @@
       } else if (Math.abs(dx) > Math.abs(dy)) {
         logoPhotoImg.style.transition = 'none';
         logoPhotoImg.style.transform = `translate(${dx}px,0) scale(1)`;
+        setLogoPreviewDrag(dx);
       }
     }
   });
@@ -2141,6 +2172,7 @@
       } else if (wasSingle && event.type === 'pointerup' && logoZoom === 1 && moved) {
         logoPhotoImg.style.transition = 'transform .2s ease';
         logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
+        setLogoPreviewDrag(0, true);
       } else if (wasSingle && !moved && event.type === 'pointerup') {
         const now = Date.now();
         if (now - logoLastTap < 320) {
@@ -2338,22 +2370,20 @@
     if (next < 0 || next >= visibleLogoPhotos().length) {
       logoPhotoImg.style.transition = 'transform .2s ease';
       logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
+      setLogoPreviewDrag(0, true);
       return;
     }
-    logoPhotoImg.style.transition = 'transform .18s ease, opacity .18s ease';
-    logoPhotoImg.style.transform = `translate(${-direction * 90}px,0) scale(1)`;
-    logoPhotoImg.style.opacity = '0.25';
+    const shift = -direction * (logoPhotoImg.offsetWidth + 14);
+    logoPhotoImg.style.transition = 'transform .22s ease';
+    logoPhotoImg.style.transform = `translate(${shift}px,0) scale(1)`;
+    setLogoPreviewDrag(shift, true);
     setTimeout(() => {
       moveLogoPhoto(direction);
       logoPhotoImg.style.transition = 'none';
-      logoPhotoImg.style.transform = `translate(${direction * 90}px,0) scale(1)`;
-      logoPhotoImg.style.opacity = '0.25';
-      requestAnimationFrame(() => {
-        logoPhotoImg.style.transition = 'transform .2s ease, opacity .2s ease';
-        logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
-        logoPhotoImg.style.opacity = '1';
-      });
-    }, 180);
+      logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
+      logoPhotoImg.style.opacity = '1';
+      setLogoPreviewDrag(0);
+    }, 230);
   }
   $('logoPhotoSlotEdit').addEventListener('click', () => {
     logoSlotMode = !logoSlotMode;
