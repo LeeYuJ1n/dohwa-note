@@ -259,8 +259,9 @@
   .logo-photo-viewport{position:relative;overflow:visible;border-radius:18px;margin:0 auto;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;line-height:0}
   .logo-photo-viewport[hidden]{display:none}
   .logo-photo-preview{position:absolute;z-index:0;pointer-events:none;opacity:0;border-radius:18px;overflow:hidden}
-  .logo-photo-preview img,.logo-photo-preview video{width:100%;height:100%;object-fit:contain;display:block;border-radius:18px}
-  #logoPhotoImg{position:relative;z-index:1}
+  .logo-photo-preview img,.logo-photo-preview video{width:auto;height:auto;max-width:min(94vw,620px);max-height:calc(100dvh - 190px);object-fit:contain;display:block;border-radius:18px;margin:0}
+  #logoPhotoImg,#logoPhotoVideo{position:relative;z-index:1}
+  #logoPhotoVideo{touch-action:pan-y}
   .logo-photo-dialog.zoomed{max-width:none;max-height:none;overflow:visible}
   .logo-photo-dialog.zoomed .logo-photo-viewport{max-width:none;max-height:none;overflow:visible}
   .logo-photo-dialog img{position:relative;z-index:2}
@@ -2112,21 +2113,29 @@
     if (logoZoom === 1) { logoPanX = 0; logoPanY = 0; }
     clampLogoPan(); applyLogoPhotoZoom();
   }, {passive:false});
+  function activeLogoMedia(){ return $('logoPhotoVideo').hidden ? logoPhotoImg : $('logoPhotoVideo'); }
   function prepareLogoPreviews(){
     const filled = visibleLogoPhotos();
     const viewport = $('logoPhotoViewport');
-    const w = logoPhotoImg.offsetWidth, hh = logoPhotoImg.offsetHeight;
-    const centerX = viewport.clientWidth / 2, top = (viewport.clientHeight - hh) / 2;
-    [['logoPhotoPrevPreview', filled[logoPhotoIndex - 1], centerX - w * 1.5 - 14],
-     ['logoPhotoNextPreview', filled[logoPhotoIndex + 1], centerX + w / 2 + 14]].forEach(([id, photo, left]) => {
+    const current = activeLogoMedia();
+    const w = current.offsetWidth;
+    const centerX = viewport.clientWidth / 2;
+    [['logoPhotoPrevPreview', filled[logoPhotoIndex - 1], 'prev'],
+     ['logoPhotoNextPreview', filled[logoPhotoIndex + 1], 'next']].forEach(([id, photo, side]) => {
       const el = $(id);
       el.innerHTML = '';
-      el.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${hh}px;opacity:0;transform:none;transition:none`;
+      el.style.cssText = 'opacity:0;transform:none;transition:none;top:50%;translate:0 -50%';
       if (!photo) return;
       const media = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
       media.src = logoPhotoSrc(photo);
       if (isLogoVideo(photo)) { media.muted = true; media.loop = true; media.playsInline = true; media.autoplay = true; }
       el.appendChild(media);
+      const place = () => {
+        const pw = el.offsetWidth;
+        el.style.left = (side === 'next' ? centerX + w / 2 + 14 : centerX - w / 2 - 14 - pw) + 'px';
+      };
+      media.addEventListener(isLogoVideo(photo) ? 'loadedmetadata' : 'load', place);
+      requestAnimationFrame(place);
     });
   }
   function setLogoPreviewDrag(dx, animate = false){
@@ -2137,9 +2146,10 @@
       el.style.opacity = el.id === showId ? '1' : '0';
     });
   }
-  logoPhotoImg.addEventListener('pointerdown', event => {
+  const logoPointerDown = event => {
+    if (event.currentTarget === $('logoPhotoVideo') && event.offsetY > event.currentTarget.offsetHeight - 56) return;
     event.preventDefault();
-    logoPhotoImg.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture(event.pointerId);
     logoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     if (logoPointers.size === 2) {
       const [a,b] = [...logoPointers.values()];
@@ -2149,8 +2159,10 @@
       logoPanStart = {x:event.clientX,y:event.clientY,panX:logoPanX,panY:logoPanY,moved:false};
       if (logoZoom === 1) prepareLogoPreviews();
     }
-  });
-  logoPhotoImg.addEventListener('pointermove', event => {
+  };
+  logoPhotoImg.addEventListener('pointerdown', logoPointerDown);
+  $('logoPhotoVideo').addEventListener('pointerdown', logoPointerDown);
+  const logoPointerMove = event => {
     if (!logoPointers.has(event.pointerId)) return;
     logoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     if (logoPointers.size === 2 && logoPinchStart) {
@@ -2168,12 +2180,14 @@
         logoPanX = logoPanStart.panX + dx; logoPanY = logoPanStart.panY + dy;
         clampLogoPan(); applyLogoPhotoZoom();
       } else if (Math.abs(dx) > Math.abs(dy)) {
-        logoPhotoImg.style.transition = 'none';
-        logoPhotoImg.style.transform = `translate(${dx}px,0) scale(1)`;
+        event.currentTarget.style.transition = 'none';
+        event.currentTarget.style.transform = `translate(${dx}px,0) scale(1)`;
         setLogoPreviewDrag(dx);
       }
     }
-  });
+  };
+  logoPhotoImg.addEventListener('pointermove', logoPointerMove);
+  $('logoPhotoVideo').addEventListener('pointermove', logoPointerMove);
   const finishLogoPointer = event => {
     const wasSingle = logoPointers.size === 1;
     const moved = logoPanStart?.moved;
@@ -2185,10 +2199,10 @@
       if (wasSingle && event.type === 'pointerup' && logoZoom === 1 && Math.abs(swipeX) > 50 && Math.abs(swipeX) > Math.abs(swipeY) * 1.5) {
         slideLogoPhoto(swipeX < 0 ? 1 : -1);
       } else if (wasSingle && event.type === 'pointerup' && logoZoom === 1 && moved) {
-        logoPhotoImg.style.transition = 'transform .2s ease';
-        logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
+        event.currentTarget.style.transition = 'transform .2s ease';
+        event.currentTarget.style.transform = 'translate(0,0) scale(1)';
         setLogoPreviewDrag(0, true);
-      } else if (wasSingle && !moved && event.type === 'pointerup') {
+      } else if (wasSingle && !moved && event.type === 'pointerup' && event.currentTarget === logoPhotoImg) {
         const now = Date.now();
         if (now - logoLastTap < 320) {
           clearTimeout(logoTapTimer); logoTapTimer = null;
@@ -2202,6 +2216,8 @@
   };
   logoPhotoImg.addEventListener('pointerup', finishLogoPointer);
   logoPhotoImg.addEventListener('pointercancel', finishLogoPointer);
+  $('logoPhotoVideo').addEventListener('pointerup', finishLogoPointer);
+  $('logoPhotoVideo').addEventListener('pointercancel', finishLogoPointer);
   function fitLogoPhoto(){
     if (!logoPhotoImg.naturalWidth) return;
     const ratio = logoPhotoImg.naturalWidth / logoPhotoImg.naturalHeight;
@@ -2426,22 +2442,22 @@
     return true;
   }
   function slideLogoPhoto(direction){
+    const current = activeLogoMedia();
     const next = logoPhotoIndex + direction;
     if (next < 0 || next >= visibleLogoPhotos().length) {
-      logoPhotoImg.style.transition = 'transform .2s ease';
-      logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
+      current.style.transition = 'transform .2s ease';
+      current.style.transform = 'translate(0,0) scale(1)';
       setLogoPreviewDrag(0, true);
       return;
     }
-    const shift = -direction * (logoPhotoImg.offsetWidth + 14);
-    logoPhotoImg.style.transition = 'transform .22s ease';
-    logoPhotoImg.style.transform = `translate(${shift}px,0) scale(1)`;
+    const preview = $(direction > 0 ? 'logoPhotoNextPreview' : 'logoPhotoPrevPreview');
+    const shift = -direction * (current.offsetWidth / 2 + 14 + preview.offsetWidth / 2);
+    current.style.transition = 'transform .22s ease';
+    current.style.transform = `translate(${shift}px,0) scale(1)`;
     setLogoPreviewDrag(shift, true);
     setTimeout(() => {
       moveLogoPhoto(direction);
-      logoPhotoImg.style.transition = 'none';
-      logoPhotoImg.style.transform = 'translate(0,0) scale(1)';
-      logoPhotoImg.style.opacity = '1';
+      [logoPhotoImg, $('logoPhotoVideo')].forEach(el => { el.style.transition = 'none'; el.style.transform = 'translate(0,0) scale(1)'; el.style.opacity = '1'; });
       setLogoPreviewDrag(0);
     }, 230);
   }
