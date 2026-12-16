@@ -265,9 +265,13 @@
   .logo-photo-dialog video{display:block;margin:0 auto;width:auto;max-width:min(94vw,620px);max-height:calc(100dvh - 190px);border-radius:18px;background:#000}
   .logo-photo-dialog video[hidden]{display:none}
   .logo-photo-grid video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-  .logo-photo-filters{display:flex;gap:6px;justify-content:center;margin-top:8px;flex:0 0 auto}
-  .logo-photo-filters button{border:0;border-radius:999px;padding:6px 14px;background:rgba(255,255,255,.85);color:#333;font-weight:700;cursor:pointer}
-  .logo-photo-filters button.active{background:#7c5cff;color:#fff}
+  .logo-photo-filters{display:flex;align-items:center;justify-content:center;margin-top:8px;flex:0 0 auto;min-height:36px}
+  .logo-filter-toggle{width:40px;height:36px;border:0;border-radius:999px;background:#fff;color:#333;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.18);flex:0 0 auto;position:relative;z-index:2}
+  .logo-filter-toggle.active{background:#7c5cff;color:#fff}
+  .logo-filter-menu{display:flex;gap:6px;max-width:0;opacity:0;overflow:hidden;transform:translateX(-12px);transition:max-width .38s ease,opacity .3s ease,transform .38s ease,margin-left .38s ease;margin-left:0;pointer-events:none}
+  .logo-photo-filters.open .logo-filter-menu{max-width:340px;opacity:1;transform:translateX(0);margin-left:8px;pointer-events:auto}
+  .logo-filter-menu button{border:0;border-radius:999px;padding:7px 14px;background:rgba(255,255,255,.9);color:#333;font-weight:700;cursor:pointer;white-space:nowrap}
+  .logo-filter-menu button.active{background:#7c5cff;color:#fff}
   .logo-photo-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;flex-wrap:nowrap;max-width:98vw;flex:0 0 auto}
   .logo-photo-actions button{white-space:nowrap;flex:0 1 auto}
   .logo-photo-dialog.fullscreen-mode{width:100vw;height:100dvh;max-width:none;max-height:none;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:0}
@@ -804,10 +808,15 @@
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
   <div class="logo-photo-counter" id="logoSyncStatus" style="font-size:12px;opacity:.75"></div>
   <div class="logo-photo-filters" id="logoPhotoFilters">
-    <button type="button" data-filter="all" class="active">전체</button>
-    <button type="button" data-filter="photo">사진</button>
-    <button type="button" data-filter="gif">GIF</button>
-    <button type="button" data-filter="mp4">MP4</button>
+    <button type="button" class="logo-filter-toggle" id="logoFilterToggle" aria-label="필터">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.2 7.2V19l-3.6 2v-8.8L4 5z"/></svg>
+    </button>
+    <div class="logo-filter-menu">
+      <button type="button" data-filter="all" class="active">전체</button>
+      <button type="button" data-filter="photo">사진</button>
+      <button type="button" data-filter="gif">GIF</button>
+      <button type="button" data-filter="mp4">MP4</button>
+    </div>
   </div>
   <div class="logo-photo-actions">
     <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
@@ -1955,7 +1964,8 @@
     renderLogoPhoto();
     uploadLogoPhotos(Date.now()).catch(() => {});
   });
-  document.querySelectorAll('#logoPhotoFilters button').forEach(button => {
+  $('logoFilterToggle').addEventListener('click', () => { logoFilterOpen = !logoFilterOpen; renderLogoPhoto(); });
+  document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => {
     button.addEventListener('click', () => { logoFilter = button.dataset.filter; logoPhotoIndex = 0; renderLogoPhoto(); });
   });
   $('logoPhotoPrev').addEventListener('click', () => moveLogoPhoto(-1));
@@ -2092,6 +2102,7 @@
   let logoSelectedSlots = new Set();
   let logoSyncStatus = '';
   let logoFilter = 'all';
+  let logoFilterOpen = false;
   let logoAddSlotIndex = null;
   const LOGO_PHOTO_MAX = 100;
   function logoPhotoType(photo){
@@ -2179,6 +2190,7 @@
     logoSlotMode = false;
     logoSelectedSlots.clear();
     logoFilter = 'all';
+    logoFilterOpen = false;
     renderLogoPhoto();
     $('logoPhotoDialog').showModal();
   }
@@ -2208,7 +2220,9 @@
     $('logoPhotoNext').disabled = logoPhotoIndex >= filled.length - 1;
     $('logoPhotoSlotEdit').textContent = logoSlotMode ? '완료' : '슬롯편집';
     $('logoPhotoFilters').hidden = logoSlotMode;
-    document.querySelectorAll('#logoPhotoFilters button').forEach(button => button.classList.toggle('active', button.dataset.filter === logoFilter));
+    $('logoPhotoFilters').classList.toggle('open', logoFilterOpen);
+    $('logoFilterToggle').classList.toggle('active', logoFilter !== 'all');
+    document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => button.classList.toggle('active', button.dataset.filter === logoFilter));
     $('logoPhotoEmpty').textContent = logoFilter === 'all' ? '등록된 사진이 없습니다' : `${logoFilter === 'photo' ? '사진' : logoFilter.toUpperCase()}이 없습니다`;
     $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${filled.length} / ${LOGO_PHOTO_MAX}${logoSelectedSlots.size ? ` · ${logoSelectedSlots.size}개 선택` : ''}` : (photo ? (logoGridMode ? `사진 ${filled.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${filled.length}`) : '0 / 0');
     $('logoSyncStatus').textContent = logoSyncStatus;
