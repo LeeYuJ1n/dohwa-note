@@ -492,6 +492,16 @@
   .nmax-record{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:8px;font-size:13px;font-weight:700}
   .nmax-record button{margin:0;padding:5px 9px}
   .nmax-record-actions{display:flex;gap:6px;flex:none}
+  .nmax-record-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .nmax-reset-summary{color:var(--muted);font-size:12px;font-weight:800}
+  .nmax-reset-dialog{width:min(420px,calc(100vw - 32px))}
+  .nmax-reset-dialog h2{margin:0 0 8px}
+  .nmax-reset-dialog p{color:var(--muted);font-weight:700;line-height:1.5}
+  .nmax-reset-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+  .nmax-reset-fields label{display:block;color:var(--muted);font-size:12px;font-weight:800}
+  .nmax-reset-fields select,.nmax-reset-fields input{width:100%;margin-top:5px}
+  .nmax-reset-enabled{display:flex;align-items:center;gap:8px;font-weight:800}
+  .nmax-reset-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
   .nmax-maintenance-rows{display:grid;gap:10px}
   .nmax-maintenance-row{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
   .nmax-maintenance-row h4{margin:0 0 9px;font-size:15px}
@@ -689,7 +699,11 @@
         <label>주행 거리 (km)<input class="nmax-number" id="nmaxRecordDistance" type="text" min="0" step="0.1" inputmode="decimal" placeholder="예: 160"></label>
         <label>연비 (km/L)<input class="nmax-number" id="nmaxRecordEfficiency" type="text" min="0" step="0.1" inputmode="decimal" placeholder="예: 38.5"></label>
       </div>
-      <button class="primary" id="nmaxRecordSave" type="button">기록 저장</button>
+      <div class="nmax-record-buttons">
+        <button class="primary" id="nmaxRecordSave" type="button">기록 저장</button>
+        <button id="nmaxResetSettings" type="button">초기화 설정</button>
+        <span class="nmax-reset-summary" id="nmaxResetSummary"></span>
+      </div>
       <div class="nmax-record-list" id="nmaxRecordList"></div>
     </div>
     <div class="nmax-form">
@@ -698,6 +712,25 @@
     </div>
   </section>
 </main>
+
+<dialog class="nmax-reset-dialog" id="nmaxResetDialog">
+  <h2>주행 기록 초기화 설정</h2>
+  <p>설정한 요일과 시간이 되면 그때까지의 하루 주행 기록을 초기화해요.</p>
+  <label class="nmax-reset-enabled"><input id="nmaxResetEnabled" type="checkbox"> 자동 초기화 사용</label>
+  <div class="nmax-reset-fields">
+    <label>요일
+      <select id="nmaxResetWeekday">
+        <option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option>
+        <option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option>
+      </select>
+    </label>
+    <label>시간<input id="nmaxResetTime" type="time" value="23:59"></label>
+  </div>
+  <div class="nmax-reset-actions">
+    <button id="nmaxResetCancel" type="button">취소</button>
+    <button class="primary" id="nmaxResetSave" type="button">설정 저장</button>
+  </div>
+</dialog>
 
 <dialog id="memoDialog" tabindex="-1">
   <form id="memoForm" method="dialog">
@@ -1801,6 +1834,13 @@
         efficiencyKmL:Number(record.efficiencyKmL || 0), updatedAt:Number(record.updatedAt || 0),
         deletedAt:record.deletedAt ? Number(record.deletedAt) : null
       })).sort((a,b)=>a.date.localeCompare(b.date) || a.id.localeCompare(b.id)),
+      resetSchedule:{
+        enabled:!!source.resetSchedule?.enabled,
+        weekday:Number.isInteger(Number(source.resetSchedule?.weekday)) ? Math.min(6,Math.max(0,Number(source.resetSchedule.weekday))) : 2,
+        time:/^\d{2}:\d{2}$/.test(source.resetSchedule?.time || '') ? source.resetSchedule.time : '23:59',
+        updatedAt:Number(source.resetSchedule?.updatedAt || 0),
+        lastResetAt:Number(source.resetSchedule?.lastResetAt || 0)
+      },
       maintenance:NMAX_MAINTENANCE_DEFAULTS.map(item => {
         const saved = maintenanceById.get(item.id) || {};
         return {...item, intervalKm:Number(saved.intervalKm || item.intervalKm),
@@ -1822,6 +1862,8 @@
       odometer:b.odometerUpdatedAt >= a.odometerUpdatedAt ? b.odometer : a.odometer,
       odometerUpdatedAt:Math.max(a.odometerUpdatedAt,b.odometerUpdatedAt),
       records:[...records.values()],
+      resetSchedule:{...(b.resetSchedule.updatedAt >= a.resetSchedule.updatedAt ? b.resetSchedule : a.resetSchedule),
+        lastResetAt:Math.max(a.resetSchedule.lastResetAt,b.resetSchedule.lastResetAt)},
       maintenance:a.maintenance.map((item,index) => b.maintenance[index].updatedAt >= item.updatedAt ? b.maintenance[index] : item)
     });
   }
@@ -1898,6 +1940,10 @@
       const record = nmaxData.records.find(item=>item.id===button.dataset.nmaxDelete);
       if (record) { record.deletedAt = Date.now(); record.updatedAt = Date.now(); saveNmax(); }
     }));
+    const resetNames = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+    $('nmaxResetSummary').textContent = nmaxData.resetSchedule.enabled
+      ? `매주 ${resetNames[nmaxData.resetSchedule.weekday]} ${nmaxData.resetSchedule.time} 초기화`
+      : '자동 초기화 꺼짐';
     renderNmaxMaintenanceRows();
   }
   function formatNmaxSavedTime(timestamp){
@@ -1979,6 +2025,50 @@
     if (existing) Object.assign(existing,{distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
     else nmaxData.records.push({id:`nmax-${date}-${Date.now()}`,date,distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
     $('nmaxRecordSave').textContent = '기록 저장';
+    saveNmax();
+  });
+
+  function latestNmaxResetTime(schedule, now = new Date()){
+    const [hour,minute] = schedule.time.split(':').map(Number);
+    const result = new Date(now);
+    result.setHours(hour,minute,0,0);
+    result.setDate(result.getDate() - ((result.getDay() - schedule.weekday + 7) % 7));
+    if (result > now) result.setDate(result.getDate() - 7);
+    return result;
+  }
+  function checkNmaxRecordReset(){
+    const schedule = nmaxData.resetSchedule;
+    if (!schedule.enabled) return;
+    const scheduled = latestNmaxResetTime(schedule);
+    if (schedule.lastResetAt >= scheduled.getTime()) return;
+    const scheduledDate = scheduled.toLocaleDateString('en-CA');
+    nmaxData.records.forEach(record => {
+      if (!record.deletedAt && record.date <= scheduledDate) {
+        record.deletedAt = Date.now();
+        record.updatedAt = Date.now();
+      }
+    });
+    schedule.lastResetAt = scheduled.getTime();
+    saveNmax();
+  }
+  $('nmaxResetSettings').addEventListener('click', () => {
+    $('nmaxResetEnabled').checked = nmaxData.resetSchedule.enabled;
+    $('nmaxResetWeekday').value = String(nmaxData.resetSchedule.weekday);
+    $('nmaxResetTime').value = nmaxData.resetSchedule.time;
+    $('nmaxResetDialog').showModal();
+  });
+  $('nmaxResetCancel').addEventListener('click', () => $('nmaxResetDialog').close());
+  $('nmaxResetSave').addEventListener('click', () => {
+    const schedule = {
+      enabled:$('nmaxResetEnabled').checked,
+      weekday:Number($('nmaxResetWeekday').value),
+      time:$('nmaxResetTime').value || '23:59',
+      updatedAt:Date.now(),
+      lastResetAt:0
+    };
+    schedule.lastResetAt = latestNmaxResetTime(schedule).getTime();
+    nmaxData.resetSchedule = schedule;
+    $('nmaxResetDialog').close();
     saveNmax();
   });
   function removeAutoNmaxRecords(){
@@ -2191,6 +2281,8 @@
     setSyncStatus('이 기기에서 동기화 연결을 해제했어요. 메모는 그대로 남아 있어요.');
   });
   removeAutoNmaxRecords();
+  checkNmaxRecordReset();
+  setInterval(checkNmaxRecordReset, 30000);
   setSyncStatus(syncToken() ? '자동 동기화 연결됨' : '동기화가 연결되지 않았어요.');
   if (syncToken()) syncNow();
   setInterval(() => { if (!document.hidden) syncNow(true); }, 500);
