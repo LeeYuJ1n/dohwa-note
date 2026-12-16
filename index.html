@@ -470,7 +470,21 @@
   .nmax-check h3{margin:0 0 10px;font-size:16px}
   .nmax-check-list{display:flex;flex-wrap:wrap;gap:7px}
   .nmax-check-list span{background:#f1edff;color:#5a439e;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:800}
-  @media(max-width:640px){.nmax-view{padding:15px}.nmax-grid{grid-template-columns:1fr 1fr}}
+  .nmax-card.wide{grid-column:1/-1}
+  .nmax-maintenance-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+  .nmax-maintenance-item{background:#f1edff;color:#5a439e;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:800}
+  .nmax-maintenance-item.overdue{background:#ffe8e8;color:#b42318}
+  .nmax-empty{color:var(--muted);font-size:13px;font-weight:700}
+  .nmax-form{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:#fafaff;padding:14px}
+  .nmax-form h3{margin:0 0 12px;font-size:16px}
+  .nmax-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .nmax-form label{display:block;color:var(--muted);font-size:12px;font-weight:800}
+  .nmax-form input,.nmax-form select{width:100%;margin-top:5px}
+  .nmax-form button{margin-top:10px}
+  .nmax-record-list{margin-top:12px;display:grid;gap:7px}
+  .nmax-record{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:8px;font-size:13px;font-weight:700}
+  .nmax-record button{margin:0;padding:5px 9px}
+  @media(max-width:640px){.nmax-view{padding:15px}.nmax-grid{grid-template-columns:1fr 1fr}.nmax-form-grid{grid-template-columns:1fr}}
 
   #calendar{touch-action:pan-y}
 
@@ -626,10 +640,36 @@
     <h2>NMAX125</h2>
     <p class="nmax-desc">2024년식 · 자가용</p>
     <div class="nmax-grid">
-      <div class="nmax-card"><small>누적 주행거리</small><strong>약 59,000km</strong><span>2026. 12. 14. 기준</span></div>
-      <div class="nmax-card"><small>다음 정비</small><strong>60,000km</strong><span>정비 시점 임박</span></div>
-      <div class="nmax-card"><small>하루 평균 주행</small><strong>약 160km</strong></div>
+      <div class="nmax-card"><small>누적 주행거리</small><strong id="nmaxOdometer">입력 필요</strong><span id="nmaxOdometerTime">아래에서 정확한 값을 입력하세요</span></div>
       <div class="nmax-card"><small>엔진오일</small><strong>Motul 7100</strong><span>점도 미확인</span></div>
+      <div class="nmax-card wide"><small>다음 정비 · 남은 주기 10% 이하</small><div class="nmax-maintenance-list" id="nmaxMaintenanceList"></div></div>
+      <div class="nmax-card wide"><small>이번 주 평균 (수요일~화요일)</small><strong id="nmaxWeeklyAverage">평균 주행: 0km | 평균 연비: 0km/L</strong><span id="nmaxWeeklyRange"></span></div>
+    </div>
+    <div class="nmax-form">
+      <h3>누적 주행거리 입력</h3>
+      <div class="nmax-form-grid">
+        <label>정확한 누적 주행거리 (km)<input id="nmaxOdometerInput" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 59123"></label>
+      </div>
+      <button class="primary" id="nmaxOdometerSave" type="button">누적 주행거리 저장</button>
+    </div>
+    <div class="nmax-form">
+      <h3>하루 주행 기록</h3>
+      <div class="nmax-form-grid">
+        <label>날짜<input id="nmaxRecordDate" type="date"></label>
+        <label>주행 거리 (km)<input id="nmaxRecordDistance" type="number" min="0" step="0.1" inputmode="decimal" placeholder="예: 160"></label>
+        <label>연비 (km/L)<input id="nmaxRecordEfficiency" type="number" min="0" step="0.1" inputmode="decimal" placeholder="예: 38.5"></label>
+      </div>
+      <button class="primary" id="nmaxRecordSave" type="button">기록 저장</button>
+      <div class="nmax-record-list" id="nmaxRecordList"></div>
+    </div>
+    <div class="nmax-form">
+      <h3>정비 기록</h3>
+      <div class="nmax-form-grid">
+        <label>정비 항목<select id="nmaxMaintenanceItem"></select></label>
+        <label>마지막 정비 누적 거리 (km)<input id="nmaxMaintenanceLast" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 57000"></label>
+        <label>정비 주기 (km)<input id="nmaxMaintenanceInterval" type="number" min="1" step="1" inputmode="numeric"></label>
+      </div>
+      <button class="primary" id="nmaxMaintenanceSave" type="button">정비 기록 저장</button>
     </div>
   </section>
 </main>
@@ -1716,6 +1756,142 @@
   applyViewMode(localStorage.getItem('dohwa-note-view') === 'mobile');
   viewToggle.addEventListener('click', () => applyViewMode(!document.body.classList.contains('mobile-mode')));
 
+
+  const NMAX_STORAGE_KEY = 'dohwa-note-nmax';
+  const NMAX_MAINTENANCE_DEFAULTS = [
+    {id:'engine-oil', name:'엔진오일', intervalKm:4000},
+    {id:'spark-plug', name:'점화플러그', intervalKm:12000},
+    {id:'gear-oil', name:'미션오일', intervalKm:12000},
+    {id:'air-filter', name:'에어필터', intervalKm:18000},
+    {id:'v-belt', name:'V-벨트', intervalKm:18000},
+    {id:'drive', name:'구동계', intervalKm:18000},
+    {id:'brake-pad', name:'브레이크 패드', intervalKm:10000},
+    {id:'tire', name:'타이어', intervalKm:15000}
+  ];
+  function normalizeNmax(data){
+    const source = data && typeof data === 'object' ? data : {};
+    const maintenanceById = new Map((Array.isArray(source.maintenance) ? source.maintenance : []).filter(item => item && item.id).map(item => [item.id,item]));
+    return {
+      odometer:Number.isFinite(Number(source.odometer)) && source.odometer !== null && source.odometer !== '' ? Number(source.odometer) : null,
+      odometerUpdatedAt:Number(source.odometerUpdatedAt || 0),
+      records:(Array.isArray(source.records) ? source.records : []).filter(record => record && record.id && record.date).map(record => ({
+        id:String(record.id), date:String(record.date), distanceKm:Number(record.distanceKm || 0),
+        efficiencyKmL:Number(record.efficiencyKmL || 0), updatedAt:Number(record.updatedAt || 0),
+        deletedAt:record.deletedAt ? Number(record.deletedAt) : null
+      })).sort((a,b)=>a.date.localeCompare(b.date) || a.id.localeCompare(b.id)),
+      maintenance:NMAX_MAINTENANCE_DEFAULTS.map(item => {
+        const saved = maintenanceById.get(item.id) || {};
+        return {...item, intervalKm:Number(saved.intervalKm || item.intervalKm),
+          lastKm:Number.isFinite(Number(saved.lastKm)) && saved.lastKm !== null && saved.lastKm !== '' ? Number(saved.lastKm) : null,
+          updatedAt:Number(saved.updatedAt || 0)};
+      })
+    };
+  }
+  function mergeNmax(local, remote){
+    if (!remote) return normalizeNmax(local);
+    const a = normalizeNmax(local);
+    const b = normalizeNmax(remote);
+    const records = new Map();
+    [...b.records, ...a.records].forEach(record => {
+      const old = records.get(record.id);
+      if (!old || record.updatedAt >= old.updatedAt) records.set(record.id, record);
+    });
+    return normalizeNmax({
+      odometer:b.odometerUpdatedAt >= a.odometerUpdatedAt ? b.odometer : a.odometer,
+      odometerUpdatedAt:Math.max(a.odometerUpdatedAt,b.odometerUpdatedAt),
+      records:[...records.values()],
+      maintenance:a.maintenance.map((item,index) => b.maintenance[index].updatedAt >= item.updatedAt ? b.maintenance[index] : item)
+    });
+  }
+  let nmaxData;
+  try { nmaxData = normalizeNmax(JSON.parse(localStorage.getItem(NMAX_STORAGE_KEY) || 'null')); }
+  catch { nmaxData = normalizeNmax(null); }
+  function saveNmax(){
+    nmaxData = normalizeNmax(nmaxData);
+    localStorage.setItem(NMAX_STORAGE_KEY, JSON.stringify(nmaxData));
+    renderNmax();
+    scheduleSync();
+  }
+  function formatNmaxNumber(value, digits=0){
+    return Number(value || 0).toLocaleString('ko-KR',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  }
+  function renderNmax(){
+    const odometer = $('nmaxOdometer');
+    if (!odometer) return;
+    odometer.textContent = nmaxData.odometer === null ? '입력 필요' : `${formatNmaxNumber(nmaxData.odometer)}km`;
+    $('nmaxOdometerTime').textContent = nmaxData.odometerUpdatedAt
+      ? new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(nmaxData.odometerUpdatedAt))
+      : '아래에서 정확한 값을 입력하세요';
+    if (document.activeElement !== $('nmaxOdometerInput')) $('nmaxOdometerInput').value = nmaxData.odometer ?? '';
+    const due = nmaxData.odometer === null ? [] : nmaxData.maintenance.filter(item => item.lastKm !== null && item.intervalKm > 0).map(item => {
+      const nextKm = item.lastKm + item.intervalKm;
+      const remainingKm = nextKm - nmaxData.odometer;
+      return {...item,nextKm,remainingKm,remainingPercent:remainingKm / item.intervalKm * 100};
+    }).filter(item => item.remainingPercent <= 10).sort((a,b)=>a.remainingPercent-b.remainingPercent);
+    $('nmaxMaintenanceList').innerHTML = due.length ? due.map(item =>
+      `<span class="nmax-maintenance-item${item.remainingKm < 0 ? ' overdue' : ''}">${item.name} · ${item.remainingKm < 0 ? `${formatNmaxNumber(Math.abs(item.remainingKm))}km 지남` : `${formatNmaxNumber(item.remainingKm)}km 남음`} · ${formatNmaxNumber(Math.max(item.remainingPercent,0),1)}%</span>`
+    ).join('') : `<span class="nmax-empty">${nmaxData.odometer === null ? '누적 주행거리와 정비 기록을 입력하면 표시돼요.' : '남은 주기가 10% 이하인 정비 항목이 없어요.'}</span>`;
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const start = new Date(today);
+    start.setDate(today.getDate() - ((today.getDay() - 3 + 7) % 7));
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    const weekly = nmaxData.records.filter(record => !record.deletedAt && record.date >= dateKey(start) && record.date <= dateKey(end));
+    const totalDistance = weekly.reduce((sum,record)=>sum+record.distanceKm,0);
+    const fuelUsed = weekly.filter(record=>record.efficiencyKmL>0).reduce((sum,record)=>sum+record.distanceKm/record.efficiencyKmL,0);
+    const averageDistance = weekly.length ? totalDistance / weekly.length : 0;
+    const averageEfficiency = fuelUsed ? totalDistance / fuelUsed : 0;
+    $('nmaxWeeklyAverage').textContent = `평균 주행: ${formatNmaxNumber(averageDistance,1)}km | 평균 연비: ${formatNmaxNumber(averageEfficiency,1)}km/L`;
+    $('nmaxWeeklyRange').textContent = `${dateKey(start)} ~ ${dateKey(end)} · ${weekly.length}일 기록`;
+    const recent = nmaxData.records.filter(record=>!record.deletedAt).slice(-7).reverse();
+    $('nmaxRecordList').innerHTML = recent.length ? recent.map(record =>
+      `<div class="nmax-record"><span>${record.date} · ${formatNmaxNumber(record.distanceKm,1)}km · ${formatNmaxNumber(record.efficiencyKmL,1)}km/L</span><button type="button" data-nmax-delete="${record.id}">삭제</button></div>`
+    ).join('') : '<span class="nmax-empty">아직 주행 기록이 없어요.</span>';
+    document.querySelectorAll('[data-nmax-delete]').forEach(button => button.addEventListener('click', () => {
+      const record = nmaxData.records.find(item=>item.id===button.dataset.nmaxDelete);
+      if (record) { record.deletedAt = Date.now(); record.updatedAt = Date.now(); saveNmax(); }
+    }));
+  }
+  const nmaxMaintenanceSelect = $('nmaxMaintenanceItem');
+  nmaxMaintenanceSelect.innerHTML = NMAX_MAINTENANCE_DEFAULTS.map(item=>`<option value="${item.id}">${item.name}</option>`).join('');
+  function fillNmaxMaintenanceForm(){
+    const item = nmaxData.maintenance.find(entry=>entry.id===nmaxMaintenanceSelect.value);
+    if (!item) return;
+    $('nmaxMaintenanceLast').value = item.lastKm ?? '';
+    $('nmaxMaintenanceInterval').value = item.intervalKm;
+  }
+  nmaxMaintenanceSelect.addEventListener('change', fillNmaxMaintenanceForm);
+  $('nmaxOdometerSave').addEventListener('click', () => {
+    const value = Number($('nmaxOdometerInput').value);
+    if (!Number.isFinite(value) || value < 0 || $('nmaxOdometerInput').value === '') { alert('정확한 누적 주행거리를 입력해주세요.'); return; }
+    nmaxData.odometer = value;
+    nmaxData.odometerUpdatedAt = Date.now();
+    saveNmax();
+  });
+  $('nmaxRecordDate').value = new Date().toLocaleDateString('en-CA');
+  $('nmaxRecordSave').addEventListener('click', () => {
+    const date = $('nmaxRecordDate').value;
+    const distanceKm = Number($('nmaxRecordDistance').value);
+    const efficiencyKmL = Number($('nmaxRecordEfficiency').value);
+    if (!date || !(distanceKm > 0) || !(efficiencyKmL > 0)) { alert('날짜, 주행 거리, 연비를 모두 입력해주세요.'); return; }
+    const existing = nmaxData.records.find(record=>record.date===date && !record.deletedAt);
+    if (existing) Object.assign(existing,{distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
+    else nmaxData.records.push({id:`nmax-${date}-${Date.now()}`,date,distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
+    saveNmax();
+  });
+  $('nmaxMaintenanceSave').addEventListener('click', () => {
+    const item = nmaxData.maintenance.find(entry=>entry.id===nmaxMaintenanceSelect.value);
+    const lastKm = Number($('nmaxMaintenanceLast').value);
+    const intervalKm = Number($('nmaxMaintenanceInterval').value);
+    if (!item || $('nmaxMaintenanceLast').value === '' || !(lastKm >= 0) || !(intervalKm > 0)) { alert('마지막 정비 누적 거리와 정비 주기를 입력해주세요.'); return; }
+    Object.assign(item,{lastKm,intervalKm,updatedAt:Date.now()});
+    saveNmax();
+  });
+  fillNmaxMaintenanceForm();
+  renderNmax();
+
   const SYNC_TOKEN_KEY = 'dohwa-note-github-token';
   const SYNC_API = 'https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/data.json';
   const SYNC_REPO_API = 'https://api.github.com/repos/LeeYuJ1n/dohwa-note-data';
@@ -1773,6 +1949,7 @@
       const headers = {Accept:'application/vnd.github+json', Authorization:`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28'};
       let remote = [];
       let remoteSettings = null;
+      let remoteNmax = null;
       let sha = null;
       const refHeaders = {...headers};
       if (quiet && syncEtag && !syncDirty) refHeaders['If-None-Match'] = syncEtag;
@@ -1800,6 +1977,7 @@
           } else if (parsed && typeof parsed === 'object') {
             remote = Array.isArray(parsed.memos) ? parsed.memos : [];
             remoteSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : null;
+            remoteNmax = parsed.nmax && typeof parsed.nmax === 'object' ? parsed.nmax : null;
           }
         }
         lastRemoteCommitSha = commitSha;
@@ -1856,12 +2034,17 @@
       localStorage.setItem('dohwa-note-setting-showMoneyColors-updated-at', String(mergedSettings.showMoneyColorsUpdatedAt));
       localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
       const merged = mergeMemos(memos, remote);
-      const mergedPayload = {memos:merged, settings:mergedSettings};
-      const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings};
+      const mergedNmax = mergeNmax(nmaxData, remoteNmax);
+      const mergedPayload = {memos:merged, settings:mergedSettings, nmax:mergedNmax};
+      const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings, nmax:remoteNmax ? normalizeNmax(remoteNmax) : null};
       const mergedText = JSON.stringify(mergedPayload, null, 2);
       const remoteText = JSON.stringify(remotePayload, null, 2);
       memos = merged;
+      nmaxData = mergedNmax;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+      localStorage.setItem(NMAX_STORAGE_KEY, JSON.stringify(nmaxData));
+      fillNmaxMaintenanceForm();
+      renderNmax();
       rememberSnapshots();
       render();
       if ($('repeatView').hidden === false) renderRepeat();
