@@ -2793,7 +2793,7 @@
       reader.readAsDataURL(blob);
     });
   }
-  async function putSyncFiles(entries, token){
+  async function putSyncFiles(entries, token, onProgress){
     const base = 'https://api.github.com/repos/LeeYuJ1n/dohwa-note-data';
     const headers = {Authorization:`Bearer ${token}`,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
     const call = async (method, url, body, step) => {
@@ -2801,12 +2801,21 @@
       if (!response.ok) { response.syncStep = step; return {response}; }
       return {response, data:await response.json()};
     };
-    const treeEntries = [];
-    for (const entry of entries) {
-      const blob = await call('POST', `${base}/git/blobs`, {content:entry.payload, encoding:'utf-8'}, 'blob');
-      if (!blob.data) return blob.response;
-      treeEntries.push({path:entry.path, mode:'100644', type:'blob', sha:blob.data.sha});
-    }
+    const treeEntries = new Array(entries.length);
+    let nextEntry = 0, uploadedEntries = 0, failedResponse = null;
+    const uploadWorker = async () => {
+      while (nextEntry < entries.length && !failedResponse) {
+        const index = nextEntry++;
+        const entry = entries[index];
+        const blob = await call('POST', `${base}/git/blobs`, {content:entry.payload, encoding:'utf-8'}, 'blob');
+        if (!blob.data) { failedResponse = blob.response; return; }
+        treeEntries[index] = {path:entry.path, mode:'100644', type:'blob', sha:blob.data.sha};
+        uploadedEntries++;
+        if (onProgress) onProgress(uploadedEntries, entries.length);
+      }
+    };
+    await Promise.all(Array.from({length:Math.min(4, entries.length)}, () => uploadWorker()));
+    if (failedResponse) return failedResponse;
     let lastResponse;
     for (let attempt = 0; attempt < 8; attempt++) {
       const ref = await call('GET', `${base}/git/ref/heads/main`, null, 'ref');
@@ -2883,11 +2892,8 @@
       saved = await (await fetch(meta.download_url)).json();
     }
     if (saved?.parts) {
-      let dataUrl = '';
-      for (let part = 0; part < saved.parts; part++) {
-        const chunk = await fetchSyncJson(`logo-photos/${photo.id}.part${part}.json`, token);
-        dataUrl += chunk.chunk || '';
-      }
+      const chunks = await Promise.all(Array.from({length:saved.parts}, (_, part) => fetchSyncJson(`logo-photos/${photo.id}.part${part}.json`, token)));
+      const dataUrl = chunks.map(chunk => chunk.chunk || '').join('');
       if (!dataUrl) throw new Error('photo data missing');
       return (await fetch(dataUrl)).blob();
     }
@@ -2980,7 +2986,12 @@
       const isegyePhotos = logoCollections.isegye.map(photo => !photo ? null : {id:photo.id});
       const extraPhotos = logoCollections.extra.map(photo => !photo ? null : {id:photo.id});
       entries.push({path:'logo-photo.json', payload:JSON.stringify({updatedAt, sparse:true, photos, isegyePhotos, extraPhotos})});
-      const response = await putSyncFiles(entries, token);
+      logoSyncStatus = `사진 동기화 업로드 중 · 0 / ${entries.length}`;
+      renderLogoPhoto();
+      const response = await putSyncFiles(entries, token, (done, total) => {
+        logoSyncStatus = `사진 동기화 업로드 중 · ${done} / ${total}`;
+        const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus;
+      });
       if (response.ok) logoSyncStatus = `사진 동기화 업로드 완료 · ${logoCollections.main.filter(Boolean).length + logoCollections.isegye.filter(Boolean).length + logoCollections.extra.filter(Boolean).length}장`;
       else {
         const detail = await response.clone().json().catch(() => ({}));
