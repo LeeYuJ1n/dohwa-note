@@ -331,12 +331,6 @@
   .logo-photo-grid{margin-top:auto;margin-bottom:auto}
   .logo-photo-counter{margin-top:auto}
   #logoSyncStatus{margin-top:4px}
-  .logo-sync-overlay{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:60;width:min(72vw,300px);padding:18px 20px;border-radius:20px;background:rgba(20,18,35,.78);color:#fff;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);backdrop-filter:blur(8px);pointer-events:none}
-  .logo-sync-overlay[hidden]{display:none}
-  .logo-sync-percent{font-size:42px;font-weight:900;line-height:1}
-  .logo-sync-label{margin-top:8px;font-size:14px;font-weight:700;opacity:.9}
-  .logo-sync-bar{height:8px;margin-top:14px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
-  .logo-sync-bar-fill{height:100%;width:0;border-radius:999px;background:#8b5cf6;transition:width .2s ease}
   .logo-photo-filters .logo-photo-change,.logo-photo-filters .logo-filter-toggle,.logo-photo-actions .logo-photo-change,.logo-photo-actions .logo-photo-close,.logo-photo-actions .logo-photo-nav{width:46px!important;height:46px!important;min-width:46px!important;margin:0!important}
   .logo-photo-filters{position:relative}
   .logo-photo-grid button{position:relative}
@@ -873,11 +867,6 @@
   <div class="logo-photo-empty" id="logoPhotoEmpty" hidden>등록된 사진이 없습니다</div>
   <div class="logo-photo-grid" id="logoPhotoGrid" hidden></div>
   <div class="logo-long-preview" id="logoLongPreview"></div>
-  <div class="logo-sync-overlay" id="logoSyncOverlay" hidden>
-    <div class="logo-sync-percent" id="logoSyncPercent">0%</div>
-    <div class="logo-sync-label" id="logoSyncLabel">동기화 중</div>
-    <div class="logo-sync-bar"><div class="logo-sync-bar-fill" id="logoSyncBarFill"></div></div>
-  </div>
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
   <div class="logo-photo-counter" id="logoSyncStatus" style="font-size:12px;opacity:.75"></div>
   <div class="logo-photo-filters" id="logoPhotoFilters">
@@ -2373,19 +2362,6 @@
   let logoSlotMode = false;
   let logoSelectedSlots = new Set();
   let logoSyncStatus = '';
-  let logoSyncProgressTimer = null;
-  function setLogoSyncProgress(percent, label){
-    const overlay = $('logoSyncOverlay');
-    if (!overlay) return;
-    clearTimeout(logoSyncProgressTimer);
-    if (percent === null) { overlay.hidden = true; return; }
-    const value = Math.max(0, Math.min(100, Math.round(percent)));
-    overlay.hidden = false;
-    $('logoSyncPercent').textContent = `${value}%`;
-    $('logoSyncLabel').textContent = label || '동기화 중';
-    $('logoSyncBarFill').style.width = `${value}%`;
-    if (value >= 100) logoSyncProgressTimer = setTimeout(() => { overlay.hidden = true; }, 900);
-  }
   let logoFilters = new Set();
   let logoFilterOpen = false;
   let logoAlbumOpen = false;
@@ -3016,15 +2992,13 @@
       const extraPhotos = logoCollections.extra.map(photo => !photo ? null : {id:photo.id});
       entries.push({path:'logo-photo.json', payload:JSON.stringify({updatedAt, sparse:true, photos, isegyePhotos, extraPhotos})});
       logoSyncStatus = `사진 동기화 업로드 중 · 0 / ${entries.length}`;
-      setLogoSyncProgress(0, '모바일로 동기화 중');
       renderLogoPhoto();
       const response = await putSyncFiles(entries, token, (done, total) => {
         logoSyncStatus = `사진 동기화 업로드 중 · ${done} / ${total}`;
         const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus;
-        setLogoSyncProgress(total ? done / total * 100 : 100, '모바일로 동기화 중');
       });
-      if (response.ok) { setLogoSyncProgress(100, '동기화 완료'); logoSyncStatus = `사진 동기화 업로드 완료 · ${logoCollections.main.filter(Boolean).length + logoCollections.isegye.filter(Boolean).length + logoCollections.extra.filter(Boolean).length}장`; }
-      else { setLogoSyncProgress(null);
+      if (response.ok) { logoSyncStatus = `사진 동기화 업로드 완료 · ${logoCollections.main.filter(Boolean).length + logoCollections.isegye.filter(Boolean).length + logoCollections.extra.filter(Boolean).length}장`; }
+      else {
         const detail = await response.clone().json().catch(() => ({}));
         logoSyncStatus = `사진 동기화 업로드 실패 (${response.status} ${response.syncStep || ''} ${detail.message || ''}) · 눌러서 재시도`;
       }
@@ -3071,12 +3045,13 @@
             if (target >= 0) { localSlots[target] = restored; changed = true; }
           }
         } else {
-          const added = [];
-          for (const photo of remotePhotos) {
-            if (!photo) added.push(null);
-            else if (photo.id === 'default') added.push({id:'default', src:'logo-photo.svg'});
-            else added.push({id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)});
-          }
+          const localById = new Map(localSlots.filter(Boolean).map(photo => [photo.id, photo]));
+          const added = await Promise.all(remotePhotos.map(async photo => {
+            if (!photo) return null;
+            if (photo.id === 'default') return {id:'default', src:'logo-photo.svg'};
+            if (localById.has(photo.id)) return localById.get(photo.id);
+            return {id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)};
+          }));
           const previousSlots = localSlots;
           setLogoSlots(added, true, collection);
           previousSlots.forEach((photo,index) => {
