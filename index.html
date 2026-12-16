@@ -2242,22 +2242,32 @@
       photos.push(!photo ? null : (photo.id === 'default' ? {id:'default'} : {id:photo.id, dataUrl:await blobToDataUrl(photo.blob)}));
     }
     const payload = JSON.stringify({updatedAt, sparse:true, photos});
-    const response = await fetch(api,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'로고 사진 목록 변경',content:btoa(payload),...(sha?{sha}:{})})});
+    const put = currentSha => fetch(api,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'로고 사진 목록 변경',content:btoa(payload),...(currentSha?{sha:currentSha}:{})})});
+    let response = await put(sha);
+    if (!response.ok) {
+      const retryCurrent = await fetch(api,{headers});
+      if (retryCurrent.ok) response = await put((await retryCurrent.json()).sha);
+    }
     return response.ok;
   }
   let logoPhotoCheckedAt = 0;
   async function downloadLogoPhoto(){
     const token = localStorage.getItem('dohwa-note-github-token') || '';
-    if (!token || Date.now() - logoPhotoCheckedAt < 10000) return;
+    if (!token || Date.now() - logoPhotoCheckedAt < 2000) return;
     logoPhotoCheckedAt = Date.now();
     try {
       const response = await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/logo-photo.json',{
         headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github.raw','X-GitHub-Api-Version':'2022-11-28'}
       });
-      if (!response.ok) return;
+      if (!response.ok) {
+        const localUpdatedAt = Number(localStorage.getItem(LOGO_PHOTO_META_KEY) || 0);
+        if (localUpdatedAt) uploadLogoPhotos(localUpdatedAt).catch(() => {});
+        return;
+      }
       const remote = await response.json();
       const localUpdatedAt = Number(localStorage.getItem(LOGO_PHOTO_META_KEY) || 0);
-      if (remote.updatedAt <= localUpdatedAt) return;
+      if (remote.updatedAt < localUpdatedAt) { uploadLogoPhotos(localUpdatedAt).catch(() => {}); return; }
+      if (remote.updatedAt === localUpdatedAt) return;
       const remotePhotos = remote.photos || (remote.dataUrl ? [{id:'legacy', dataUrl:remote.dataUrl}] : null);
       if (!remotePhotos) return;
       const added = [];
@@ -2266,8 +2276,15 @@
         else if (photo.id === 'default') added.push({id:'default', src:'logo-photo.svg'});
         else added.push({id:photo.id, blob:await (await fetch(photo.dataUrl)).blob()});
       }
-      if (remote.photos) setLogoSlots(added, !!remote.sparse);
-      else setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
+      if (remote.photos) {
+        const previousSlots = logoSlots;
+        setLogoSlots(added, !!remote.sparse);
+        let mergedLocal = false;
+        previousSlots.forEach((photo,index) => {
+          if (photo && !logoSlots[index]) { logoSlots[index] = photo; mergedLocal = true; }
+        });
+        if (mergedLocal) uploadLogoPhotos(remote.updatedAt).catch(() => {});
+      } else setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
       logoPhotoIndex = Math.min(logoPhotoIndex, filledLogoPhotos().length - 1);
       await saveLogoPhotosLocal(remote.updatedAt);
       renderLogoPhoto();
