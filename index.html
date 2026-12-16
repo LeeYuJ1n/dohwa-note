@@ -2374,7 +2374,8 @@
   function matchesLogoFilter(photo){
     if (!logoFilters.size) return true;
     if (logoFilters.has(logoPhotoType(photo))) return true;
-    return logoFilters.has('png') && (logoPhotoType(photo) === 'apng' || photo?.blob?.type === 'image/png');
+    if (logoFilters.has('png') && photo?.blob?.type === 'image/png') return true;
+    return logoFilters.has('gif') && logoPhotoType(photo) === 'apng';
   }
   function visibleLogoPhotos(){
     const filled = filledLogoPhotos();
