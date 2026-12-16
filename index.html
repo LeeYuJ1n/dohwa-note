@@ -283,6 +283,8 @@
   .logo-photo-grid button{padding:0;border:0;border-radius:10px;overflow:hidden;background:transparent;cursor:pointer;aspect-ratio:1}
   .logo-photo-grid img{width:100%;height:100%;object-fit:cover;display:block}
   .logo-photo-grid button.current{outline:3px solid #fff;outline-offset:-3px}
+  .logo-photo-grid button.empty-slot{display:flex;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.08);color:#fff;font-size:30px;font-weight:300}
+  .logo-photo-grid button.selected{outline:3px solid #a78bfa;outline-offset:-3px}
   .logo-photo-counter{margin-top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
   .logo-photo-change{height:44px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
@@ -789,6 +791,7 @@
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
   <div class="logo-photo-actions">
     <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
+    <button class="logo-photo-change" id="logoPhotoSlotEdit" type="button">슬롯편집</button>
     <button class="logo-photo-change" id="logoPhotoChange" type="button">사진 추가</button>
     <button class="logo-photo-change" id="logoPhotoGridToggle" type="button">바둑판</button>
     <button class="logo-photo-change" id="logoPhotoDelete" type="button">삭제</button>
@@ -2042,6 +2045,9 @@
   let logoPhotos = [{id:'default', src:'logo-photo.svg'}];
   let logoPhotoIndex = 0;
   let logoGridMode = false;
+  let logoSlotMode = false;
+  let logoSelectedSlot = -1;
+  let logoAddSlotIndex = null;
   const LOGO_PHOTO_MAX = 100;
   function logoPhotoSrc(photo){
     if (photo.src) return photo.src;
@@ -2051,6 +2057,51 @@
   function renderLogoGrid(){
     const grid = $('logoPhotoGrid');
     grid.innerHTML = '';
+    if (logoSlotMode) {
+      for (let slot = 0; slot < LOGO_PHOTO_MAX; slot++) {
+        const photo = logoPhotos[slot];
+        const button = document.createElement('button');
+        button.type = 'button';
+        if (!photo) {
+          button.className = 'empty-slot';
+          button.textContent = '+';
+          button.setAttribute('aria-label', `${slot + 1}번 슬롯에 사진 추가`);
+          button.addEventListener('click', async () => {
+            if (logoSelectedSlot >= 0) {
+              const [moved] = logoPhotos.splice(logoSelectedSlot,1);
+              logoPhotos.splice(Math.min(slot, logoPhotos.length),0,moved);
+              logoSelectedSlot = -1;
+              const updatedAt = Date.now();
+              await saveLogoPhotosLocal(updatedAt);
+              renderLogoPhoto();
+              uploadLogoPhotos(updatedAt).catch(() => {});
+            } else {
+              logoAddSlotIndex = slot;
+              $('logoPhotoFile').click();
+            }
+          });
+        } else {
+          button.className = slot === logoSelectedSlot ? 'selected' : (slot === logoPhotoIndex ? 'current' : '');
+          const img = document.createElement('img');
+          img.src = logoPhotoSrc(photo);
+          img.alt = `${slot + 1}번 슬롯 사진`;
+          img.loading = 'lazy';
+          button.appendChild(img);
+          button.addEventListener('click', async () => {
+            if (logoSelectedSlot === -1) { logoSelectedSlot = slot; renderLogoPhoto(); return; }
+            if (logoSelectedSlot === slot) { logoSelectedSlot = -1; renderLogoPhoto(); return; }
+            [logoPhotos[logoSelectedSlot], logoPhotos[slot]] = [logoPhotos[slot], logoPhotos[logoSelectedSlot]];
+            logoSelectedSlot = -1;
+            const updatedAt = Date.now();
+            await saveLogoPhotosLocal(updatedAt);
+            renderLogoPhoto();
+            uploadLogoPhotos(updatedAt).catch(() => {});
+          });
+        }
+        grid.appendChild(button);
+      }
+      return;
+    }
     logoPhotos.forEach((photo,index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -2067,17 +2118,21 @@
   function renderLogoPhoto(){
     logoPhotoIndex = Math.max(0, Math.min(logoPhotos.length - 1, logoPhotoIndex));
     const photo = logoPhotos[logoPhotoIndex];
-    logoPhotoImg.hidden = !photo || logoGridMode;
+    logoPhotoImg.hidden = !photo || logoGridMode || logoSlotMode;
     $('logoPhotoViewport').hidden = logoPhotoImg.hidden;
-    $('logoPhotoEmpty').hidden = !!photo;
-    $('logoPhotoGrid').hidden = !logoGridMode || !photo;
+    $('logoPhotoEmpty').hidden = !!photo || logoSlotMode;
+    $('logoPhotoGrid').hidden = !(logoGridMode || logoSlotMode);
     if (photo) logoPhotoImg.src = logoPhotoSrc(photo);
-    if (logoGridMode && photo) renderLogoGrid();
+    if (logoGridMode || logoSlotMode) renderLogoGrid();
     $('logoPhotoGridToggle').textContent = logoGridMode ? '크게 보기' : '바둑판';
-    $('logoPhotoCounter').textContent = photo ? (logoGridMode ? `사진 ${logoPhotos.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${logoPhotos.length}`) : '0 / 0';
-    $('logoPhotoPrev').disabled = !photo || logoGridMode || logoPhotoIndex === 0;
-    $('logoPhotoNext').disabled = !photo || logoGridMode || logoPhotoIndex === logoPhotos.length - 1;
-    $('logoPhotoDelete').hidden = !photo || logoGridMode;
+    $('logoPhotoGridToggle').hidden = logoSlotMode;
+    $('logoPhotoSlotEdit').textContent = logoSlotMode ? '완료' : '슬롯편집';
+    $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${logoPhotos.length} / ${LOGO_PHOTO_MAX}` : (photo ? (logoGridMode ? `사진 ${logoPhotos.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${logoPhotos.length}`) : '0 / 0');
+    $('logoPhotoPrev').disabled = !photo || logoGridMode || logoSlotMode || logoPhotoIndex === 0;
+    $('logoPhotoNext').disabled = !photo || logoGridMode || logoSlotMode || logoPhotoIndex === logoPhotos.length - 1;
+    $('logoPhotoPrev').hidden = logoSlotMode;
+    $('logoPhotoNext').hidden = logoSlotMode;
+    $('logoPhotoDelete').hidden = logoSlotMode ? logoSelectedSlot < 0 : (!photo || logoGridMode);
     resetLogoPhotoZoom();
   }
   function moveLogoPhoto(direction){
@@ -2086,6 +2141,12 @@
     logoPhotoIndex = next;
     renderLogoPhoto();
   }
+  $('logoPhotoSlotEdit').addEventListener('click', () => {
+    logoSlotMode = !logoSlotMode;
+    logoGridMode = false;
+    logoSelectedSlot = -1;
+    renderLogoPhoto();
+  });
   $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; renderLogoPhoto(); });
   $('logoPhotoPrev').addEventListener('click', () => moveLogoPhoto(-1));
   $('logoPhotoNext').addEventListener('click', () => moveLogoPhoto(1));
@@ -2205,11 +2266,13 @@
       files = files.slice(0, remaining);
     }
     try {
-      const firstAddedIndex = logoPhotos.length;
+      const firstAddedIndex = logoAddSlotIndex === null ? logoPhotos.length : Math.min(logoAddSlotIndex, logoPhotos.length);
+      let insertIndex = firstAddedIndex;
       for (const file of files) {
         const blob = await prepareLogoPhoto(file);
-        logoPhotos.push({id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`, blob});
+        logoPhotos.splice(insertIndex++,0,{id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`, blob});
       }
+      logoAddSlotIndex = null;
       logoPhotoIndex = firstAddedIndex;
       const updatedAt = Date.now();
       await saveLogoPhotosLocal(updatedAt);
@@ -2220,8 +2283,11 @@
   $('logoPhotoDelete').addEventListener('click', async () => {
     if (!logoPhotos.length) return;
     if (!confirm('이 사진을 삭제할까요?')) return;
-    logoPhotos.splice(logoPhotoIndex,1);
-    logoPhotoIndex = Math.max(0, logoPhotoIndex - 1);
+    const deleteIndex = logoSlotMode ? logoSelectedSlot : logoPhotoIndex;
+    if (deleteIndex < 0) return;
+    logoPhotos.splice(deleteIndex,1);
+    logoSelectedSlot = -1;
+    logoPhotoIndex = Math.max(0, Math.min(logoPhotoIndex, logoPhotos.length - 1));
     const updatedAt = Date.now();
     await saveLogoPhotosLocal(updatedAt);
     renderLogoPhoto();
