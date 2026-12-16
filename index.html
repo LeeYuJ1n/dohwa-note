@@ -882,6 +882,7 @@
     <div class="logo-filter-menu">
       <button type="button" data-filter="all" class="active">전체</button>
       <button type="button" data-filter="photo">사진</button>
+      <button type="button" data-filter="png">PNG</button>
       <button type="button" data-filter="gif">GIF</button>
       <button type="button" data-filter="apng">APNG</button>
       <button type="button" data-filter="mp4">MP4</button>
@@ -2371,9 +2372,14 @@
     if (photo?.blob?.type === 'image/apng') return 'apng';
     return 'photo';
   }
+  function matchesLogoFilter(photo){
+    if (!logoFilters.size) return true;
+    if (logoFilters.has(logoPhotoType(photo))) return true;
+    return logoFilters.has('png') && (logoPhotoType(photo) === 'apng' || photo?.blob?.type === 'image/png');
+  }
   function visibleLogoPhotos(){
     const filled = filledLogoPhotos();
-    return !logoFilters.size ? filled : filled.filter(photo => logoFilters.has(logoPhotoType(photo)));
+    return !logoFilters.size ? filled : filled.filter(photo => matchesLogoFilter(photo));
   }
   function isLogoVideo(photo){ return !!photo?.blob && (photo.blob.type.startsWith('video/') || photo.blob.type === 'application/mp4'); }
   function logoPhotoSrc(photo){
@@ -2540,7 +2546,7 @@
       const slotOrder = !logoFilters.size
         ? Array.from({length:LOGO_PHOTO_MAX}, (_,slot) => slot)
         : [
-            ...logoSlots.map((photo,slot) => photo && logoFilters.has(logoPhotoType(photo)) ? slot : -1).filter(slot => slot >= 0),
+            ...logoSlots.map((photo,slot) => photo && matchesLogoFilter(photo) ? slot : -1).filter(slot => slot >= 0),
             ...logoSlots.map((photo,slot) => !photo ? slot : -1).filter(slot => slot >= 0)
           ];
       for (const slot of slotOrder) {
@@ -2573,7 +2579,7 @@
             }
           });
         } else {
-          const filteredOut = logoFilters.size && !logoFilters.has(logoPhotoType(photo));
+          const filteredOut = logoFilters.size && !matchesLogoFilter(photo);
           button.dataset.slot = slot;
           button.className = (logoSelectedSlots.has(slot) ? 'selected' : (photo === visibleLogoPhotos()[logoPhotoIndex] ? 'current' : '')) + (filteredOut ? ' filtered-out' : '');
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
