@@ -2161,6 +2161,7 @@
   $('logoPhotoClose').addEventListener('click', () => $('logoPhotoDialog').close());
   $('logoPhotoDialog').addEventListener('click', event => { if (event.target === $('logoPhotoDialog')) $('logoPhotoDialog').close(); });
   $('logoPhotoDialog').addEventListener('close', () => {
+    logoRepairGeneration++;
     resetLogoPhotoZoom();
     $('logoPhotoDialog').classList.remove('fullscreen-mode');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -2627,6 +2628,7 @@
     logoAlbumOpen = false;
     renderLogoPhoto();
     $('logoPhotoDialog').showModal();
+    repairAllLogoPhotos().catch(() => {});
   }
   const LOGO_SLOT_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M16.5 20.5 21 16l-2.5-2.5L14 18l-.5 3z"/></svg>`;
   const LOGO_CHECK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>`;
@@ -2855,16 +2857,21 @@
     return (await fetch(saved.dataUrl)).blob();
   }
   let logoRepairRunning = false;
+  let logoRepairGeneration = 0;
   async function repairAllLogoPhotos(){
     if (logoRepairRunning) return;
     const token = localStorage.getItem('dohwa-note-github-token') || '';
     if (!token) return;
     logoRepairRunning = true;
+    const generation = ++logoRepairGeneration;
     try {
-      const photos = [...logoCollections.main, ...logoCollections.isegye, ...logoCollections.extra].filter(photo => photo && photo.id !== 'default');
+      const orderedCollections = [logoCollection, ...['main','isegye','extra'].filter(name => name !== logoCollection)];
+      const photos = orderedCollections.flatMap(name => logoCollections[name]).filter(photo => photo && photo.id !== 'default');
       let repaired = 0, checked = 0;
       for (const photo of photos) {
+        if (generation !== logoRepairGeneration) break;
         checked++;
+        if (checked % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
         let valid = false;
         try {
           if (photo.blob && photo.blob.size > 0) {
@@ -2872,6 +2879,7 @@
             else { const bitmap = await createImageBitmap(photo.blob); bitmap.close?.(); valid = true; }
           }
         } catch {}
+        if (valid) logoThumbSrc(photo);
         if (!valid) {
           try {
             photo.blob = await fetchSyncPhotoBlob(photo, token);
