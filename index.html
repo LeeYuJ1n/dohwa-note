@@ -502,7 +502,12 @@
     body:not(.mobile-mode) .tabs .tab.active:hover{color:#fff;background:transparent;box-shadow:none}
   }
   .tabs{position:relative;isolation:isolate}
-  .tab-liquid{position:absolute;left:0;top:4px;height:calc(100% - 8px);width:72px;border-radius:999px;background:linear-gradient(135deg,#8b6cff,#6f4df0);box-shadow:0 5px 14px rgba(111,77,240,.28);z-index:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.6,.3,1),width .45s cubic-bezier(.2,1.6,.3,1)}
+  .tab-liquid-wrap{position:absolute;inset:0;z-index:0;pointer-events:none;filter:url(#tabGoo)}
+  .tab-liquid,.tab-liquid-trail{position:absolute;left:0;top:4px;height:calc(100% - 8px);width:72px;border-radius:999px;background:linear-gradient(135deg,#8b6cff,#6f4df0)}
+  .tab-liquid{transition:transform .5s cubic-bezier(.18,1.8,.28,1),width .5s cubic-bezier(.18,1.8,.28,1)}
+  .tab-liquid-trail{width:34px;opacity:.95;transition:transform .65s cubic-bezier(.18,1.5,.28,1),width .5s ease}
+  .tab-liquid.wobble{animation:tabLiquidWobble .55s cubic-bezier(.2,1.6,.3,1)}
+  @keyframes tabLiquidWobble{0%{scale:1.18 .78}35%{scale:.92 1.12}60%{scale:1.07 .94}80%{scale:.98 1.04}100%{scale:1 1}}
   .tabs .tab{position:relative;z-index:1}
   .tabs .tab.active{color:#fff;background:transparent;box-shadow:none}
   @media(max-width:640px){
@@ -675,7 +680,7 @@
         <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
       </div>
     </div>
-    <nav class="tabs" aria-label="메뉴"><span class="tab-liquid" aria-hidden="true"></span><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button></nav>
+    <nav class="tabs" aria-label="메뉴"><span class="tab-liquid-wrap" aria-hidden="true"><span class="tab-liquid"></span><span class="tab-liquid-trail"></span></span><svg width="0" height="0" style="position:absolute"><defs><filter id="tabGoo"><feGaussianBlur stdDeviation="6" result="blur"/><feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></defs></svg><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button></nav>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></button>
   </header>
 
@@ -1307,7 +1312,11 @@
     const width = rect.width + stretch;
     const center = pointerX === null ? rect.left + rect.width / 2 : Math.max(tabsRect.left + width / 2 + 4, Math.min(tabsRect.right - width / 2 - 4, pointerX));
     liquid.style.width = width + 'px';
-    liquid.style.transform = `translateX(${center - tabsRect.left - width / 2}px) scaleY(${stretch ? 0.92 : 1})`;
+    liquid.style.transform = `translateX(${center - tabsRect.left - width / 2}px) scaleY(${stretch ? 0.8 : 1})`;
+    const trail = tabs.querySelector('.tab-liquid-trail');
+    const trailWidth = stretch ? 46 : 34;
+    trail.style.width = trailWidth + 'px';
+    trail.style.transform = `translateX(${center - tabsRect.left - trailWidth / 2}px) scaleY(${stretch ? 0.72 : 0.9})`;
   }
   window.addEventListener('resize', () => moveTabLiquid());
   requestAnimationFrame(() => moveTabLiquid());
@@ -1332,13 +1341,17 @@
     tabs.addEventListener('pointermove', event => {
       if (!sliding) return;
       pick(event);
-      moveTabLiquid(event.clientX, Math.min(42, Math.abs(event.clientX - lastX) * 1.6 + 8));
+      moveTabLiquid(event.clientX, Math.min(86, Math.abs(event.clientX - lastX) * 2.6 + 16));
       lastX = event.clientX;
     });
     ['pointerup','pointercancel'].forEach(type => tabs.addEventListener(type, () => {
       sliding = false;
-      tabs.querySelector('.tab-liquid').style.transition = '';
+      const liquid = tabs.querySelector('.tab-liquid');
+      liquid.style.transition = '';
       moveTabLiquid();
+      liquid.classList.remove('wobble');
+      void liquid.offsetWidth;
+      liquid.classList.add('wobble');
     }));
   })();
 
