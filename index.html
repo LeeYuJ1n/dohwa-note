@@ -351,14 +351,11 @@
   .logo-photo-grid button.drag-target{outline:3px solid #fff;outline-offset:-3px}
   .slot-drag-ghost{position:fixed;z-index:99;pointer-events:none;border-radius:12px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);opacity:.92;transform:translate(-50%,-50%) scale(1.04)}
   .slot-drag-ghost img,.slot-drag-ghost video{width:100%;height:100%;object-fit:cover;display:block}
-  .logo-filter-menu{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translate(-50%,8px);max-width:none!important;margin:0!important;padding:6px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(0,0,0,.28);z-index:5}
+  .logo-filter-menu{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,8px);max-width:none!important;margin:0!important;padding:6px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(0,0,0,.28);z-index:5}
   .logo-photo-filters.open .logo-filter-menu{transform:translate(-50%,0);margin:0!important}
-  .logo-album-menu{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translate(-50%,8px);display:flex;gap:10px;padding:8px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(0,0,0,.28);z-index:6;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+  .logo-album-menu{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,8px);display:flex;gap:10px;padding:8px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(0,0,0,.28);z-index:6;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
   .logo-photo-filters.album-open .logo-album-menu{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
   .logo-album-menu .logo-photo-change{width:46px!important;height:46px!important;min-width:46px!important;margin:0!important}
-  @keyframes logoMenuGrow{0%{transform:translate(-50%,10px) scale(.55,.35);opacity:0}100%{transform:translate(-50%,0) scale(1,1);opacity:1}}
-  .logo-photo-filters.open .logo-filter-menu,.logo-photo-filters.album-open .logo-album-menu{animation:logoMenuGrow .28s ease-out;transform-origin:50% 100%}
-  .logo-filter-menu::after,.logo-album-menu::after{content:'';position:absolute;left:50%;bottom:-14px;width:34px;height:18px;background:rgba(255,255,255,.96);transform:translateX(-50%);border-radius:0 0 18px 18px;z-index:-1}
   #logoMainToggle.active{outline:3px solid #7c5cff;outline-offset:2px;color:#7c5cff}
   #logoAlbumToggle.active{outline:3px solid #7c5cff;outline-offset:2px;color:#7c5cff}
   .logo-photo-grid{flex:none!important;height:min(94vw,calc(100dvh - 230px),560px)!important}
