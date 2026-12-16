@@ -509,6 +509,17 @@
   .nmax-reset-enabled{display:flex;align-items:center;gap:9px;font-weight:800;margin-top:16px}
   .nmax-reset-enabled input[type="checkbox"]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:#6d4bd8}
   .nmax-reset-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  .nmax-maintenance-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .nmax-maintenance-head h3{margin:0}
+  .nmax-maintenance-head button{margin:0;white-space:nowrap}
+  .nmax-order-dialog{width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);margin:auto;box-sizing:border-box;padding:22px;border:0;border-radius:18px}
+  .nmax-order-dialog h2{margin:0 0 8px}
+  .nmax-order-dialog p{color:var(--muted);font-weight:700;line-height:1.5}
+  .nmax-order-list{display:grid;gap:8px;margin:16px 0}
+  .nmax-order-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:#fafaff;padding:10px 12px}
+  .nmax-order-item strong{flex:1;min-width:0}
+  .nmax-order-item button{margin:0;padding:7px 10px}
+  .nmax-order-item button:disabled{opacity:.35}
   .nmax-maintenance-rows{display:grid;gap:10px}
   .nmax-maintenance-row{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
   .nmax-maintenance-row h4{margin:0 0 9px;font-size:15px}
@@ -717,7 +728,7 @@
       <div class="nmax-record-list" id="nmaxRecordList"></div>
     </div>
     <div class="nmax-form">
-      <h3>정비 기록</h3>
+      <div class="nmax-maintenance-head"><h3>정비 기록</h3><button id="nmaxMaintenanceOrder" type="button">순서 변경</button></div>
       <div class="nmax-maintenance-rows" id="nmaxMaintenanceRows"></div>
     </div>
   </section>
@@ -739,6 +750,16 @@
   <div class="nmax-reset-actions">
     <button id="nmaxResetCancel" type="button">취소</button>
     <button class="primary" id="nmaxResetSave" type="button">설정 저장</button>
+  </div>
+</dialog>
+
+<dialog class="nmax-order-dialog" id="nmaxOrderDialog">
+  <h2>정비 기록 순서 변경</h2>
+  <p>위·아래 버튼으로 원하는 순서를 정한 뒤 저장하세요.</p>
+  <div class="nmax-order-list" id="nmaxOrderList"></div>
+  <div class="nmax-reset-actions">
+    <button id="nmaxOrderCancel" type="button">취소</button>
+    <button class="primary" id="nmaxOrderSave" type="button">순서 저장</button>
   </div>
 </dialog>
 
@@ -1851,6 +1872,12 @@
         updatedAt:Number(source.resetSchedule?.updatedAt || 0),
         lastResetAt:Number(source.resetSchedule?.lastResetAt || 0)
       },
+      maintenanceOrder:(() => {
+        const validIds = NMAX_MAINTENANCE_DEFAULTS.map(item=>item.id);
+        const savedOrder = (Array.isArray(source.maintenanceOrder) ? source.maintenanceOrder : []).filter((id,index,array)=>validIds.includes(id) && array.indexOf(id)===index);
+        return [...savedOrder, ...validIds.filter(id=>!savedOrder.includes(id))];
+      })(),
+      maintenanceOrderUpdatedAt:Number(source.maintenanceOrderUpdatedAt || 0),
       maintenance:NMAX_MAINTENANCE_DEFAULTS.map(item => {
         const saved = maintenanceById.get(item.id) || {};
         return {...item, intervalKm:Number(saved.intervalKm || item.intervalKm),
@@ -1874,7 +1901,12 @@
       records:[...records.values()],
       resetSchedule:{...(b.resetSchedule.updatedAt >= a.resetSchedule.updatedAt ? b.resetSchedule : a.resetSchedule),
         lastResetAt:Math.max(a.resetSchedule.lastResetAt,b.resetSchedule.lastResetAt)},
-      maintenance:a.maintenance.map((item,index) => b.maintenance[index].updatedAt >= item.updatedAt ? b.maintenance[index] : item)
+      maintenanceOrder:b.maintenanceOrderUpdatedAt >= a.maintenanceOrderUpdatedAt ? b.maintenanceOrder : a.maintenanceOrder,
+      maintenanceOrderUpdatedAt:Math.max(a.maintenanceOrderUpdatedAt,b.maintenanceOrderUpdatedAt),
+      maintenance:a.maintenance.map(item => {
+        const remoteItem = b.maintenance.find(entry=>entry.id===item.id);
+        return remoteItem && remoteItem.updatedAt >= item.updatedAt ? remoteItem : item;
+      })
     });
   }
   let nmaxData;
@@ -1967,7 +1999,7 @@
     const container = $('nmaxMaintenanceRows');
     if (!container) return;
     if (!container.children.length) {
-      container.innerHTML = nmaxData.maintenance.map(item => `
+      container.innerHTML = nmaxData.maintenanceOrder.map(id => nmaxData.maintenance.find(item=>item.id===id)).filter(Boolean).map(item => `
         <div class="nmax-maintenance-row" data-maintenance-row="${item.id}">
           <h4>${item.name}</h4>
           <div class="nmax-form-grid">
@@ -1994,6 +2026,10 @@
         });
       });
     }
+    nmaxData.maintenanceOrder.forEach(id => {
+      const row = container.querySelector(`[data-maintenance-row="${id}"]`);
+      if (row) container.appendChild(row);
+    });
     nmaxData.maintenance.forEach(item => {
       const row = container.querySelector(`[data-maintenance-row="${item.id}"]`);
       if (!row) return;
@@ -2017,6 +2053,35 @@
       row.querySelector('[data-maintenance-saved]').textContent = formatNmaxSavedTime(item.updatedAt);
     });
   }
+  let nmaxOrderDraft = [];
+  function renderNmaxOrderDraft(){
+    $('nmaxOrderList').innerHTML = nmaxOrderDraft.map((id,index) => {
+      const item = nmaxData.maintenance.find(entry=>entry.id===id);
+      return `<div class="nmax-order-item"><strong>${index+1}. ${item ? item.name : id}</strong><button type="button" data-order-up="${index}" ${index===0?'disabled':''} aria-label="위로">↑</button><button type="button" data-order-down="${index}" ${index===nmaxOrderDraft.length-1?'disabled':''} aria-label="아래로">↓</button></div>`;
+    }).join('');
+    document.querySelectorAll('[data-order-up]').forEach(button => button.addEventListener('click', () => {
+      const index = Number(button.dataset.orderUp);
+      [nmaxOrderDraft[index-1],nmaxOrderDraft[index]] = [nmaxOrderDraft[index],nmaxOrderDraft[index-1]];
+      renderNmaxOrderDraft();
+    }));
+    document.querySelectorAll('[data-order-down]').forEach(button => button.addEventListener('click', () => {
+      const index = Number(button.dataset.orderDown);
+      [nmaxOrderDraft[index+1],nmaxOrderDraft[index]] = [nmaxOrderDraft[index],nmaxOrderDraft[index+1]];
+      renderNmaxOrderDraft();
+    }));
+  }
+  $('nmaxMaintenanceOrder').addEventListener('click', () => {
+    nmaxOrderDraft = [...nmaxData.maintenanceOrder];
+    renderNmaxOrderDraft();
+    $('nmaxOrderDialog').showModal();
+  });
+  $('nmaxOrderCancel').addEventListener('click', () => $('nmaxOrderDialog').close());
+  $('nmaxOrderSave').addEventListener('click', () => {
+    nmaxData.maintenanceOrder = [...nmaxOrderDraft];
+    nmaxData.maintenanceOrderUpdatedAt = Date.now();
+    $('nmaxOrderDialog').close();
+    saveNmax();
+  });
   function fillNmaxMaintenanceForm(){ renderNmaxMaintenanceRows(); }
   function updateNmaxRecordDateDisplay(){
     const value = $('nmaxRecordDate').value;
