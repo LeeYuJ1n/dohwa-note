@@ -481,6 +481,9 @@
 
   #calendar{will-change:transform}
 
+  .calendar-viewport{position:relative;overflow:hidden}
+  .calendar-preview{position:absolute;inset:0;background:#fff;pointer-events:none;will-change:transform}
+
 </style>
 </head>
 <body>
@@ -516,7 +519,7 @@
   <div class="layout" id="calendarLayout">
     <section class="panel" aria-label="달력">
       <div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
-      <div class="calendar" id="calendar"></div>
+      <div class="calendar-viewport"><div class="calendar" id="calendar"></div><div class="calendar calendar-preview" id="calendarPreview" hidden aria-hidden="true"></div></div>
     </section>
 
     <aside class="panel side">
@@ -1016,9 +1019,8 @@
     const day = parts.find(part => part.type === 'day')?.value || '';
     return month && day ? `(${month}.${day})` : '';
   }
-  function render(){
-    const year = view.getFullYear(), month = view.getMonth();
-    $('monthTitle').textContent = `${year}년 ${month+1}월`;
+  function calendarMonthData(monthView){
+    const year = monthView.getFullYear(), month = monthView.getMonth();
     const first = new Date(year, month, 1);
     const start = new Date(year, month, 1-first.getDay());
     const todayKey = toKey(new Date());
@@ -1041,6 +1043,12 @@
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
       </button>`;
     }
+    return {html, income, expense};
+  }
+  function render(){
+    const year = view.getFullYear(), month = view.getMonth();
+    $('monthTitle').textContent = `${year}년 ${month+1}월`;
+    const {html, income, expense} = calendarMonthData(view);
     $('calendar').innerHTML = html;
     $('sumIncome').textContent = money(income);
     $('sumExpense').textContent = money(expense);
@@ -1073,7 +1081,7 @@
       : balanceDiff < 0
         ? `저번달보다 ${money(-balanceDiff)} 덜 벌었어요`
         : '저번달과 순수익이 같아요';
-    document.querySelectorAll('.day').forEach(el => {
+    document.querySelectorAll('#calendar .day').forEach(el => {
       el.querySelectorAll('.memo-title-chip').forEach(chip => {
         attachReorderDrag(el.querySelector('.memo-titles'), chip, chip, '.memo-title-chip', orderedIds => saveCalendarOrder(el.dataset.date, orderedIds), true);
       });
@@ -1460,15 +1468,25 @@
   let calendarTouchStart = null;
   function resetCalendarDrag(animate = true){
     const calendar = $('calendar');
+    const preview = $('calendarPreview');
     calendar.style.transition = animate ? 'transform .18s ease-out, opacity .18s ease-out' : 'none';
     calendar.style.transform = 'translateX(0)';
     calendar.style.opacity = '1';
-    if (animate) setTimeout(() => { calendar.style.transition = ''; calendar.style.transform = ''; calendar.style.opacity = ''; }, 200);
+    if (!preview.hidden) {
+      const width = calendar.offsetWidth || 1;
+      const side = preview.dataset.direction === 'next' ? width : -width;
+      preview.style.transition = animate ? 'transform .18s ease-out' : 'none';
+      preview.style.transform = `translateX(${side}px)`;
+    }
+    setTimeout(() => {
+      calendar.style.transition = ''; calendar.style.transform = ''; calendar.style.opacity = '';
+      preview.hidden = true; preview.innerHTML = ''; preview.style.transition = ''; preview.style.transform = ''; delete preview.dataset.direction;
+    }, animate ? 200 : 0);
   }
   $('calendar').addEventListener('touchstart', event => {
     if (event.touches.length !== 1 || event.target.closest('.memo-title-chip')) { calendarTouchStart = null; return; }
     const touch = event.touches[0];
-    calendarTouchStart = {x: touch.clientX, y: touch.clientY, time: Date.now(), dragging:false};
+    calendarTouchStart = {x: touch.clientX, y: touch.clientY, time: Date.now(), dragging:false, previewDirection:''};
     $('calendar').classList.remove('calendar-slide-next','calendar-slide-prev');
     $('calendar').style.transition = 'none';
   }, {passive:true});
@@ -1480,9 +1498,21 @@
     if (!calendarTouchStart.dragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) calendarTouchStart.dragging = true;
     if (!calendarTouchStart.dragging) return;
     event.preventDefault();
-    const followX = Math.max(-160, Math.min(160, dx));
-    $('calendar').style.transform = `translateX(${followX}px)`;
-    $('calendar').style.opacity = String(1 - Math.min(Math.abs(followX) / 500, .25));
+    const calendar = $('calendar');
+    const preview = $('calendarPreview');
+    const width = calendar.offsetWidth || 1;
+    const followX = Math.max(-width, Math.min(width, dx));
+    const direction = followX < 0 ? 'next' : 'prev';
+    if (calendarTouchStart.previewDirection !== direction) {
+      calendarTouchStart.previewDirection = direction;
+      preview.dataset.direction = direction;
+      preview.innerHTML = calendarMonthData(addMonths(view, direction === 'next' ? 1 : -1)).html;
+      preview.hidden = false;
+      preview.style.transition = 'none';
+    }
+    calendar.style.transform = `translateX(${followX}px)`;
+    calendar.style.opacity = '1';
+    preview.style.transform = `translateX(${(direction === 'next' ? width : -width) + followX}px)`;
   }, {passive:false});
   $('calendar').addEventListener('touchend', event => {
     if (!calendarTouchStart || event.touches.length) return;
@@ -1497,15 +1527,17 @@
     if (elapsed > 1000 || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) { resetCalendarDrag(true); return; }
     const direction = dx < 0 ? 'next' : 'prev';
     const calendar = $('calendar');
-    calendar.style.transition = 'transform .16s ease-out, opacity .16s ease-out';
-    calendar.style.transform = `translateX(${dx < 0 ? -90 : 90}px)`;
-    calendar.style.opacity = '.25';
+    const preview = $('calendarPreview');
+    const width = calendar.offsetWidth || 1;
+    calendar.style.transition = 'transform .22s ease-out';
+    calendar.style.transform = `translateX(${dx < 0 ? -width : width}px)`;
+    preview.style.transition = 'transform .22s ease-out';
+    preview.style.transform = 'translateX(0)';
     setTimeout(() => {
       view = addMonths(view, dx < 0 ? 1 : -1);
       render();
       resetCalendarDrag(false);
-      animateCalendarMonth(direction);
-    }, 150);
+    }, 230);
   }, {passive:true});
   $('calendar').addEventListener('touchcancel', () => { calendarTouchStart = null; resetCalendarDrag(true); }, {passive:true});
   $('calendar').addEventListener('touchend', event => {
