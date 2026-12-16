@@ -1011,7 +1011,7 @@
   </div>
 </dialog>
 
-<button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="맨 위로 올라가기" title="맨 위로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+<button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="맨 위로 올라가기" title="맨 위로" onclick="window.scrollTo({top:0,behavior:'smooth'});document.documentElement.scrollTo({top:0,behavior:'smooth'});document.body.scrollTo({top:0,behavior:'smooth'})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
 <script>
 (() => {
   const STORAGE_KEY = 'dohwa-note-v1';
