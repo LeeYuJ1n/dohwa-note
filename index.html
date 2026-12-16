@@ -2249,7 +2249,7 @@
       reader.readAsDataURL(blob);
     });
   }
-  async function putSyncFile(path, payload, token){
+  async function putSyncFiles(entries, token){
     const base = 'https://api.github.com/repos/LeeYuJ1n/dohwa-note-data';
     const headers = {Authorization:`Bearer ${token}`,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
     const call = async (method, url, body, step) => {
@@ -2257,22 +2257,29 @@
       if (!response.ok) { response.syncStep = step; return {response}; }
       return {response, data:await response.json()};
     };
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const treeEntries = [];
+    for (const entry of entries) {
+      const blob = await call('POST', `${base}/git/blobs`, {content:entry.payload, encoding:'utf-8'}, 'blob');
+      if (!blob.data) return blob.response;
+      treeEntries.push({path:entry.path, mode:'100644', type:'blob', sha:blob.data.sha});
+    }
+    let lastResponse;
+    for (let attempt = 0; attempt < 8; attempt++) {
       const ref = await call('GET', `${base}/git/ref/heads/main`, null, 'ref');
       if (!ref.data) return ref.response;
       const commitSha = ref.data.object.sha;
       const commit = await call('GET', `${base}/git/commits/${commitSha}`, null, 'commit-read');
       if (!commit.data) return commit.response;
-      const blob = await call('POST', `${base}/git/blobs`, {content:payload, encoding:'utf-8'}, 'blob');
-      if (!blob.data) return blob.response;
-      const tree = await call('POST', `${base}/git/trees`, {base_tree:commit.data.tree.sha, tree:[{path, mode:'100644', type:'blob', sha:blob.data.sha}]}, 'tree');
+      const tree = await call('POST', `${base}/git/trees`, {base_tree:commit.data.tree.sha, tree:treeEntries}, 'tree');
       if (!tree.data) return tree.response;
       const newCommit = await call('POST', `${base}/git/commits`, {message:'로고 사진 동기화', tree:tree.data.sha, parents:[commitSha]}, 'commit');
       if (!newCommit.data) return newCommit.response;
       const update = await call('PATCH', `${base}/git/refs/heads/main`, {sha:newCommit.data.sha}, 'ref-update');
       if (update.data) return update.response;
-      if (attempt === 1) return update.response;
+      lastResponse = update.response;
+      await new Promise(resolve => setTimeout(resolve, 250 + attempt * 250));
     }
+    return lastResponse;
   }
   async function syncPhotoDataUrl(blob){
     try {
@@ -2303,6 +2310,7 @@
     const token = localStorage.getItem('dohwa-note-github-token') || '';
     if (!token) return false;
     try {
+      const entries = [];
       for (const photo of logoSlots) {
         if (!photo || photo.id === 'default') continue;
         const path = `logo-photos/${photo.id}.json`;
@@ -2310,16 +2318,11 @@
           headers:{Authorization:`Bearer ${token}`,'X-GitHub-Api-Version':'2022-11-28'}
         });
         if (exists.ok) continue;
-        const response = await putSyncFile(path, JSON.stringify({dataUrl:await syncPhotoDataUrl(photo.blob)}), token);
-        if (!response.ok) {
-          const detail = await response.clone().json().catch(() => ({}));
-          logoSyncStatus = `사진 동기화 업로드 실패 (${response.status} ${response.syncStep || ''} ${detail.message || ''}) · 눌러서 재시도`;
-          renderLogoPhoto();
-          return false;
-        }
+        entries.push({path, payload:JSON.stringify({dataUrl:await syncPhotoDataUrl(photo.blob)})});
       }
       const photos = logoSlots.map(photo => !photo ? null : {id:photo.id});
-      const response = await putSyncFile('logo-photo.json', JSON.stringify({updatedAt, sparse:true, photos}), token);
+      entries.push({path:'logo-photo.json', payload:JSON.stringify({updatedAt, sparse:true, photos})});
+      const response = await putSyncFiles(entries, token);
       if (response.ok) logoSyncStatus = `사진 동기화 업로드 완료 · ${filledLogoPhotos().length}장`;
       else {
         const detail = await response.clone().json().catch(() => ({}));
