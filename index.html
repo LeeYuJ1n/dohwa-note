@@ -779,6 +779,40 @@
   @keyframes iconShake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-2px) rotate(-5deg)}45%{transform:translateX(2px) rotate(5deg)}70%{transform:translateX(-1px) rotate(-3deg)}}
   @keyframes iconPrev{0%,100%{transform:translateX(0)}40%{transform:translateX(-4px)}}
   @keyframes iconNext{0%,100%{transform:translateX(0)}40%{transform:translateX(4px)}}
+  /* Each photo icon animates according to its meaning */
+  @media (hover:hover) and (pointer:fine){
+    #logoPhotoDownload:hover svg path:nth-child(1),#logoPhotoDownload:hover svg path:nth-child(2){animation:downloadArrow .7s ease 1}
+    #logoPhotoDownload:hover svg path:nth-child(3){animation:downloadBase .7s ease 1}
+    #logoPhotoGridToggle:hover svg rect{transform-box:fill-box;transform-origin:center;animation:gridCell .65s ease 1}
+    #logoPhotoGridToggle:hover svg rect:nth-child(2){animation-delay:.05s}#logoPhotoGridToggle:hover svg rect:nth-child(3){animation-delay:.1s}
+    #logoPhotoGridToggle:hover svg rect:nth-child(4){animation-delay:.08s}#logoPhotoGridToggle:hover svg rect:nth-child(5){animation-delay:.13s}
+    #logoPhotoGridToggle:hover svg rect:nth-child(6){animation-delay:.18s}#logoPhotoGridToggle:hover svg rect:nth-child(7){animation-delay:.16s}
+    #logoPhotoGridToggle:hover svg rect:nth-child(8){animation-delay:.21s}#logoPhotoGridToggle:hover svg rect:nth-child(9){animation-delay:.26s}
+    #logoAlbumToggle:hover svg{transform-origin:50% 85%;animation:folderOpen .7s ease 1}
+    #logoFilterToggle:hover svg{transform-origin:50% 20%;animation:filterPour .7s ease 1}
+    #logoPhotoClose:hover{animation:closeTurn .55s ease 1}
+    #logoSlotCancel:hover svg path{stroke-dasharray:24;animation:checkDraw .65s ease 1}
+    #logoPhotoChange:hover svg path:last-child{transform-box:fill-box;transform-origin:center;animation:plusTurn .65s ease 1}
+    #logoPhotoChange:hover svg circle{animation:sunRise .65s ease 1}
+    #logoPhotoDelete:hover svg path:nth-child(1),#logoPhotoDelete:hover svg path:nth-child(2){transform-origin:20% 30%;animation:trashLid .7s ease 1}
+    #logoAlbumDelete:hover svg path:first-child{transform-origin:50% 85%;animation:folderOpen .7s ease 1}
+    #logoAlbumDelete:hover svg path:last-child{transform-box:fill-box;transform-origin:center;animation:albumX .7s ease 1}
+    #logoPhotoPrev:hover svg{animation:prevNudge .6s ease 1}
+    #logoPhotoNext:hover svg{animation:nextNudge .6s ease 1}
+  }
+  @keyframes downloadArrow{0%,100%{transform:translateY(0)}45%{transform:translateY(3px)}}
+  @keyframes downloadBase{0%,100%{transform:scaleX(1)}45%{transform:scaleX(.82)}}
+  @keyframes gridCell{0%,100%{transform:scale(1)}45%{transform:scale(1.28)}}
+  @keyframes folderOpen{0%,100%{transform:perspective(80px) rotateX(0)}45%{transform:perspective(80px) rotateX(-22deg) translateY(-1px)}}
+  @keyframes filterPour{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg)}60%{transform:rotate(7deg)}}
+  @keyframes closeTurn{0%{transform:rotate(0) scale(1)}55%{transform:rotate(90deg) scale(1.12)}100%{transform:rotate(180deg) scale(1)}}
+  @keyframes checkDraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+  @keyframes plusTurn{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(1.25)}}
+  @keyframes sunRise{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+  @keyframes trashLid{0%,100%{transform:rotate(0) translateY(0)}45%{transform:rotate(-16deg) translateY(-2px)}}
+  @keyframes albumX{0%,100%{transform:scale(1) rotate(0)}45%{transform:scale(1.35) rotate(90deg)}}
+  @keyframes prevNudge{0%,100%{transform:translateX(0)}45%{transform:translateX(-4px)}}
+  @keyframes nextNudge{0%,100%{transform:translateX(0)}45%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
