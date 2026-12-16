@@ -794,6 +794,16 @@
           <span></span>
         </label>
       </div>
+      <div class="setting-row">
+        <div>
+          <h3>NMAX 메뉴 표시</h3>
+          <p>상단 메뉴에 NMAX를 보여줘요.</p>
+        </div>
+        <label class="switch" aria-label="NMAX 메뉴 표시">
+          <input id="nmaxMenuToggle" type="checkbox" checked>
+          <span></span>
+        </label>
+      </div>
     </div>
       <div class="sync-box">
         <h3>PC · 휴대폰 자동 동기화</h3>
@@ -2036,8 +2046,26 @@
   moneyColorToggle.addEventListener('change', () => {
     showMoneyColors = moneyColorToggle.checked;
     localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
+        localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
     markSettingChanged('showMoneyColors');
     applyMoneyColors();
+
+  let showNmaxMenu = localStorage.getItem('dohwa-note-show-nmax-menu') !== 'off';
+  const nmaxMenuToggle = $('nmaxMenuToggle');
+  function applyNmaxMenu(){
+    nmaxMenuToggle.checked = showNmaxMenu;
+    const tab = document.querySelector('.tab[data-view="nmax"]');
+    if (tab) tab.hidden = !showNmaxMenu;
+    if (!showNmaxMenu && document.querySelector('.tab[data-view="nmax"]')?.classList.contains('active')) switchView('settings');
+  }
+  nmaxMenuToggle.addEventListener('change', () => {
+    showNmaxMenu = nmaxMenuToggle.checked;
+    localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
+    markSettingChanged('showNmaxMenu');
+    applyNmaxMenu();
+    scheduleSync();
+  });
+  applyNmaxMenu();
     scheduleSync();
   });
   applyMoneyColors();
@@ -3797,6 +3825,8 @@
         currencyUnitUpdatedAt:localSettingTime('currencyUnit'),
         showMoneyColors,
         showMoneyColorsUpdatedAt:localSettingTime('showMoneyColors'),
+        showNmaxMenu,
+        showNmaxMenuUpdatedAt:localSettingTime('showNmaxMenu'),
         updatedAt:legacyLocalUpdatedAt
       };
       const normalizedRemoteSettings = remoteSettings ? {
@@ -3806,33 +3836,38 @@
         currencyUnitUpdatedAt:Number(remoteSettings.currencyUnitUpdatedAt || remoteSettings.updatedAt || 0),
         showMoneyColors:remoteSettings.showMoneyColors !== false,
         showMoneyColorsUpdatedAt:Number(remoteSettings.showMoneyColorsUpdatedAt || remoteSettings.updatedAt || 0),
+        showNmaxMenu:remoteSettings.showNmaxMenu !== false,
+        showNmaxMenuUpdatedAt:Number(remoteSettings.showNmaxMenuUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showNmaxMenu'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
             mergedSettings[timeKey] = normalizedRemoteSettings[timeKey];
           }
         });
-        mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt);
+        mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt, mergedSettings.showNmaxMenuUpdatedAt);
       }
-      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors) {
+      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showNmaxMenu !== showNmaxMenu) {
         showLunar = mergedSettings.showLunar;
         currencyUnit = mergedSettings.currencyUnit;
         showMoneyColors = mergedSettings.showMoneyColors;
+        showNmaxMenu = mergedSettings.showNmaxMenu;
         lunarToggle.checked = showLunar;
         localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
         localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
         localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
         applyMoneyColors();
+        applyNmaxMenu();
         applyCurrencyUnit();
       }
       localStorage.setItem('dohwa-note-setting-showLunar-updated-at', String(mergedSettings.showLunarUpdatedAt));
       localStorage.setItem('dohwa-note-setting-currencyUnit-updated-at', String(mergedSettings.currencyUnitUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showMoneyColors-updated-at', String(mergedSettings.showMoneyColorsUpdatedAt));
+      localStorage.setItem('dohwa-note-setting-showNmaxMenu-updated-at', String(mergedSettings.showNmaxMenuUpdatedAt));
       localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
       const merged = mergeMemos(memos, remote);
       const mergedNmax = mergeNmax(nmaxData, remoteNmax);
