@@ -883,6 +883,7 @@
       <button type="button" data-filter="all" class="active">전체</button>
       <button type="button" data-filter="photo">사진</button>
       <button type="button" data-filter="gif">GIF</button>
+      <button type="button" data-filter="apng">APNG</button>
       <button type="button" data-filter="mp4">MP4</button>
     </div>
   </div>
@@ -895,7 +896,7 @@
     <button class="logo-photo-nav" id="logoPhotoPrev" type="button" aria-label="이전 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>
     <button class="logo-photo-nav" id="logoPhotoNext" type="button" aria-label="다음 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>
   </div>
-  <input id="logoPhotoFile" type="file" accept="image/*,.gif,video/mp4,.mp4" multiple hidden>
+  <input id="logoPhotoFile" type="file" accept="image/*,.gif,.apng,video/mp4,.mp4" multiple hidden>
 </dialog>
 
 <dialog class="nmax-reset-dialog" id="nmaxResetDialog">
@@ -2125,7 +2126,7 @@
     const files = [];
     for (const {photo, number} of targets) {
       const type = logoPhotoType(photo);
-      const ext = type === 'mp4' ? 'mp4' : type === 'gif' ? 'gif' : (photo.blob?.type === 'image/png' ? 'png' : 'jpg');
+      const ext = type === 'mp4' ? 'mp4' : type === 'gif' ? 'gif' : type === 'apng' ? 'apng' : (photo.blob?.type === 'image/png' ? 'png' : 'jpg');
       const blob = photo.blob || await (await fetch(logoPhotoSrc(photo))).blob();
       files.push({name:`dohwa-note-${number}.${ext}`, blob});
     }
@@ -2367,6 +2368,7 @@
   function logoPhotoType(photo){
     if (isLogoVideo(photo)) return 'mp4';
     if (photo?.blob?.type === 'image/gif') return 'gif';
+    if (photo?.blob?.type === 'image/apng') return 'apng';
     return 'photo';
   }
   function visibleLogoPhotos(){
@@ -2383,7 +2385,7 @@
   const logoThumbPending = new Set();
   let logoThumbRerenderTimer = null;
   function logoThumbSrc(photo){
-    if (!photo?.blob || photo.blob.type === 'image/gif' || isLogoVideo(photo)) return logoPhotoSrc(photo);
+    if (!photo?.blob || (photo.(blob.type === 'image/gif' || blob.type === 'image/apng') || photo.blob.type === 'image/apng') || isLogoVideo(photo)) return logoPhotoSrc(photo);
     if (logoThumbCache.has(photo.id)) return logoThumbCache.get(photo.id);
     if (!logoThumbPending.has(photo.id)) {
       logoThumbPending.add(photo.id);
@@ -2816,7 +2818,7 @@
     return lastResponse;
   }
   async function syncPhotoDataUrl(blob){
-    if (blob.type === 'image/gif' || blob.type.startsWith('video/')) return blobToDataUrl(blob);
+    if ((blob.type === 'image/gif' || blob.type === 'image/apng') || blob.type.startsWith('video/')) return blobToDataUrl(blob);
     try {
       const bitmap = await createImageBitmap(blob);
       const maxDimension = 2048;
@@ -2875,7 +2877,7 @@
         let valid = false;
         try {
           if (photo.blob && photo.blob.size > 0) {
-            if (isLogoVideo(photo) || photo.blob.type === 'image/gif') valid = true;
+            if (isLogoVideo(photo) || (photo.(blob.type === 'image/gif' || blob.type === 'image/apng') || photo.blob.type === 'image/apng')) valid = true;
             else { const bitmap = await createImageBitmap(photo.blob); bitmap.close?.(); valid = true; }
           }
         } catch {}
@@ -2991,6 +2993,7 @@
     } catch {}
   }
   async function prepareLogoPhoto(file){
+    if (/\.apng$/i.test(file.name) || file.type === 'image/apng') return new Blob([file], {type:'image/apng'});
     if (file.type === 'image/gif' || file.type.startsWith('video/') || /\.(gif|mp4)$/i.test(file.name)) return file;
     const bitmap = await createImageBitmap(file);
     const maxDimension = 3000;
