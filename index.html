@@ -1925,6 +1925,7 @@
   };
   let categories = (()=>{try{return JSON.parse(localStorage.getItem('dohwa-note-categories'))||structuredClone(DEFAULT_CATEGORIES)}catch{return structuredClone(DEFAULT_CATEGORIES)}})();
   let categoryKind='expense';
+  let categoryParentIndex=null;
   const categoryField=()=>$(categoryKind==='income'?'fieldIncomeCategory':'fieldExpenseCategory');
   function updateCategoryButtons(){
     $('fieldIncomeCategoryBtn').textContent=$('fieldIncomeCategory').value||'분류 안 함';
@@ -1937,28 +1938,41 @@
   }
   function renderCategoryList(){
     const selected=categoryField().value;
-    const rows=[`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select="">○ 분류 안 함</button></div>`];
-    categories[categoryKind].forEach((parent,pi)=>{
-      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(parent.name)}">● ${escapeHtml(parent.name)}</button><button type="button" class="mini" data-cat-add-child="${pi}" title="소분류 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="이름 수정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg></button><button type="button" class="mini" data-cat-delete-parent="${pi}" title="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`);
+    const editIcon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg>`;
+    let rows=[];
+    if(categoryParentIndex===null){
+      $('categoryTitle').textContent=categoryKind==='income'?'수입 분류 항목':'지출 분류 항목';
+      rows.push(`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select="">○ 분류 안 함</button></div>`);
+      categories[categoryKind].forEach((parent,pi)=>{
+        rows.push(`<div class="category-row ${selected===parent.name?'selected':''}"><button type="button" class="name" data-cat-parent="${pi}">● ${escapeHtml(parent.name)}${(parent.children||[]).length?' ›':''}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
+      });
+    }else{
+      const parent=categories[categoryKind][categoryParentIndex];
+      if(!parent){categoryParentIndex=null;renderCategoryList();return;}
+      $('categoryTitle').textContent=parent.name;
+      rows.push(`<div class="category-row"><button type="button" class="name" data-cat-back="1">‹ 대분류로 돌아가기</button></div>`);
+      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(parent.name)}">● ${escapeHtml(parent.name)} 전체</button><button type="button" class="mini" data-cat-edit-parent="${categoryParentIndex}" title="수정">${editIcon}</button></div>`);
       (parent.children||[]).forEach((child,ci)=>{
         const path=`${parent.name} > ${child.name}`;
-        rows.push(`<div class="category-row child ${selected===path?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}">○ ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="이름 수정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg></button><button type="button" class="mini" data-cat-delete-child="${pi}:${ci}" title="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`);
+        rows.push(`<div class="category-row child ${selected===path?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}">○ ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${categoryParentIndex}:${ci}" title="수정">${editIcon}</button></div>`);
       });
-    });
+    }
     $('categoryList').innerHTML=rows.join('');
   }
-  function openCategory(kind){categoryKind=kind;$('categoryTitle').textContent=kind==='income'?'수입 분류 항목':'지출 분류 항목';renderCategoryList();$('categoryDialog').showModal();}
+  function openCategory(kind){categoryKind=kind;categoryParentIndex=null;$('categoryTitle').textContent=kind==='income'?'수입 분류 항목':'지출 분류 항목';renderCategoryList();$('categoryDialog').showModal();}
   $('fieldIncomeCategoryBtn').addEventListener('click',()=>openCategory('income'));
   $('fieldExpenseCategoryBtn').addEventListener('click',()=>openCategory('expense'));
   $('categoryDone').addEventListener('click',()=>$('categoryDialog').close());
   $('categoryAddParent').addEventListener('click',()=>{const name=prompt('새 대분류 이름');if(!name?.trim())return;categories[categoryKind].push({id:crypto.randomUUID(),name:name.trim(),children:[]});saveCategories();});
   $('categoryList').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.catBack){categoryParentIndex=null;renderCategoryList();return;}
+    if(b.dataset.catParent!==undefined){const pi=+b.dataset.catParent;const parent=categories[categoryKind][pi];if((parent.children||[]).length){categoryParentIndex=pi;renderCategoryList();}else{categoryField().value=parent.name;updateCategoryButtons();renderCategoryList();}return;}
     if(b.dataset.catSelect!==undefined){categoryField().value=b.dataset.catSelect;updateCategoryButtons();renderCategoryList();return;}
     if(b.dataset.catAddChild!==undefined){const name=prompt('새 소분류 이름');if(!name?.trim())return;categories[categoryKind][+b.dataset.catAddChild].children.push({id:crypto.randomUUID(),name:name.trim()});saveCategories();return;}
-    if(b.dataset.catEditParent!==undefined){const item=categories[categoryKind][+b.dataset.catEditParent];const name=prompt('대분류 이름 수정',item.name);if(!name?.trim())return;item.name=name.trim();saveCategories();return;}
+    if(b.dataset.catEditParent!==undefined){const pi=+b.dataset.catEditParent;const item=categories[categoryKind][pi];const action=prompt(`'${item.name}' 수정\n1: 이름 수정\n2: 소분류 추가\n3: 삭제`,'1');if(action==='1'){const name=prompt('대분류 이름 수정',item.name);if(name?.trim())item.name=name.trim();}else if(action==='2'){const name=prompt('새 소분류 이름');if(name?.trim())item.children.push({id:crypto.randomUUID(),name:name.trim()});}else if(action==='3'){if(!confirm(`'${item.name}' 분류와 소분류를 삭제할까요?`))return;categories[categoryKind].splice(pi,1);categoryParentIndex=null;}else return;saveCategories();return;}
     if(b.dataset.catDeleteParent!==undefined){const item=categories[categoryKind][+b.dataset.catDeleteParent];if(!confirm(`'${item.name}' 분류와 소분류를 삭제할까요?`))return;categories[categoryKind].splice(+b.dataset.catDeleteParent,1);saveCategories();return;}
-    if(b.dataset.catEditChild){const [pi,ci]=b.dataset.catEditChild.split(':').map(Number);const item=categories[categoryKind][pi].children[ci];const name=prompt('소분류 이름 수정',item.name);if(!name?.trim())return;item.name=name.trim();saveCategories();return;}
+    if(b.dataset.catEditChild){const [pi,ci]=b.dataset.catEditChild.split(':').map(Number);const item=categories[categoryKind][pi].children[ci];const action=prompt(`'${item.name}' 수정\n1: 이름 수정\n2: 삭제`,'1');if(action==='1'){const name=prompt('소분류 이름 수정',item.name);if(name?.trim())item.name=name.trim();}else if(action==='2'){if(!confirm(`'${item.name}' 소분류를 삭제할까요?`))return;categories[categoryKind][pi].children.splice(ci,1);}else return;saveCategories();return;}
     if(b.dataset.catDeleteChild){const [pi,ci]=b.dataset.catDeleteChild.split(':').map(Number);const item=categories[categoryKind][pi].children[ci];if(!confirm(`'${item.name}' 소분류를 삭제할까요?`))return;categories[categoryKind][pi].children.splice(ci,1);saveCategories();}
   });
   function openDialog(memo = null){
