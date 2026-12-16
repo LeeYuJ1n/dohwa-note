@@ -1933,6 +1933,11 @@
   viewToggle.addEventListener('click', () => applyViewMode(!document.body.classList.contains('mobile-mode')));
   $('brandLogo').addEventListener('click', () => $('logoPhotoDialog').showModal());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('logoPhotoDialog').showModal(); } });
+  $('logoSyncStatus').addEventListener('click', () => {
+    logoSyncStatus = '사진 동기화 재시도 중…';
+    renderLogoPhoto();
+    uploadLogoPhotos(Date.now()).catch(() => {});
+  });
   $('logoPhotoPrev').addEventListener('click', () => goLogoPhoto(-1));
   $('logoPhotoNext').addEventListener('click', () => goLogoPhoto(1));
   $('logoPhotoClose').addEventListener('click', () => $('logoPhotoDialog').close());
@@ -2296,18 +2301,23 @@
         if (exists.ok) continue;
         const response = await putSyncFile(path, JSON.stringify({dataUrl:await syncPhotoDataUrl(photo.blob)}), token);
         if (!response.ok) {
-          logoSyncStatus = `사진 동기화 업로드 실패 (${response.status})`;
+          const detail = await response.clone().json().catch(() => ({}));
+          logoSyncStatus = `사진 동기화 업로드 실패 (${response.status} ${detail.message || ''}) · 눌러서 재시도`;
           renderLogoPhoto();
           return false;
         }
       }
       const photos = logoSlots.map(photo => !photo ? null : {id:photo.id});
       const response = await putSyncFile('logo-photo.json', JSON.stringify({updatedAt, sparse:true, photos}), token);
-      logoSyncStatus = response.ok ? `사진 동기화 업로드 완료 · ${filledLogoPhotos().length}장` : `사진 동기화 업로드 실패 (${response.status})`;
+      if (response.ok) logoSyncStatus = `사진 동기화 업로드 완료 · ${filledLogoPhotos().length}장`;
+      else {
+        const detail = await response.clone().json().catch(() => ({}));
+        logoSyncStatus = `사진 동기화 업로드 실패 (${response.status} ${detail.message || ''}) · 눌러서 재시도`;
+      }
       renderLogoPhoto();
       return response.ok;
     } catch (error) {
-      logoSyncStatus = '사진 동기화 업로드 실패 (연결 확인)';
+      logoSyncStatus = `사진 동기화 업로드 실패 (연결 확인: ${error.message || error}) · 눌러서 재시도`;
       renderLogoPhoto();
       return false;
     }
