@@ -1712,11 +1712,13 @@
 
   const SYNC_TOKEN_KEY = 'dohwa-note-github-token';
   const SYNC_API = 'https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/data.json';
+  const SYNC_REPO_API = 'https://api.github.com/repos/LeeYuJ1n/dohwa-note-data';
   let syncTimer = null;
   let syncing = false;
   let syncQueued = false;
   let syncDirty = false;
   let syncEtag = '';
+  let lastRemoteCommitSha = '';
   let lastSyncStatus = '자동 동기화 연결됨';
   function syncToken(){ return localStorage.getItem(SYNC_TOKEN_KEY) || ''; }
   function setSyncStatus(text){
@@ -1763,27 +1765,43 @@
     if (!quiet) setSyncStatus('동기화 중이에요…');
     try {
       const headers = {Accept:'application/vnd.github+json', Authorization:`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28'};
-      if (syncEtag && !syncDirty) headers['If-None-Match'] = syncEtag;
       let remote = [];
       let remoteSettings = null;
       let sha = null;
-      const getRes = await fetch(`${SYNC_API}?_=${Date.now()}`, {headers, cache:'no-store', signal:AbortSignal.timeout(15000)});
-      if (getRes.status === 304) { syncDirty = false; if (!quiet) setSyncStatus(lastSyncStatus); return; }
-      if (getRes.ok) {
-        syncEtag = getRes.headers.get('etag') || '';
-        const file = await getRes.json();
-        sha = file.sha;
-        const parsed = JSON.parse(decodeBase64(file.content));
-        if (Array.isArray(parsed)) {
-          remote = parsed;
-        } else if (parsed && typeof parsed === 'object') {
-          remote = Array.isArray(parsed.memos) ? parsed.memos : [];
-          remoteSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : null;
+      const refHeaders = {...headers};
+      if (syncEtag && !syncDirty) refHeaders['If-None-Match'] = syncEtag;
+      const refRes = await fetch(`${SYNC_REPO_API}/git/ref/heads/main`, {headers:refHeaders, cache:'no-store', signal:AbortSignal.timeout(15000)});
+      if (refRes.status === 304) { syncDirty = false; if (!quiet) setSyncStatus(lastSyncStatus); return; }
+      if (refRes.ok) {
+        syncEtag = refRes.headers.get('etag') || '';
+        const ref = await refRes.json();
+        const commitSha = ref.object?.sha || '';
+        if (quiet && !syncDirty && commitSha && commitSha === lastRemoteCommitSha) return;
+        const commitRes = await fetch(`${SYNC_REPO_API}/git/commits/${commitSha}`, {headers, cache:'no-store', signal:AbortSignal.timeout(15000)});
+        if (!commitRes.ok) throw new Error(`GitHub 오류 ${commitRes.status}`);
+        const commit = await commitRes.json();
+        const treeRes = await fetch(`${SYNC_REPO_API}/git/trees/${commit.tree.sha}?recursive=1`, {headers, cache:'no-store', signal:AbortSignal.timeout(15000)});
+        if (!treeRes.ok) throw new Error(`GitHub 오류 ${treeRes.status}`);
+        const tree = await treeRes.json();
+        const dataFile = (tree.tree || []).find(item => item.path === 'data.json' && item.type === 'blob');
+        if (dataFile) {
+          sha = dataFile.sha;
+          const blobRes = await fetch(`${SYNC_REPO_API}/git/blobs/${sha}`, {headers:{...headers, Accept:'application/vnd.github.raw+json'}, cache:'no-store', signal:AbortSignal.timeout(15000)});
+          if (!blobRes.ok) throw new Error(`GitHub 오류 ${blobRes.status}`);
+          const parsed = JSON.parse(await blobRes.text());
+          if (Array.isArray(parsed)) {
+            remote = parsed;
+          } else if (parsed && typeof parsed === 'object') {
+            remote = Array.isArray(parsed.memos) ? parsed.memos : [];
+            remoteSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : null;
+          }
         }
-      } else if (getRes.status === 404) {
+        lastRemoteCommitSha = commitSha;
+      } else if (refRes.status === 404 || refRes.status === 409) {
         syncEtag = '';
+        lastRemoteCommitSha = '';
       } else {
-        throw new Error(getRes.status === 401 || getRes.status === 403 ? '토큰 권한을 확인해주세요.' : `GitHub 오류 ${getRes.status}`);
+        throw new Error(refRes.status === 401 || refRes.status === 403 ? '토큰 권한을 확인해주세요.' : `GitHub 오류 ${refRes.status}`);
       }
       const localSettings = {
         showLunar,
@@ -1828,7 +1846,9 @@
           body:JSON.stringify({message:'도화가 NOTE 자동 동기화', content:encodeBase64(mergedText), ...(sha?{sha}:{})})
         });
         if (!putRes.ok) throw new Error(putRes.status === 409 ? '다른 기기와 동시에 저장됐어요. 다시 동기화해주세요.' : `저장 실패 ${putRes.status}`);
-        syncEtag = putRes.headers.get('etag') || '';
+        const putResult = await putRes.json().catch(() => null);
+        if (putResult?.commit?.sha) lastRemoteCommitSha = putResult.commit.sha;
+        syncEtag = '';
       }
       syncDirty = false;
       const now = new Date();
