@@ -2050,7 +2050,7 @@
       } else {
         const usedPercent = (nmaxData.odometer - item.lastKm) / item.intervalKm * 100;
         const barPercent = Math.min(100, Math.max(0, usedPercent));
-        nextInfo.classList.toggle('overdue', usedPercent >= 100);
+        nextInfo.classList.toggle('overdue', usedPercent >= 90);
         nextInfo.innerHTML = `<small>다음 정비</small><strong>${formatNmaxNumber(item.lastKm + item.intervalKm)}km</strong><div class="nmax-maintenance-usage"><span>현재 사용률</span><b>${formatNmaxNumber(usedPercent,1)}%</b></div><div class="nmax-maintenance-bar"><i style="width:${barPercent}%"></i></div>`;
       }
       row.querySelector('[data-maintenance-saved]').textContent = formatNmaxSavedTime(item.updatedAt);
