@@ -1127,6 +1127,10 @@
       </div>
     </div>
     <div class="grid2">
+      <div><label for="fieldIncomeCategory">수입 분류</label><select id="fieldIncomeCategory"><option value="">분류 안 함</option><option>배달 수입</option><option>프로모션</option><option>협력사 미션</option><option>정산금</option><option>기타 수입</option></select></div>
+      <div><label for="fieldExpenseCategory">지출 분류</label><select id="fieldExpenseCategory"><option value="">분류 안 함</option><option>배민커넥트</option><option>고용 보험료</option><option>산재 보험료</option><option>시간제 보험료</option><option>소득세 (3.3%)</option><option>정산 수수료</option><option>출금 수수료</option><option>주유</option><option>정비</option><option>식비</option><option>기타 지출</option></select></div>
+    </div>
+    <div class="grid2">
       <div>
         <label for="fieldRepeat">반복 설정</label>
         <select id="fieldRepeat">
@@ -1463,8 +1467,8 @@
           <div class="repeat-title">${escapeHtml(memo.title)}</div>
           <div class="repeat-meta">
             <span class="chip">${repeatLabels[memo.repeat]}</span>
-            ${Number(memo.income)?`<span class="chip income">수입 ${money(memo.income)}</span>`:''}
-            ${Number(memo.expense)?`<span class="chip expense">지출 ${money(memo.expense)}</span>`:''}
+            ${Number(memo.income)?`<span class="chip income">수입${memo.incomeCategory ? ` · ${escapeHtml(memo.incomeCategory)}` : ''} ${money(memo.income)}</span>`:''}
+            ${Number(memo.expense)?`<span class="chip expense">지출${memo.expenseCategory ? ` · ${escapeHtml(memo.expenseCategory)}` : ''} ${money(memo.expense)}</span>`:''}
             <span class="chip">${next ? (done?'완료':'미완료') : '종료됨'}</span>
           </div>
         </div>
@@ -1691,8 +1695,8 @@
         </div>
         ${m.content?`<div class="memo-content">${escapeHtml(m.content)}</div>`:''}
         <div class="meta">
-          ${Number(m.income)?`<span class="chip income">수입 ${money(m.income)}</span>`:''}
-          ${Number(m.expense)?`<span class="chip expense">지출 ${money(m.expense)}</span>`:''}
+          ${Number(m.income)?`<span class="chip income">수입${m.incomeCategory ? ` · ${escapeHtml(m.incomeCategory)}` : ''} ${money(m.income)}</span>`:''}
+          ${Number(m.expense)?`<span class="chip expense">지출${m.expenseCategory ? ` · ${escapeHtml(m.expenseCategory)}` : ''} ${money(m.expense)}</span>`:''}
           <span class="chip">${repeatLabels[m.repeat] || '반복 없음'}</span>
           <span class="chip">${done?'완료':'미완료'}</span>
         </div>
@@ -1902,6 +1906,8 @@
     $('fieldIncome').value = memo?.income ? Number(memo.income).toLocaleString('ko-KR') : '';
     $('fieldExpense').value = memo?.expense ? Number(memo.expense).toLocaleString('ko-KR') : '';
     updateMoneyLabels();
+    $('fieldIncomeCategory').value = memo?.incomeCategory || '';
+    $('fieldExpenseCategory').value = memo?.expenseCategory || '';
     $('fieldRepeat').value = memo?.repeat || 'none';
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
   updateRepeatEndText();
@@ -1965,7 +1971,9 @@
       title: $('fieldTitle').value.trim(),
       content: $('fieldContent').value.trim(),
       income: Math.max(0, Number($('fieldIncome').value.replace(/,/g,'') || 0)),
+      incomeCategory: $('fieldIncomeCategory').value,
       expense: Math.max(0, Number($('fieldExpense').value.replace(/,/g,'') || 0)),
+      expenseCategory: $('fieldExpenseCategory').value,
       repeat,
       repeatEnd: repeat === 'none' ? '' : $('fieldRepeatEnd').value,
       done: repeat === 'none' ? doneChecked : false,
