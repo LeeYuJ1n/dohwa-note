@@ -861,6 +861,15 @@
   #memoDialog .form-actions .btn{background:rgba(255,255,255,.72)!important;border:1px solid rgba(190,196,214,.65)!important;color:#4b5265!important}
   #memoDialog .form-actions .primary{background:linear-gradient(135deg,rgba(139,108,255,.92),rgba(111,77,240,.92))!important;border:1px solid rgba(255,255,255,.55)!important;color:#fff!important}
   #memoDialog .form-actions .btn{background:rgba(255,255,255,.28)!important;-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+  .category-btn{width:100%;height:54px;border:1px solid #dfe3ee;border-radius:12px;background:#fff;text-align:left;padding:0 14px;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .category-dialog{width:min(94vw,520px);max-height:88dvh;border:0;border-radius:24px;padding:20px}
+  .category-head{display:flex;align-items:center;justify-content:space-between}.category-head button{width:42px;height:42px;border-radius:50%;border:1px solid #ddd;background:#fff;font-size:22px}
+  .category-list{display:grid;gap:8px;overflow:auto;max-height:62dvh;margin:14px 0}
+  .category-row{display:flex;align-items:center;gap:8px;background:#f5f7fa;border-radius:14px;padding:12px}
+  .category-row.child{margin-left:28px}.category-row .name{flex:1;text-align:left;border:0;background:transparent;font:inherit}
+  .category-row .mini{border:0;background:transparent;color:#777;padding:6px}
+  .category-row.selected{outline:2px solid #7b5cff;background:#f0ebff}
+  .category-done{width:100%;height:52px;border:0;border-radius:14px;background:#222;color:#fff;font-weight:800}
 </style>
 </head>
 <body>
@@ -1127,8 +1136,8 @@
       </div>
     </div>
     <div class="grid2">
-      <div><label for="fieldIncomeCategory">수입 분류</label><select id="fieldIncomeCategory"><option value="">분류 안 함</option><option>배달 수입</option><option>프로모션</option><option>협력사 미션</option><option>정산금</option><option>기타 수입</option></select></div>
-      <div><label for="fieldExpenseCategory">지출 분류</label><select id="fieldExpenseCategory"><option value="">분류 안 함</option><option>배민커넥트</option><option>고용 보험료</option><option>산재 보험료</option><option>시간제 보험료</option><option>소득세 (3.3%)</option><option>정산 수수료</option><option>출금 수수료</option><option>주유</option><option>정비</option><option>식비</option><option>기타 지출</option></select></div>
+      <div><label for="fieldIncomeCategory">수입 분류</label><button type="button" class="category-btn" id="fieldIncomeCategoryBtn">분류 안 함</button><input type="hidden" id="fieldIncomeCategory"></div>
+      <div><label for="fieldExpenseCategory">지출 분류</label><button type="button" class="category-btn" id="fieldExpenseCategoryBtn">분류 안 함</button><input type="hidden" id="fieldExpenseCategory"></div>
     </div>
     <div class="grid2">
       <div>
@@ -1155,6 +1164,11 @@
   </form>
 </dialog>
 
+<dialog id="categoryDialog" class="category-dialog">
+  <div class="category-head"><h2 id="categoryTitle">분류</h2><button type="button" id="categoryAddParent" aria-label="대분류 추가">＋</button></div>
+  <div id="categoryList" class="category-list"></div>
+  <button type="button" class="category-done" id="categoryDone">선택 완료</button>
+</dialog>
 <dialog id="detailDialog">
   <div class="detail">
     <div class="detail-date" id="detailDate"></div>
@@ -1896,6 +1910,49 @@
   const updateRepeatEndText = () => { const value = $('fieldRepeatEnd').value; $('fieldRepeatEndText').textContent = value ? value.replaceAll('-', '. ') : ''; };
   $('fieldRepeatEnd').addEventListener('change', updateRepeatEndText);
   $('fieldRepeatEnd').addEventListener('input', updateRepeatEndText);
+
+  const DEFAULT_CATEGORIES = {
+    income:[{id:'inc-delivery',name:'배달 수입',children:[{id:'inc-baemin',name:'배민커넥트'},{id:'inc-promo',name:'프로모션'},{id:'inc-mission',name:'협력사 미션'}]},{id:'inc-etc',name:'기타 수입',children:[]}],
+    expense:[{id:'exp-baemin',name:'배민커넥트 (NOTOUCH)',children:[{id:'exp-emp',name:'고용 보험료'},{id:'exp-ind',name:'산재 보험료'},{id:'exp-time',name:'시간제 보험료'},{id:'exp-tax',name:'소득세 (3.3%)'},{id:'exp-tax-settle',name:'소득세 (3.3%) : 정산금'},{id:'exp-tax-promo',name:'소득세 (3.3%) : 프로모션, 협력사 미션'},{id:'exp-settle-fee',name:'정산 수수료'},{id:'exp-withdraw-fee',name:'출금 수수료'}]},{id:'exp-car',name:'차량',children:[{id:'exp-fuel',name:'주유'},{id:'exp-repair',name:'정비'}]},{id:'exp-life',name:'생활',children:[{id:'exp-food',name:'식비'}]},{id:'exp-etc',name:'기타 지출',children:[]}]
+  };
+  let categories = (()=>{try{return JSON.parse(localStorage.getItem('dohwa-note-categories'))||structuredClone(DEFAULT_CATEGORIES)}catch{return structuredClone(DEFAULT_CATEGORIES)}})();
+  let categoryKind='expense';
+  const categoryField=()=>$(categoryKind==='income'?'fieldIncomeCategory':'fieldExpenseCategory');
+  function updateCategoryButtons(){
+    $('fieldIncomeCategoryBtn').textContent=$('fieldIncomeCategory').value||'분류 안 함';
+    $('fieldExpenseCategoryBtn').textContent=$('fieldExpenseCategory').value||'분류 안 함';
+  }
+  function saveCategories(){
+    localStorage.setItem('dohwa-note-categories',JSON.stringify(categories));
+    localStorage.setItem('dohwa-note-setting-categories-updated-at',String(Date.now()));
+    renderCategoryList(); scheduleSync();
+  }
+  function renderCategoryList(){
+    const selected=categoryField().value;
+    const rows=[`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select="">○ 분류 안 함</button></div>`];
+    categories[categoryKind].forEach((parent,pi)=>{
+      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(parent.name)}">● ${escapeHtml(parent.name)}</button><button type="button" class="mini" data-cat-add-child="${pi}" title="소분류 추가">＋</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="이름 수정">✎</button><button type="button" class="mini" data-cat-delete-parent="${pi}" title="삭제">🗑</button></div>`);
+      (parent.children||[]).forEach((child,ci)=>{
+        const path=`${parent.name} > ${child.name}`;
+        rows.push(`<div class="category-row child ${selected===path?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}">○ ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="이름 수정">✎</button><button type="button" class="mini" data-cat-delete-child="${pi}:${ci}" title="삭제">🗑</button></div>`);
+      });
+    });
+    $('categoryList').innerHTML=rows.join('');
+  }
+  function openCategory(kind){categoryKind=kind;$('categoryTitle').textContent=kind==='income'?'수입 분류 항목':'지출 분류 항목';renderCategoryList();$('categoryDialog').showModal();}
+  $('fieldIncomeCategoryBtn').addEventListener('click',()=>openCategory('income'));
+  $('fieldExpenseCategoryBtn').addEventListener('click',()=>openCategory('expense'));
+  $('categoryDone').addEventListener('click',()=>$('categoryDialog').close());
+  $('categoryAddParent').addEventListener('click',()=>{const name=prompt('새 대분류 이름');if(!name?.trim())return;categories[categoryKind].push({id:crypto.randomUUID(),name:name.trim(),children:[]});saveCategories();});
+  $('categoryList').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.catSelect!==undefined){categoryField().value=b.dataset.catSelect;updateCategoryButtons();renderCategoryList();return;}
+    if(b.dataset.catAddChild!==undefined){const name=prompt('새 소분류 이름');if(!name?.trim())return;categories[categoryKind][+b.dataset.catAddChild].children.push({id:crypto.randomUUID(),name:name.trim()});saveCategories();return;}
+    if(b.dataset.catEditParent!==undefined){const item=categories[categoryKind][+b.dataset.catEditParent];const name=prompt('대분류 이름 수정',item.name);if(!name?.trim())return;item.name=name.trim();saveCategories();return;}
+    if(b.dataset.catDeleteParent!==undefined){const item=categories[categoryKind][+b.dataset.catDeleteParent];if(!confirm(`'${item.name}' 분류와 소분류를 삭제할까요?`))return;categories[categoryKind].splice(+b.dataset.catDeleteParent,1);saveCategories();return;}
+    if(b.dataset.catEditChild){const [pi,ci]=b.dataset.catEditChild.split(':').map(Number);const item=categories[categoryKind][pi].children[ci];const name=prompt('소분류 이름 수정',item.name);if(!name?.trim())return;item.name=name.trim();saveCategories();return;}
+    if(b.dataset.catDeleteChild){const [pi,ci]=b.dataset.catDeleteChild.split(':').map(Number);const item=categories[categoryKind][pi].children[ci];if(!confirm(`'${item.name}' 소분류를 삭제할까요?`))return;categories[categoryKind][pi].children.splice(ci,1);saveCategories();}
+  });
   function openDialog(memo = null){
     $('dialogTitle').textContent = memo ? '메모 수정' : '메모 추가';
     $('fieldId').value = memo?.id || '';
@@ -1908,6 +1965,7 @@
     updateMoneyLabels();
     $('fieldIncomeCategory').value = memo?.incomeCategory || '';
     $('fieldExpenseCategory').value = memo?.expenseCategory || '';
+    updateCategoryButtons();
     $('fieldRepeat').value = memo?.repeat || 'none';
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
   updateRepeatEndText();
@@ -4130,6 +4188,8 @@
         showNmaxMenuUpdatedAt:localSettingTime('showNmaxMenu'),
         nmaxPasswordHash,
         nmaxPasswordHashUpdatedAt:localSettingTime('nmaxPasswordHash'),
+        categories,
+        categoriesUpdatedAt:localSettingTime('categories'),
         updatedAt:legacyLocalUpdatedAt
       };
       const normalizedRemoteSettings = remoteSettings ? {
@@ -4143,11 +4203,13 @@
         showNmaxMenuUpdatedAt:Number(remoteSettings.showNmaxMenuUpdatedAt || 0),
         nmaxPasswordHash:typeof remoteSettings.nmaxPasswordHash === 'string' && remoteSettings.nmaxPasswordHash ? remoteSettings.nmaxPasswordHash : DEFAULT_NMAX_MENU_PASSWORD_HASH,
         nmaxPasswordHashUpdatedAt:Number(remoteSettings.nmaxPasswordHashUpdatedAt || 0),
+        categories:remoteSettings.categories && typeof remoteSettings.categories==='object' ? remoteSettings.categories : null,
+        categoriesUpdatedAt:Number(remoteSettings.categoriesUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showNmaxMenu','nmaxPasswordHash'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showNmaxMenu','nmaxPasswordHash','categories'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -4177,6 +4239,7 @@
       localStorage.setItem('dohwa-note-nmax-password-hash', nmaxPasswordHash);
       localStorage.setItem('dohwa-note-setting-nmaxPasswordHash-updated-at', String(mergedSettings.nmaxPasswordHashUpdatedAt));
       localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
+      if (mergedSettings.categories) { categories = mergedSettings.categories; localStorage.setItem('dohwa-note-categories', JSON.stringify(categories)); localStorage.setItem('dohwa-note-setting-categories-updated-at', String(mergedSettings.categoriesUpdatedAt||0)); }
       const merged = mergeMemos(memos, remote);
       const mergedNmax = mergeNmax(nmaxData, remoteNmax);
       const mergedGoals = remoteGoals || [];
