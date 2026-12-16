@@ -1493,6 +1493,25 @@
   const actualMobile = window.matchMedia('(pointer: coarse) and (max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   document.body.classList.toggle('actual-mobile', actualMobile);
   document.addEventListener('gesturestart', event => event.preventDefault(), {passive:false});
+  let lastTapEnd = 0;
+  let tapStart = null;
+  document.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) { tapStart = null; return; }
+    const touch = event.touches[0];
+    tapStart = {time: Date.now(), x: touch.clientX, y: touch.clientY};
+  }, {passive:true});
+  document.addEventListener('touchend', event => {
+    if (!tapStart || event.touches.length) return;
+    const touch = event.changedTouches[0];
+    const now = Date.now();
+    const isTap = now - tapStart.time < 300 && Math.hypot(touch.clientX - tapStart.x, touch.clientY - tapStart.y) < 12;
+    tapStart = null;
+    if (!isTap) return;
+    if (now - lastTapEnd <= 350) event.preventDefault();
+    lastTapEnd = now;
+  }, {passive:false});
+  document.addEventListener('dblclick', event => event.preventDefault(), {passive:false});
+
   function applyViewMode(mobile){
     if (actualMobile) mobile = false;
     document.body.classList.toggle('mobile-mode', mobile);
