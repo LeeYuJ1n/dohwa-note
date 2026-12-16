@@ -306,7 +306,7 @@
   .logo-photo-grid{flex:1;min-height:0}
   .logo-photo-counter{flex:0 0 auto}
   .logo-photo-empty{flex:1;min-height:0}
-  .logo-photo-grid button{padding:0;border:0;border-radius:10px;overflow:hidden;background:transparent;cursor:pointer;width:100%;height:100%;min-height:0;box-sizing:border-box}
+  .logo-photo-grid button{padding:0;border:0;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.14);cursor:pointer;width:100%;height:100%;min-height:0;box-sizing:border-box}
   .logo-photo-grid img{width:100%;height:100%;object-fit:cover;display:block}
   .logo-photo-grid button.current{outline:3px solid #fff;outline-offset:-3px}
   .logo-photo-grid button.empty-slot{display:flex;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.08);color:#fff;font-size:30px;font-weight:300}
@@ -2391,6 +2391,21 @@
     return photo.url;
   }
   const logoThumbCache = new Map();
+  const logoThumbBlobs = new Map();
+  let logoThumbSaveTimer = null;
+  function scheduleLogoThumbSave(){
+    clearTimeout(logoThumbSaveTimer);
+    logoThumbSaveTimer = setTimeout(async () => {
+      try {
+        const db = await logoPhotoDb();
+        await new Promise((resolve,reject) => {
+          const tx = db.transaction('files','readwrite');
+          tx.objectStore('files').put(Object.fromEntries(logoThumbBlobs), 'logoThumbs');
+          tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+        });
+      } catch {}
+    }, 800);
+  }
   const logoThumbPending = new Set();
   let logoThumbRerenderTimer = null;
   function logoThumbSrc(photo){
@@ -2410,6 +2425,8 @@
           const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.72));
           if (blob) {
             logoThumbCache.set(photo.id, URL.createObjectURL(blob));
+            logoThumbBlobs.set(photo.id, blob);
+            scheduleLogoThumbSave();
             if (logoGridMode || logoSlotMode) {
               clearTimeout(logoThumbRerenderTimer);
               logoThumbRerenderTimer = setTimeout(() => renderLogoGrid(), 120);
@@ -2783,6 +2800,12 @@
       } else if (Array.isArray(added)) {
         setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
       }
+      try {
+        const thumbs = await idbGet('logoThumbs');
+        if (thumbs) Object.entries(thumbs).forEach(([id,blob]) => {
+          if (blob instanceof Blob) { logoThumbBlobs.set(id, blob); logoThumbCache.set(id, URL.createObjectURL(blob)); }
+        });
+      } catch {}
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
   }
