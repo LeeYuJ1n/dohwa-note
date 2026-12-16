@@ -333,6 +333,9 @@
   .logo-photo-grid button{position:relative}
   .slot-check{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.92);color:#777;display:grid;place-items:center;font-size:14px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:2}
   .logo-photo-grid button.selected .slot-check{background:#7c5cff;color:#fff}
+  .logo-photo-grid button.drag-target{outline:3px solid #fff;outline-offset:-3px}
+  .slot-drag-ghost{position:fixed;z-index:99;pointer-events:none;border-radius:12px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);opacity:.92;transform:translate(-50%,-50%) scale(1.04)}
+  .slot-drag-ghost img,.slot-drag-ghost video{width:100%;height:100%;object-fit:cover;display:block}
   .logo-filter-menu{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,8px);max-width:none!important;margin:0!important;padding:6px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(0,0,0,.28);z-index:5}
   .logo-photo-filters.open .logo-filter-menu{transform:translate(-50%,0);margin:0!important}
   .logo-photo-change{height:44px;width:44px;min-width:44px;padding:0;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
@@ -2413,6 +2416,62 @@
     ['pointerup','pointercancel','pointerleave'].forEach(type => grid.addEventListener(type, hide));
     grid.addEventListener('contextmenu', event => event.preventDefault());
   })();
+  (() => {
+    const grid = $('logoPhotoGrid');
+    let drag = null;
+    grid.addEventListener('pointerdown', event => {
+      if (!logoSlotMode) return;
+      const button = event.target.closest('button[data-slot]');
+      if (!button || button.classList.contains('empty-slot')) return;
+      drag = {slot:Number(button.dataset.slot), button, startX:event.clientX, startY:event.clientY, active:false, ghost:null, target:null};
+    });
+    grid.addEventListener('pointermove', event => {
+      if (!drag) return;
+      if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 14) return;
+      if (!drag.active) {
+        drag.active = true;
+        const rect = drag.button.getBoundingClientRect();
+        const ghost = document.createElement('div');
+        ghost.className = 'slot-drag-ghost';
+        ghost.style.width = rect.width + 'px'; ghost.style.height = rect.height + 'px';
+        const media = drag.button.querySelector('img,video');
+        if (media) ghost.appendChild(media.cloneNode(true));
+        document.body.appendChild(ghost);
+        drag.ghost = ghost;
+        drag.button.style.opacity = '.35';
+        navigator.vibrate?.(10);
+      }
+      event.preventDefault();
+      drag.ghost.style.left = event.clientX + 'px';
+      drag.ghost.style.top = event.clientY + 'px';
+      const under = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('#logoPhotoGrid button[data-slot]');
+      if (drag.target && drag.target !== under) drag.target.classList.remove('drag-target');
+      drag.target = under && Number(under.dataset.slot) !== drag.slot ? under : null;
+      drag.target?.classList.add('drag-target');
+    });
+    const finish = async event => {
+      if (!drag) return;
+      const current = drag; drag = null;
+      if (!current.active) return;
+      logoLongPressSuppressUntil = Date.now() + 600;
+      current.ghost?.remove();
+      current.button.style.opacity = '';
+      const targetSlot = current.target ? Number(current.target.dataset.slot) : null;
+      current.target?.classList.remove('drag-target');
+      if (targetSlot === null || targetSlot === current.slot) { renderLogoPhoto(); return; }
+      [logoSlots[current.slot], logoSlots[targetSlot]] = [logoSlots[targetSlot], logoSlots[current.slot]];
+      if (logoSelectedSlots.has(current.slot) !== logoSelectedSlots.has(targetSlot)) {
+        if (logoSelectedSlots.has(current.slot)) { logoSelectedSlots.delete(current.slot); logoSelectedSlots.add(targetSlot); }
+        else { logoSelectedSlots.delete(targetSlot); logoSelectedSlots.add(current.slot); }
+      }
+      const updatedAt = Date.now();
+      await saveLogoPhotosLocal(updatedAt);
+      renderLogoPhoto();
+      uploadLogoPhotos(updatedAt).catch(() => {});
+    };
+    grid.addEventListener('pointerup', finish);
+    grid.addEventListener('pointercancel', finish);
+  })();
   let logoGridVideoObserver = null;
   function observeLogoGridVideos(grid){
     logoGridVideoObserver?.disconnect();
@@ -2439,6 +2498,7 @@
         button.type = 'button';
         if (!photo) {
           button.className = 'empty-slot';
+          button.dataset.slot = slot;
           button.textContent = '+';
           button.setAttribute('aria-label', `${slot + 1}번 슬롯에 사진 추가`);
           button.addEventListener('click', async () => {
@@ -2537,6 +2597,7 @@
     $('logoPhotoViewport').hidden = !photo || logoGridMode || logoSlotMode;
     $('logoPhotoEmpty').hidden = !!photo || logoSlotMode;
     $('logoPhotoGrid').hidden = !(logoGridMode || logoSlotMode);
+    $('logoPhotoGrid').style.touchAction = logoSlotMode ? 'none' : '';
     if (photo && !isLogoVideo(photo)) logoPhotoImg.src = logoPhotoSrc(photo);
     if (logoGridMode || logoSlotMode) renderLogoGrid();
     $('logoPhotoGridToggle').innerHTML = logoGridMode ? LOGO_EXPAND_ICON : LOGO_GRID_ICON;
