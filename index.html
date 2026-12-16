@@ -338,6 +338,11 @@
   .slot-drag-ghost img,.slot-drag-ghost video{width:100%;height:100%;object-fit:cover;display:block}
   .logo-filter-menu{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,8px);max-width:none!important;margin:0!important;padding:6px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(0,0,0,.28);z-index:5}
   .logo-photo-filters.open .logo-filter-menu{transform:translate(-50%,0);margin:0!important}
+  .logo-album-menu{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,8px);display:flex;gap:10px;padding:8px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(0,0,0,.28);z-index:6;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+  .logo-photo-filters.album-open .logo-album-menu{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+  .logo-album-menu .logo-photo-change{width:46px!important;height:46px!important;min-width:46px!important;margin:0!important}
+  #logoMainToggle.active{outline:3px solid #7c5cff;outline-offset:2px;color:#7c5cff}
+  #logoAlbumToggle.active{outline:3px solid #7c5cff;outline-offset:2px;color:#7c5cff}
   .logo-photo-change{height:44px;width:44px;min-width:44px;padding:0;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
   body.mobile-mode .brand-logo{width:42px;height:42px}
@@ -863,11 +868,15 @@
     <button type="button" class="logo-filter-toggle" id="logoPhotoDownload" aria-label="다운로드">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M6.5 10.5 12 16l5.5-5.5"/><path d="M5 20h14"/></svg>
     </button>
-    <button class="logo-photo-change" id="logoIsegyeToggle" type="button" aria-label="이세계아이돌" title="이세계아이돌"><img src="isegye-icon.svg" alt=""></button>
-    <button class="logo-photo-change" id="logoExtraToggle" type="button" aria-label="보관함" title="보관함"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+    <button class="logo-photo-change" id="logoAlbumToggle" type="button" aria-label="앨범 선택" title="앨범 선택"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
     <button type="button" class="logo-filter-toggle" id="logoFilterToggle" aria-label="필터">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.2 7.2V19l-3.6 2v-8.8L4 5z"/></svg>
     </button>
+    <div class="logo-album-menu" id="logoAlbumMenu">
+      <button class="logo-photo-change" id="logoMainToggle" type="button" aria-label="일반" title="일반"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></svg></button>
+      <button class="logo-photo-change" id="logoIsegyeToggle" type="button" aria-label="이세계아이돌" title="이세계아이돌"><img src="isegye-icon.svg" alt=""></button>
+      <button class="logo-photo-change" id="logoExtraToggle" type="button" aria-label="보관함" title="보관함"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+    </div>
     <div class="logo-filter-menu">
       <button type="button" data-filter="all" class="active">전체</button>
       <button type="button" data-filter="photo">사진</button>
@@ -2135,7 +2144,7 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  $('logoFilterToggle').addEventListener('click', () => { logoFilterOpen = !logoFilterOpen; renderLogoPhoto(); });
+  $('logoFilterToggle').addEventListener('click', () => { logoFilterOpen = !logoFilterOpen; logoAlbumOpen = false; renderLogoPhoto(); });
   document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => {
     button.addEventListener('click', () => {
       if (button.dataset.filter === 'all') logoFilters.clear();
@@ -2330,6 +2339,7 @@
   let logoSyncStatus = '';
   let logoFilters = new Set();
   let logoFilterOpen = false;
+  let logoAlbumOpen = false;
   let logoAddSlotIndex = null;
   const LOGO_PHOTO_MAX = 100;
   function logoPhotoType(photo){
@@ -2574,6 +2584,7 @@
     logoSelectedSlots.clear();
     logoFilters.clear();
     logoFilterOpen = false;
+    logoAlbumOpen = false;
     renderLogoPhoto();
     $('logoPhotoDialog').showModal();
   }
@@ -2610,6 +2621,9 @@
     $('logoPhotoNext').disabled = logoPhotoIndex >= filled.length - 1;
     $('logoIsegyeToggle').classList.toggle('active', logoCollection === 'isegye');
     $('logoExtraToggle').classList.toggle('active', logoCollection === 'extra');
+    $('logoMainToggle').classList.toggle('active', logoCollection === 'main');
+    $('logoAlbumToggle').classList.toggle('active', logoCollection !== 'main');
+    $('logoPhotoFilters').classList.toggle('album-open', logoAlbumOpen);
     $('logoPhotoFilters').hidden = false;
     $('logoPhotoFilters').classList.toggle('open', logoFilterOpen);
     $('logoFilterToggle').classList.toggle('active', !!logoFilters.size);
@@ -2655,20 +2669,18 @@
   }
   $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; logoSlotMode = false; logoSelectedSlots.clear(); renderLogoPhoto(); });
   $('logoSlotCancel').addEventListener('click', () => { logoSlotMode = false; logoGridMode = true; logoSelectedSlots.clear(); renderLogoPhoto(); });
-  $('logoIsegyeToggle').addEventListener('click', () => {
-    logoCollection = logoCollection === 'isegye' ? 'main' : 'isegye';
+  const selectLogoAlbum = collection => {
+    logoCollection = collection;
     logoSlots = logoCollections[logoCollection];
     logoPhotoIndex = 0;
     logoSelectedSlots.clear();
+    logoAlbumOpen = false;
     renderLogoPhoto();
-  });
-  $('logoExtraToggle').addEventListener('click', () => {
-    logoCollection = logoCollection === 'extra' ? 'main' : 'extra';
-    logoSlots = logoCollections[logoCollection];
-    logoPhotoIndex = 0;
-    logoSelectedSlots.clear();
-    renderLogoPhoto();
-  });
+  };
+  $('logoAlbumToggle').addEventListener('click', () => { logoAlbumOpen = !logoAlbumOpen; logoFilterOpen = false; renderLogoPhoto(); });
+  $('logoMainToggle').addEventListener('click', () => selectLogoAlbum('main'));
+  $('logoIsegyeToggle').addEventListener('click', () => selectLogoAlbum('isegye'));
+  $('logoExtraToggle').addEventListener('click', () => selectLogoAlbum('extra'));
   function logoPhotoDb(){
     return new Promise((resolve,reject) => {
       const request = indexedDB.open('dohwa-note',1);
