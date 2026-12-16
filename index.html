@@ -249,7 +249,11 @@
   @media(max-width:640px){.settings-view{padding:15px}}
 
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
-  .brand-logo{width:48px;height:48px;object-fit:contain;flex:0 0 auto}
+  .brand-logo{width:48px;height:48px;object-fit:contain;flex:0 0 auto;cursor:pointer}
+  .logo-photo-dialog{width:auto;max-width:calc(100vw - 32px);margin:auto;padding:0;border:0;border-radius:18px;background:transparent;overflow:visible}
+  .logo-photo-dialog::backdrop{background:rgba(20,18,35,.72)}
+  .logo-photo-dialog img{display:block;max-width:calc(100vw - 32px);max-height:86dvh;width:auto;height:auto;border-radius:18px}
+  .logo-photo-close{position:absolute;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(20,18,35,.65);color:#fff;font-size:20px;font-weight:800;cursor:pointer}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
   body.mobile-mode .brand-logo{width:42px;height:42px}
 
@@ -589,7 +593,7 @@
 <main class="wrap">
   <header>
     <div class="brand">
-      <img class="brand-logo" src="logo.svg" alt="도화가 NOTE 로고">
+      <img class="brand-logo" id="brandLogo" src="logo.svg" alt="도화가 NOTE 로고" role="button" tabindex="0" aria-label="사진 보기">
       <div>
         <h1>도화가 <span>NOTE</span></h1>
         <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
@@ -744,6 +748,11 @@
     </div>
   </section>
 </main>
+
+<dialog class="logo-photo-dialog" id="logoPhotoDialog">
+  <img src="logo-photo.svg" alt="도화가 사진">
+  <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
+</dialog>
 
 <dialog class="nmax-reset-dialog" id="nmaxResetDialog">
   <h2>주행 기록 초기화 설정</h2>
@@ -1872,6 +1881,10 @@
   }
   applyViewMode(localStorage.getItem('dohwa-note-view') === 'mobile');
   viewToggle.addEventListener('click', () => applyViewMode(!document.body.classList.contains('mobile-mode')));
+  $('brandLogo').addEventListener('click', () => $('logoPhotoDialog').showModal());
+  $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('logoPhotoDialog').showModal(); } });
+  $('logoPhotoClose').addEventListener('click', () => $('logoPhotoDialog').close());
+  $('logoPhotoDialog').addEventListener('click', event => { if (event.target === $('logoPhotoDialog')) $('logoPhotoDialog').close(); });
 
 
   const NMAX_STORAGE_KEY = 'dohwa-note-nmax';
