@@ -2527,7 +2527,7 @@
         photo.url = URL.createObjectURL(photo.blob);
         img.src = photo.url;
         saveLogoPhotosLocal(Date.now()).catch(() => {});
-      } catch {}
+      } catch (error) { logoSyncStatus = `사진 복구 실패 (${error.message || error})`; const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus; }
     });
   }
   function renderLogoGrid(){
@@ -2831,11 +2831,26 @@
   }
   async function fetchSyncPhotoBlob(photo, token){
     if (photo.dataUrl) return (await fetch(photo.dataUrl)).blob();
-    const response = await fetch(`https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/logo-photos/${photo.id}.json`,{
-      headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github.raw','X-GitHub-Api-Version':'2022-11-28'}
-    });
-    if (!response.ok) throw new Error(`photo ${response.status}`);
-    const saved = await response.json();
+    const headers = {Authorization:`Bearer ${token}`,'X-GitHub-Api-Version':'2022-11-28'};
+    const metaResponse = await fetch(`https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/logo-photos/${photo.id}.json`,{headers});
+    if (!metaResponse.ok) throw new Error(`photo ${metaResponse.status}`);
+    const meta = await metaResponse.json();
+    let saved;
+    if (meta.content) {
+      const binary = atob(meta.content.replace(/\s/g,''));
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      saved = JSON.parse(new TextDecoder().decode(bytes));
+    } else if (meta.sha) {
+      const blobResponse = await fetch(`https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/git/blobs/${meta.sha}`,{headers});
+      if (!blobResponse.ok) throw new Error(`photo blob ${blobResponse.status}`);
+      const blobData = await blobResponse.json();
+      const binary = atob((blobData.content || '').replace(/\s/g,''));
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      saved = JSON.parse(new TextDecoder().decode(bytes));
+    } else if (meta.download_url) {
+      saved = await (await fetch(meta.download_url)).json();
+    }
+    if (!saved?.dataUrl) throw new Error('photo data missing');
     return (await fetch(saved.dataUrl)).blob();
   }
   async function uploadLogoPhotos(updatedAt){
