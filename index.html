@@ -510,38 +510,6 @@
   @keyframes tabLiquidWobble{0%{scale:1.18 .78}35%{scale:.92 1.12}60%{scale:1.07 .94}80%{scale:.98 1.04}100%{scale:1 1}}
   .tabs .tab{position:relative;z-index:1}
   .tabs .tab.active{color:#fff;background:transparent;box-shadow:none}
-  .goal-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end;margin:14px 0 18px}
-  .goal-form label{display:grid;gap:6px;font-size:13px;font-weight:800;color:#555b70}
-  .goal-list{display:grid;gap:12px}
-  .goal-card{border:1px solid #eceaf6;border-radius:16px;padding:16px;background:#fbfaff}
-  .goal-card-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
-  .goal-card h3{margin:0;font-size:18px}
-  .goal-percent{font-size:22px;font-weight:900;color:var(--accent);white-space:nowrap}
-  .goal-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;color:#666d82;font-size:13px;font-weight:700}
-  .goal-progress{height:12px;border-radius:999px;background:#e9e5f7;overflow:hidden;margin-top:12px}
-  .goal-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#8b6cff,#6f4df0);transition:width .45s cubic-bezier(.2,1.4,.3,1)}
-  .goal-actions{display:flex;gap:6px;margin-top:12px}
-  @media (max-width:640px){.goal-form{grid-template-columns:1fr}.goal-form button{width:100%}}
-  body.mobile-mode .goal-form{grid-template-columns:1fr}
-  body.mobile-mode .goal-form button{width:100%}
-  .goal-view{padding:26px}
-  .goal-view h2{margin:0;font-size:24px;letter-spacing:-.02em}
-  .goal-subtitle{margin:6px 0 0;color:#8a90a3;font-size:13px;font-weight:600}
-  .goal-form{grid-template-columns:1.2fr 1fr 1fr .8fr auto;gap:12px;margin:20px 0 16px;padding:18px;border:1px solid #eeeaf8;border-radius:20px;background:linear-gradient(180deg,#fcfaff,#f7f4ff)}
-  .goal-form label{gap:7px;color:#6b7186;font-size:12px;letter-spacing:.02em}
-  .goal-form input{height:46px;border:1px solid #e3ddf5;border-radius:13px;background:#fff;padding:0 14px;font-size:15px;font-weight:700;outline:none;transition:border-color .18s ease,box-shadow .18s ease}
-  .goal-form input:focus{border-color:#8b6cff;box-shadow:0 0 0 4px rgba(139,108,255,.14)}
-  .goal-form .primary{height:46px;padding:0 22px;border-radius:13px;white-space:nowrap}
-  .goal-preview{margin:0 0 20px;padding:16px 18px;border:1px solid #eeeaf8;border-radius:18px;background:#fff}
-  .goal-preview-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#6b7186;font-size:13px;font-weight:800}
-  .goal-preview-percent{color:var(--accent);font-size:18px;font-weight:900}
-  .goal-preview .goal-progress{height:14px;margin:0;background:#eee9fb}
-  .goal-card{border-color:#eeeaf8;border-radius:20px;padding:20px;background:#fff;box-shadow:0 8px 24px rgba(80,60,160,.06)}
-  .goal-progress{height:14px;background:#eee9fb}
-  .goal-empty{padding:34px 18px;border:1.5px dashed #ddd5f5;border-radius:20px;text-align:center;color:#9aa0b3;font-weight:700;background:#fcfaff}
-  @media (max-width:640px){.goal-view{padding:20px}.goal-form{grid-template-columns:1fr;padding:16px}}
-  body.mobile-mode .goal-view{padding:20px}
-  body.mobile-mode .goal-form{grid-template-columns:1fr;padding:16px}
   @media(max-width:640px){
     .tabs{width:100%;margin:2px 0 0;padding:4px}
     .tabs .tab{flex:1;min-width:0;padding:9px 8px}
@@ -865,7 +833,7 @@
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
   <div class="logo-photo-viewport" id="logoPhotoViewport">
     <div class="logo-photo-preview" id="logoPhotoPrevPreview"></div>
-    <img id="logoPhotoImg" src="logo-photo.svg" alt="도화가 사진">
+    <img id="logoPhotoImg" alt="도화가 사진">
     <div class="logo-photo-preview" id="logoPhotoNextPreview"></div>
     <video id="logoPhotoVideo" autoplay loop muted playsinline controls hidden></video>
   </div>
@@ -2357,6 +2325,37 @@
     if (!photo.url) photo.url = URL.createObjectURL(photo.blob);
     return photo.url;
   }
+  const logoThumbCache = new Map();
+  const logoThumbPending = new Set();
+  let logoThumbRerenderTimer = null;
+  function logoThumbSrc(photo){
+    if (!photo?.blob || photo.blob.type === 'image/gif' || isLogoVideo(photo)) return logoPhotoSrc(photo);
+    if (logoThumbCache.has(photo.id)) return logoThumbCache.get(photo.id);
+    if (!logoThumbPending.has(photo.id)) {
+      logoThumbPending.add(photo.id);
+      (async () => {
+        try {
+          const bitmap = await createImageBitmap(photo.blob);
+          const scale = Math.min(1, 360 / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          bitmap.close?.();
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.72));
+          if (blob) {
+            logoThumbCache.set(photo.id, URL.createObjectURL(blob));
+            if (logoGridMode || logoSlotMode) {
+              clearTimeout(logoThumbRerenderTimer);
+              logoThumbRerenderTimer = setTimeout(() => renderLogoGrid(), 120);
+            }
+          }
+        } catch {}
+        logoThumbPending.delete(photo.id);
+      })();
+    }
+    return logoPhotoSrc(photo);
+  }
   let logoLongPressSuppressUntil = 0;
   (() => {
     const grid = $('logoPhotoGrid'), preview = $('logoLongPreview');
@@ -2438,7 +2437,7 @@
           button.className = (logoSelectedSlots.has(slot) ? 'selected' : (photo === visibleLogoPhotos()[logoPhotoIndex] ? 'current' : '')) + (filteredOut ? ' filtered-out' : '');
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
           if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
-          img.src = logoPhotoSrc(photo);
+          img.src = logoThumbSrc(photo);
           img.alt = `${slot + 1}번 슬롯 사진`;
           img.loading = 'lazy'; img.decoding = 'async';
           button.appendChild(img);
@@ -2466,7 +2465,7 @@
       button.className = index === logoPhotoIndex ? 'current' : '';
       const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
       if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
-      img.src = logoPhotoSrc(photo);
+      img.src = logoThumbSrc(photo);
       img.alt = `${index + 1}번째 사진`;
       img.loading = 'lazy'; img.decoding = 'async';
       button.appendChild(img);
@@ -3223,7 +3222,10 @@
     $('syncConnect').style.flex = connected ? '1' : '';
     if (!connected) $('syncToken').placeholder = 'GitHub 동기화 토큰';
   }
+  let lastSyncActivityAt = Date.now();
+  let lastLocalChangeAt = 0;
   function scheduleSync(){
+    lastLocalChangeAt = Date.now();
     syncDirty = true;
     if (!syncToken()) return;
     clearTimeout(syncTimer);
@@ -3373,6 +3375,7 @@
       }
       syncDirty = false;
       const now = new Date();
+      lastSyncActivityAt = Date.now();
       lastSyncStatus = `자동 동기화 연결됨 · 마지막 동기화 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
       setSyncStatus(lastSyncStatus);
     } catch (error) {
@@ -3405,7 +3408,13 @@
   setInterval(checkNmaxRecordReset, 30000);
   setSyncStatus(syncToken() ? '자동 동기화 연결됨' : '동기화가 연결되지 않았어요.');
   if (syncToken()) syncNow();
-  setInterval(() => { if (!document.hidden) syncNow(true); }, 500);
+  let syncPollTick = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    syncPollTick++;
+    const recent = Date.now() - Math.max(lastSyncActivityAt, lastLocalChangeAt) < 30000;
+    if (recent || syncPollTick % 4 === 0) syncNow(true);
+  }, 500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(true); });
   window.addEventListener('focus', () => syncNow(true));
   window.addEventListener('pageshow', () => syncNow(true));
