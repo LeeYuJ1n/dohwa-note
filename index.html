@@ -261,6 +261,11 @@
   .logo-photo-nav:disabled{opacity:.35;cursor:default}
   .logo-photo-empty{display:flex;align-items:center;justify-content:center;width:min(94vw,420px);height:min(60dvh,420px);margin:0 auto;border:2px dashed rgba(255,255,255,.55);border-radius:18px;color:#fff;font-size:18px;font-weight:800}
   .logo-photo-empty[hidden]{display:none}
+  .logo-photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:min(94vw,560px);max-height:calc(100dvh - 150px);overflow-y:auto;margin:0 auto;padding:2px}
+  .logo-photo-grid[hidden]{display:none}
+  .logo-photo-grid button{padding:0;border:0;border-radius:10px;overflow:hidden;background:transparent;cursor:pointer;aspect-ratio:1}
+  .logo-photo-grid img{width:100%;height:100%;object-fit:cover;display:block}
+  .logo-photo-grid button.current{outline:3px solid #fff;outline-offset:-3px}
   .logo-photo-counter{margin-top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
   .logo-photo-change{height:44px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
@@ -761,10 +766,12 @@
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
   <img id="logoPhotoImg" src="logo-photo.svg" alt="도화가 사진">
   <div class="logo-photo-empty" id="logoPhotoEmpty" hidden>등록된 사진이 없습니다</div>
+  <div class="logo-photo-grid" id="logoPhotoGrid" hidden></div>
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
   <div class="logo-photo-actions">
     <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
     <button class="logo-photo-change" id="logoPhotoChange" type="button">사진 추가</button>
+    <button class="logo-photo-change" id="logoPhotoGridToggle" type="button">바둑판</button>
     <button class="logo-photo-change" id="logoPhotoDelete" type="button">삭제</button>
     <button class="logo-photo-nav" id="logoPhotoPrev" type="button" aria-label="이전 사진">‹</button>
     <button class="logo-photo-nav" id="logoPhotoNext" type="button" aria-label="다음 사진">›</button>
@@ -1992,16 +1999,42 @@
   const LOGO_PHOTO_META_KEY = 'dohwa-note-logo-photo-updated-at';
   let logoPhotos = [{id:'default', src:'logo-photo.svg'}];
   let logoPhotoIndex = 0;
+  let logoGridMode = false;
+  const LOGO_PHOTO_MAX = 100;
+  function logoPhotoSrc(photo){
+    if (photo.src) return photo.src;
+    if (!photo.url) photo.url = URL.createObjectURL(photo.blob);
+    return photo.url;
+  }
+  function renderLogoGrid(){
+    const grid = $('logoPhotoGrid');
+    grid.innerHTML = '';
+    logoPhotos.forEach((photo,index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = index === logoPhotoIndex ? 'current' : '';
+      const img = document.createElement('img');
+      img.src = logoPhotoSrc(photo);
+      img.alt = `${index + 1}번째 사진`;
+      img.loading = 'lazy';
+      button.appendChild(img);
+      button.addEventListener('click', () => { logoPhotoIndex = index; logoGridMode = false; renderLogoPhoto(); });
+      grid.appendChild(button);
+    });
+  }
   function renderLogoPhoto(){
     logoPhotoIndex = Math.max(0, Math.min(logoPhotos.length - 1, logoPhotoIndex));
     const photo = logoPhotos[logoPhotoIndex];
-    logoPhotoImg.hidden = !photo;
+    logoPhotoImg.hidden = !photo || logoGridMode;
     $('logoPhotoEmpty').hidden = !!photo;
-    if (photo) logoPhotoImg.src = photo.src || URL.createObjectURL(photo.blob);
-    $('logoPhotoCounter').textContent = photo ? `${logoPhotoIndex + 1} / ${logoPhotos.length}` : '0 / 0';
-    $('logoPhotoPrev').disabled = !photo || logoPhotoIndex === 0;
-    $('logoPhotoNext').disabled = !photo || logoPhotoIndex === logoPhotos.length - 1;
-    $('logoPhotoDelete').hidden = !photo;
+    $('logoPhotoGrid').hidden = !logoGridMode || !photo;
+    if (photo) logoPhotoImg.src = logoPhotoSrc(photo);
+    if (logoGridMode && photo) renderLogoGrid();
+    $('logoPhotoGridToggle').textContent = logoGridMode ? '크게 보기' : '바둑판';
+    $('logoPhotoCounter').textContent = photo ? (logoGridMode ? `사진 ${logoPhotos.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${logoPhotos.length}`) : '0 / 0';
+    $('logoPhotoPrev').disabled = !photo || logoGridMode || logoPhotoIndex === 0;
+    $('logoPhotoNext').disabled = !photo || logoGridMode || logoPhotoIndex === logoPhotos.length - 1;
+    $('logoPhotoDelete').hidden = !photo || logoGridMode;
     resetLogoPhotoZoom();
   }
   function moveLogoPhoto(direction){
@@ -2010,6 +2043,7 @@
     logoPhotoIndex = next;
     renderLogoPhoto();
   }
+  $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; renderLogoPhoto(); });
   $('logoPhotoPrev').addEventListener('click', () => moveLogoPhoto(-1));
   $('logoPhotoNext').addEventListener('click', () => moveLogoPhoto(1));
   function logoPhotoDb(){
@@ -2118,9 +2152,15 @@
   }
   $('logoPhotoChange').addEventListener('click', () => $('logoPhotoFile').click());
   $('logoPhotoFile').addEventListener('change', async event => {
-    const files = [...event.target.files];
+    let files = [...event.target.files];
     event.target.value = '';
     if (!files.length) return;
+    const remaining = LOGO_PHOTO_MAX - logoPhotos.length;
+    if (remaining <= 0) { alert(`사진은 최대 ${LOGO_PHOTO_MAX}장까지 등록할 수 있어요.`); return; }
+    if (files.length > remaining) {
+      alert(`사진은 최대 ${LOGO_PHOTO_MAX}장까지라 ${remaining}장만 추가해요.`);
+      files = files.slice(0, remaining);
+    }
     try {
       const firstAddedIndex = logoPhotos.length;
       for (const file of files) {
