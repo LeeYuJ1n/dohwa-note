@@ -2033,7 +2033,7 @@
     const added = logoPhotos.map(photo => photo.id === 'default' ? {id:'default'} : {id:photo.id, blob:photo.blob});
     await new Promise((resolve,reject) => {
       const tx = db.transaction('files','readwrite');
-      tx.objectStore('files').put(added,'logoPhotos');
+      tx.objectStore('files').put({full:true, photos:added},'logoPhotos');
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     });
     localStorage.setItem(LOGO_PHOTO_META_KEY, String(updatedAt));
@@ -2045,10 +2045,10 @@
         const legacy = await idbGet('logoPhoto');
         if (legacy) added = [{id:'legacy', blob:legacy}];
       }
-      if (Array.isArray(added)) {
-        const restored = added.map(photo => photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : photo);
-        const isFullList = added.some(photo => photo.id === 'default') || added.length === 0;
-        logoPhotos = isFullList ? restored : [{id:'default', src:'logo-photo.svg'}, ...restored];
+      if (added?.full) {
+        logoPhotos = added.photos.map(photo => photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : photo);
+      } else if (Array.isArray(added)) {
+        logoPhotos = [{id:'default', src:'logo-photo.svg'}, ...added];
       }
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
