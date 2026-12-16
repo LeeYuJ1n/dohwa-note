@@ -2077,7 +2077,7 @@
     $('categoryEditDefault').classList.toggle('on',!!item.isDefault);
     const parent=categories[categoryKind][pi];
     $('categoryEditChildrenWrap').hidden=ci!==null;
-    if(ci===null)$('categoryEditChildren').textContent=(parent.children||[]).map((c,i)=>`${String(i+1).padStart(3,'0')}. ${c.name}`).join(' · ')||'소분류 없음';
+    if(ci===null)$('categoryEditChildren').textContent=(parent.children||[]).map(c=>c.name).join(' · ')||'소분류 없음';
     $('categoryEditDialog').showModal();
   }
   $('categoryEditPinned').addEventListener('click',e=>e.currentTarget.classList.toggle('on'));
