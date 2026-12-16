@@ -251,7 +251,10 @@
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
   .brand-logo{width:48px;height:48px;object-fit:contain;flex:0 0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .brand-logo:focus,.brand-logo:focus-visible{outline:none}
-  .logo-photo-dialog{position:fixed;inset:0;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;border:0;border-radius:18px;background:transparent;overflow:visible;text-align:center}
+  .logo-photo-dialog{position:fixed;inset:0;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;border:0;border-radius:18px;background:transparent;overflow:hidden;text-align:center}
+  .logo-photo-viewport{overflow:hidden;border-radius:18px;margin:0 auto;width:fit-content;max-width:calc(100vw - 32px);max-height:calc(100dvh - 110px);line-height:0}
+  .logo-photo-viewport[hidden]{display:none}
+  .logo-photo-dialog.fullscreen-mode .logo-photo-viewport{max-width:100vw;max-height:calc(100dvh - 120px);border-radius:0}
   .logo-photo-dialog::backdrop{background:rgba(20,18,35,.72)}
   .logo-photo-dialog img{display:block;margin:0 auto;width:min(94vw,calc((100dvh - 110px)*.611),620px);height:auto;max-width:none;max-height:calc(100dvh - 110px);border-radius:18px;touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
   .logo-photo-dialog img.zoomed{cursor:grab}
@@ -775,7 +778,9 @@
 </main>
 
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
-  <img id="logoPhotoImg" src="logo-photo.svg" alt="도화가 사진">
+  <div class="logo-photo-viewport" id="logoPhotoViewport">
+    <img id="logoPhotoImg" src="logo-photo.svg" alt="도화가 사진">
+  </div>
   <div class="logo-photo-empty" id="logoPhotoEmpty" hidden>등록된 사진이 없습니다</div>
   <div class="logo-photo-grid" id="logoPhotoGrid" hidden></div>
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
@@ -2059,6 +2064,7 @@
     logoPhotoIndex = Math.max(0, Math.min(logoPhotos.length - 1, logoPhotoIndex));
     const photo = logoPhotos[logoPhotoIndex];
     logoPhotoImg.hidden = !photo || logoGridMode;
+    $('logoPhotoViewport').hidden = logoPhotoImg.hidden;
     $('logoPhotoEmpty').hidden = !!photo;
     $('logoPhotoGrid').hidden = !logoGridMode || !photo;
     if (photo) logoPhotoImg.src = logoPhotoSrc(photo);
