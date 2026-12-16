@@ -261,6 +261,9 @@
   .logo-photo-dialog::backdrop{background:rgba(20,18,35,.72)}
   .logo-photo-dialog img{display:block;margin:0 auto;width:min(94vw,calc((100dvh - 110px)*.611),620px);height:auto;max-width:none;max-height:calc(100dvh - 110px);border-radius:18px;touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
   .logo-photo-dialog img.zoomed{cursor:grab}
+  .logo-photo-dialog video{display:block;margin:0 auto;width:min(94vw,620px);max-height:calc(100dvh - 110px);border-radius:18px;background:#000}
+  .logo-photo-dialog video[hidden]{display:none}
+  .logo-photo-grid video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
   .logo-photo-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex-wrap:nowrap;max-width:98vw}
   .logo-photo-actions button{white-space:nowrap;flex:0 1 auto}
   .logo-photo-dialog.fullscreen-mode{width:100vw;height:100dvh;max-width:none;max-height:none;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:0}
@@ -787,6 +790,7 @@
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
   <div class="logo-photo-viewport" id="logoPhotoViewport">
     <img id="logoPhotoImg" src="logo-photo.svg" alt="도화가 사진">
+    <video id="logoPhotoVideo" autoplay loop muted playsinline controls hidden></video>
   </div>
   <div class="logo-photo-empty" id="logoPhotoEmpty" hidden>등록된 사진이 없습니다</div>
   <div class="logo-photo-grid" id="logoPhotoGrid" hidden></div>
@@ -801,7 +805,7 @@
     <button class="logo-photo-nav" id="logoPhotoPrev" type="button" aria-label="이전 사진">‹</button>
     <button class="logo-photo-nav" id="logoPhotoNext" type="button" aria-label="다음 사진">›</button>
   </div>
-  <input id="logoPhotoFile" type="file" accept="image/*,.gif" multiple hidden>
+  <input id="logoPhotoFile" type="file" accept="image/*,.gif,video/mp4,.mp4" multiple hidden>
 </dialog>
 
 <dialog class="nmax-reset-dialog" id="nmaxResetDialog">
@@ -2073,6 +2077,7 @@
   let logoSyncStatus = '';
   let logoAddSlotIndex = null;
   const LOGO_PHOTO_MAX = 100;
+  function isLogoVideo(photo){ return !!photo?.blob && (photo.blob.type.startsWith('video/') || photo.blob.type === 'application/mp4'); }
   function logoPhotoSrc(photo){
     if (photo.src) return photo.src;
     if (!photo.url) photo.url = URL.createObjectURL(photo.blob);
@@ -2112,7 +2117,8 @@
           });
         } else {
           button.className = logoSelectedSlots.has(slot) ? 'selected' : (photo === filledLogoPhotos()[logoPhotoIndex] ? 'current' : '');
-          const img = document.createElement('img');
+          const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
+          if (isLogoVideo(photo)) { img.autoplay = true; img.loop = true; img.muted = true; img.playsInline = true; }
           img.src = logoPhotoSrc(photo);
           img.alt = `${slot + 1}번 슬롯 사진`;
           img.loading = 'lazy';
@@ -2131,7 +2137,8 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = index === logoPhotoIndex ? 'current' : '';
-      const img = document.createElement('img');
+      const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
+      if (isLogoVideo(photo)) { img.autoplay = true; img.loop = true; img.muted = true; img.playsInline = true; }
       img.src = logoPhotoSrc(photo);
       img.alt = `${index + 1}번째 사진`;
       img.loading = 'lazy';
@@ -2144,11 +2151,19 @@
     const filled = filledLogoPhotos();
     logoPhotoIndex = Math.max(0, Math.min(filled.length - 1, logoPhotoIndex));
     const photo = filled[logoPhotoIndex];
-    logoPhotoImg.hidden = !photo || logoGridMode || logoSlotMode;
-    $('logoPhotoViewport').hidden = logoPhotoImg.hidden;
+    const showVideo = !!photo && isLogoVideo(photo) && !logoGridMode && !logoSlotMode;
+    logoPhotoImg.hidden = !photo || logoGridMode || logoSlotMode || showVideo;
+    $('logoPhotoVideo').hidden = !showVideo;
+    if (showVideo) {
+      const video = $('logoPhotoVideo');
+      const src = logoPhotoSrc(photo);
+      if (video.dataset.src !== src) { video.src = src; video.dataset.src = src; }
+      video.play().catch(() => {});
+    } else $('logoPhotoVideo').pause();
+    $('logoPhotoViewport').hidden = !photo || logoGridMode || logoSlotMode;
     $('logoPhotoEmpty').hidden = !!photo || logoSlotMode;
     $('logoPhotoGrid').hidden = !(logoGridMode || logoSlotMode);
-    if (photo) logoPhotoImg.src = logoPhotoSrc(photo);
+    if (photo && !isLogoVideo(photo)) logoPhotoImg.src = logoPhotoSrc(photo);
     if (logoGridMode || logoSlotMode) renderLogoGrid();
     $('logoPhotoGridToggle').textContent = logoGridMode ? '크게 보기' : '바둑판';
     $('logoPhotoGridToggle').hidden = logoSlotMode;
@@ -2282,7 +2297,7 @@
     return lastResponse;
   }
   async function syncPhotoDataUrl(blob){
-    if (blob.type === 'image/gif') return blobToDataUrl(blob);
+    if (blob.type === 'image/gif' || blob.type.startsWith('video/')) return blobToDataUrl(blob);
     try {
       const bitmap = await createImageBitmap(blob);
       const maxDimension = 2048;
@@ -2397,7 +2412,7 @@
     } catch {}
   }
   async function prepareLogoPhoto(file){
-    if (file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif')) return file;
+    if (file.type === 'image/gif' || file.type.startsWith('video/') || /\.(gif|mp4)$/i.test(file.name)) return file;
     const bitmap = await createImageBitmap(file);
     const maxDimension = 3000;
     if (Math.max(bitmap.width,bitmap.height) <= maxDimension && file.size <= 1500000) return file;
