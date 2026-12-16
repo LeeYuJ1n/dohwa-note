@@ -2034,6 +2034,14 @@
       const blob = photo.blob || await (await fetch(logoPhotoSrc(photo))).blob();
       files.push({name:`dohwa-note-${number}.${ext}`, blob});
     }
+    const isMobile = document.body.classList.contains('actual-mobile') || matchMedia('(pointer:coarse)').matches;
+    if (isMobile && navigator.share && navigator.canShare) {
+      const shareFiles = files.map(file => new File([file.blob], file.name, {type:file.blob.type || 'application/octet-stream'}));
+      if (navigator.canShare({files:shareFiles})) {
+        try { await navigator.share({files:shareFiles}); return; }
+        catch (error) { if (error?.name === 'AbortError') return; }
+      }
+    }
     const isZip = files.length >= 2;
     const blob = isZip ? await makeZipBlob(files) : files[0].blob;
     const url = URL.createObjectURL(blob);
