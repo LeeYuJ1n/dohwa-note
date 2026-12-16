@@ -516,10 +516,10 @@
   .nmax-order-dialog h2{margin:0 0 8px}
   .nmax-order-dialog p{color:var(--muted);font-weight:700;line-height:1.5}
   .nmax-order-list{display:grid;gap:8px;margin:16px 0}
-  .nmax-order-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:#fafaff;padding:10px 12px}
+  .nmax-order-item{position:relative;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:#fafaff;padding:10px 12px;transition:transform .15s ease}
   .nmax-order-item strong{flex:1;min-width:0}
-  .nmax-order-item button{margin:0;padding:7px 10px}
-  .nmax-order-item button:disabled{opacity:.35}
+  .nmax-order-handle{margin:0;padding:7px 12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .nmax-order-item.dragging{z-index:2;transition:none;box-shadow:0 10px 24px rgba(35,38,70,.18);background:#fff}
   .nmax-maintenance-rows{display:grid;gap:10px}
   .nmax-maintenance-row{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
   .nmax-maintenance-row h4{margin:0 0 9px;font-size:15px}
@@ -755,7 +755,7 @@
 
 <dialog class="nmax-order-dialog" id="nmaxOrderDialog">
   <h2>정비 기록 순서 변경</h2>
-  <p>위·아래 버튼으로 원하는 순서를 정한 뒤 저장하세요.</p>
+  <p>오른쪽 ☰를 잡고 위아래로 쓸어 원하는 순서를 정한 뒤 저장하세요.</p>
   <div class="nmax-order-list" id="nmaxOrderList"></div>
   <div class="nmax-reset-actions">
     <button id="nmaxOrderCancel" type="button">취소</button>
@@ -2057,18 +2057,49 @@
   function renderNmaxOrderDraft(){
     $('nmaxOrderList').innerHTML = nmaxOrderDraft.map((id,index) => {
       const item = nmaxData.maintenance.find(entry=>entry.id===id);
-      return `<div class="nmax-order-item"><strong>${index+1}. ${item ? item.name : id}</strong><button type="button" data-order-up="${index}" ${index===0?'disabled':''} aria-label="위로">↑</button><button type="button" data-order-down="${index}" ${index===nmaxOrderDraft.length-1?'disabled':''} aria-label="아래로">↓</button></div>`;
+      return `<div class="nmax-order-item" data-order-index="${index}"><strong>${index+1}. ${item ? item.name : id}</strong><button class="nmax-order-handle" type="button" data-order-handle="${index}" aria-label="순서 이동">☰</button></div>`;
     }).join('');
-    document.querySelectorAll('[data-order-up]').forEach(button => button.addEventListener('click', () => {
-      const index = Number(button.dataset.orderUp);
-      [nmaxOrderDraft[index-1],nmaxOrderDraft[index]] = [nmaxOrderDraft[index],nmaxOrderDraft[index-1]];
-      renderNmaxOrderDraft();
-    }));
-    document.querySelectorAll('[data-order-down]').forEach(button => button.addEventListener('click', () => {
-      const index = Number(button.dataset.orderDown);
-      [nmaxOrderDraft[index+1],nmaxOrderDraft[index]] = [nmaxOrderDraft[index],nmaxOrderDraft[index+1]];
-      renderNmaxOrderDraft();
-    }));
+    document.querySelectorAll('[data-order-handle]').forEach(handle => {
+      handle.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        const startIndex = Number(handle.dataset.orderHandle);
+        const items = [...document.querySelectorAll('.nmax-order-item')];
+        const dragged = items[startIndex];
+        const step = dragged.offsetHeight + 8;
+        const startY = event.clientY;
+        let targetIndex = startIndex;
+        dragged.classList.add('dragging');
+        handle.setPointerCapture(event.pointerId);
+        const move = moveEvent => {
+          const dy = moveEvent.clientY - startY;
+          const minDy = -startIndex * step;
+          const maxDy = (items.length - 1 - startIndex) * step;
+          const clampedDy = Math.max(minDy, Math.min(maxDy, dy));
+          dragged.style.transform = `translateY(${clampedDy}px)`;
+          targetIndex = Math.max(0, Math.min(items.length - 1, startIndex + Math.round(clampedDy / step)));
+          items.forEach((item,index) => {
+            if (index === startIndex) return;
+            let shift = 0;
+            if (startIndex < targetIndex && index > startIndex && index <= targetIndex) shift = -step;
+            if (startIndex > targetIndex && index < startIndex && index >= targetIndex) shift = step;
+            item.style.transform = shift ? `translateY(${shift}px)` : '';
+          });
+        };
+        const finish = () => {
+          handle.removeEventListener('pointermove', move);
+          handle.removeEventListener('pointerup', finish);
+          handle.removeEventListener('pointercancel', finish);
+          if (targetIndex !== startIndex) {
+            const [moved] = nmaxOrderDraft.splice(startIndex,1);
+            nmaxOrderDraft.splice(targetIndex,0,moved);
+          }
+          renderNmaxOrderDraft();
+        };
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', finish);
+        handle.addEventListener('pointercancel', finish);
+      });
+    });
   }
   $('nmaxMaintenanceOrder').addEventListener('click', () => {
     nmaxOrderDraft = [...nmaxData.maintenanceOrder];
