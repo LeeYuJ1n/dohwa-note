@@ -472,6 +472,8 @@
   .nmax-check-list span{background:#f1edff;color:#5a439e;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:800}
   @media(max-width:640px){.nmax-view{padding:15px}.nmax-grid{grid-template-columns:1fr 1fr}}
 
+  #calendar{touch-action:pan-y}
+
 </style>
 </head>
 <body>
@@ -786,6 +788,7 @@
     });
   }
   let reorderDragEndedAt = 0;
+  let calendarSwipeEndedAt = 0;
   function attachReorderDrag(list, item, handle, itemSelector, onDrop, requireThreshold = false){
     handle.addEventListener('pointerdown', event => {
       if (event.button !== undefined && event.button !== 0) return;
@@ -1068,7 +1071,7 @@
         attachReorderDrag(el.querySelector('.memo-titles'), chip, chip, '.memo-title-chip', orderedIds => saveCalendarOrder(el.dataset.date, orderedIds), true);
       });
       el.addEventListener('click', event => {
-      if (Date.now() - reorderDragEndedAt < 250) return;
+      if (Date.now() - reorderDragEndedAt < 250 || Date.now() - calendarSwipeEndedAt < 400) return;
       selectedKey = el.dataset.date;
       const d = parseKey(selectedKey);
       if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) view = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -1440,6 +1443,25 @@
   $('datePickerClose').addEventListener('click', () => $('datePickerDialog').close());
   $('prevMonth').addEventListener('click', () => { view = addMonths(view,-1); render(); });
   $('nextMonth').addEventListener('click', () => { view = addMonths(view,1); render(); });
+  let calendarTouchStart = null;
+  $('calendar').addEventListener('touchstart', event => {
+    if (event.touches.length !== 1 || event.target.closest('.memo-title-chip')) { calendarTouchStart = null; return; }
+    const touch = event.touches[0];
+    calendarTouchStart = {x: touch.clientX, y: touch.clientY, time: Date.now()};
+  }, {passive:true});
+  $('calendar').addEventListener('touchend', event => {
+    if (!calendarTouchStart || event.touches.length) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - calendarTouchStart.x;
+    const dy = touch.clientY - calendarTouchStart.y;
+    const elapsed = Date.now() - calendarTouchStart.time;
+    calendarTouchStart = null;
+    if (elapsed > 800 || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    calendarSwipeEndedAt = Date.now();
+    view = addMonths(view, dx < 0 ? 1 : -1);
+    render();
+  }, {passive:true});
+
   $('todayBtn').addEventListener('click', () => {
     const now = new Date(); selectedKey = toKey(now); view = new Date(now.getFullYear(), now.getMonth(), 1); render();
   });
