@@ -342,7 +342,7 @@
   .logo-photo-dialog .logo-photo-viewport{flex:1 1 auto;min-height:0}
   .logo-photo-dialog img#logoPhotoImg{max-height:calc(100dvh - 210px)}
   .logo-photo-dialog video{max-height:calc(100dvh - 210px)}
-  #logoAlbumDelete{position:absolute;top:14px;right:max(3vw,calc(50vw - 310px));z-index:8;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#d92d20;font-size:18px;cursor:pointer}
+  #logoAlbumDelete{position:absolute;top:14px;right:max(3vw,calc(50vw - 310px));z-index:8;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#d92d20;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
   .logo-photo-filters .logo-photo-change,.logo-photo-filters .logo-filter-toggle,.logo-photo-actions .logo-photo-change,.logo-photo-actions .logo-photo-close,.logo-photo-actions .logo-photo-nav{width:46px!important;height:46px!important;min-width:46px!important;margin:0!important}
   .logo-photo-filters{position:relative}
   .logo-photo-grid button{position:relative}
@@ -871,7 +871,7 @@
 
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
   <input class="logo-album-title" id="logoAlbumTitle" maxlength="40" aria-label="앨범 제목">
-  <button id="logoAlbumDelete" type="button" aria-label="앨범 삭제" title="앨범 삭제">🗑</button>
+  <button id="logoAlbumDelete" type="button" aria-label="앨범 삭제" title="앨범 삭제"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m10 11 5 5M15 11l-5 5"/></svg></button>
   <div class="logo-photo-viewport" id="logoPhotoViewport">
     <div class="logo-photo-preview" id="logoPhotoPrevPreview"></div>
     <img id="logoPhotoImg" alt="도화가 사진">
