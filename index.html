@@ -648,7 +648,7 @@
     <div class="nmax-form">
       <h3>누적 주행거리 입력</h3>
       <div class="nmax-form-grid">
-        <label>정확한 누적 주행거리 (km)<input id="nmaxOdometerInput" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 59123"></label>
+        <label>정확한 누적 주행거리 (km)<input class="nmax-number" id="nmaxOdometerInput" type="text" min="0" step="1" inputmode="numeric" placeholder="예: 59,123"></label>
       </div>
       <button class="primary" id="nmaxOdometerSave" type="button">누적 주행거리 저장</button>
     </div>
@@ -656,8 +656,8 @@
       <h3>하루 주행 기록</h3>
       <div class="nmax-form-grid">
         <label>날짜<input id="nmaxRecordDate" type="date"></label>
-        <label>주행 거리 (km)<input id="nmaxRecordDistance" type="number" min="0" step="0.1" inputmode="decimal" placeholder="예: 160"></label>
-        <label>연비 (km/L)<input id="nmaxRecordEfficiency" type="number" min="0" step="0.1" inputmode="decimal" placeholder="예: 38.5"></label>
+        <label>주행 거리 (km)<input class="nmax-number" id="nmaxRecordDistance" type="text" min="0" step="0.1" inputmode="decimal" placeholder="예: 160"></label>
+        <label>연비 (km/L)<input class="nmax-number" id="nmaxRecordEfficiency" type="text" min="0" step="0.1" inputmode="decimal" placeholder="예: 38.5"></label>
       </div>
       <button class="primary" id="nmaxRecordSave" type="button">기록 저장</button>
       <div class="nmax-record-list" id="nmaxRecordList"></div>
@@ -666,8 +666,8 @@
       <h3>정비 기록</h3>
       <div class="nmax-form-grid">
         <label>정비 항목<select id="nmaxMaintenanceItem"></select></label>
-        <label>마지막 정비 누적 거리 (km)<input id="nmaxMaintenanceLast" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 57000"></label>
-        <label>정비 주기 (km)<input id="nmaxMaintenanceInterval" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label>마지막 정비 누적 거리 (km)<input class="nmax-number" id="nmaxMaintenanceLast" type="text" min="0" step="1" inputmode="numeric" placeholder="예: 57,000"></label>
+        <label>정비 주기 (km)<input class="nmax-number" id="nmaxMaintenanceInterval" type="text" min="1" step="1" inputmode="numeric"></label>
       </div>
       <button class="primary" id="nmaxMaintenanceSave" type="button">정비 기록 저장</button>
     </div>
@@ -1815,6 +1815,18 @@
   function formatNmaxNumber(value, digits=0){
     return Number(value || 0).toLocaleString('ko-KR',{minimumFractionDigits:digits,maximumFractionDigits:digits});
   }
+
+  function parseNmaxNumber(value){ return Number(String(value || '').replace(/,/g,'')); }
+  function formatNmaxInputValue(value){
+    const cleaned = String(value || '').replace(/[^0-9.]/g,'');
+    const [integerPart='', ...decimalParts] = cleaned.split('.');
+    const integer = integerPart.replace(/^0+(?=\d)/,'');
+    const formattedInteger = integer ? Number(integer).toLocaleString('ko-KR') : (cleaned.startsWith('.') ? '0' : '');
+    return decimalParts.length ? `${formattedInteger}.${decimalParts.join('')}` : formattedInteger;
+  }
+  document.querySelectorAll('.nmax-number').forEach(input => {
+    input.addEventListener('input', () => { input.value = formatNmaxInputValue(input.value); });
+  });
   function renderNmax(){
     const odometer = $('nmaxOdometer');
     if (!odometer) return;
@@ -1822,7 +1834,7 @@
     $('nmaxOdometerTime').textContent = nmaxData.odometerUpdatedAt
       ? new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(nmaxData.odometerUpdatedAt))
       : '아래에서 정확한 값을 입력하세요';
-    if (document.activeElement !== $('nmaxOdometerInput')) $('nmaxOdometerInput').value = nmaxData.odometer ?? '';
+    if (document.activeElement !== $('nmaxOdometerInput')) $('nmaxOdometerInput').value = nmaxData.odometer === null ? '' : formatNmaxNumber(nmaxData.odometer);
     const due = nmaxData.odometer === null ? [] : nmaxData.maintenance.filter(item => item.lastKm !== null && item.intervalKm > 0).map(item => {
       const nextKm = item.lastKm + item.intervalKm;
       const remainingKm = nextKm - nmaxData.odometer;
@@ -1859,12 +1871,12 @@
   function fillNmaxMaintenanceForm(){
     const item = nmaxData.maintenance.find(entry=>entry.id===nmaxMaintenanceSelect.value);
     if (!item) return;
-    $('nmaxMaintenanceLast').value = item.lastKm ?? '';
-    $('nmaxMaintenanceInterval').value = item.intervalKm;
+    $('nmaxMaintenanceLast').value = item.lastKm === null ? '' : formatNmaxNumber(item.lastKm);
+    $('nmaxMaintenanceInterval').value = formatNmaxNumber(item.intervalKm);
   }
   nmaxMaintenanceSelect.addEventListener('change', fillNmaxMaintenanceForm);
   $('nmaxOdometerSave').addEventListener('click', () => {
-    const value = Number($('nmaxOdometerInput').value);
+    const value = parseNmaxNumber($('nmaxOdometerInput').value);
     if (!Number.isFinite(value) || value < 0 || $('nmaxOdometerInput').value === '') { alert('정확한 누적 주행거리를 입력해주세요.'); return; }
     nmaxData.odometer = value;
     nmaxData.odometerUpdatedAt = Date.now();
@@ -1873,8 +1885,8 @@
   $('nmaxRecordDate').value = new Date().toLocaleDateString('en-CA');
   $('nmaxRecordSave').addEventListener('click', () => {
     const date = $('nmaxRecordDate').value;
-    const distanceKm = Number($('nmaxRecordDistance').value);
-    const efficiencyKmL = Number($('nmaxRecordEfficiency').value);
+    const distanceKm = parseNmaxNumber($('nmaxRecordDistance').value);
+    const efficiencyKmL = parseNmaxNumber($('nmaxRecordEfficiency').value);
     if (!date || !(distanceKm > 0) || !(efficiencyKmL > 0)) { alert('날짜, 주행 거리, 연비를 모두 입력해주세요.'); return; }
     const existing = nmaxData.records.find(record=>record.date===date && !record.deletedAt);
     if (existing) Object.assign(existing,{distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
@@ -1883,8 +1895,8 @@
   });
   $('nmaxMaintenanceSave').addEventListener('click', () => {
     const item = nmaxData.maintenance.find(entry=>entry.id===nmaxMaintenanceSelect.value);
-    const lastKm = Number($('nmaxMaintenanceLast').value);
-    const intervalKm = Number($('nmaxMaintenanceInterval').value);
+    const lastKm = parseNmaxNumber($('nmaxMaintenanceLast').value);
+    const intervalKm = parseNmaxNumber($('nmaxMaintenanceInterval').value);
     if (!item || $('nmaxMaintenanceLast').value === '' || !(lastKm >= 0) || !(intervalKm > 0)) { alert('마지막 정비 누적 거리와 정비 주기를 입력해주세요.'); return; }
     Object.assign(item,{lastKm,intervalKm,updatedAt:Date.now()});
     saveNmax();
