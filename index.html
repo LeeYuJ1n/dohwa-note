@@ -343,6 +343,8 @@
   .logo-album-menu .logo-photo-change{width:46px!important;height:46px!important;min-width:46px!important;margin:0!important}
   #logoMainToggle.active{outline:3px solid #7c5cff;outline-offset:2px;color:#7c5cff}
   #logoAlbumToggle.active{outline:3px solid #7c5cff;outline-offset:2px;color:#7c5cff}
+  .logo-photo-grid{flex:none!important;height:min(94vw,calc(100dvh - 230px),560px)!important}
+  .logo-photo-grid img,.logo-photo-grid video{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important}
   .logo-photo-change{height:44px;width:44px;min-width:44px;padding:0;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
   body.mobile-mode .brand-logo{width:42px;height:42px}
@@ -2511,6 +2513,23 @@
     }, {root:grid, rootMargin:'100px'});
     videos.forEach(video => logoGridVideoObserver.observe(video));
   }
+  function attachLogoImgRecovery(img, photo){
+    if (img.tagName !== 'IMG') return;
+    img.addEventListener('error', async () => {
+      if (img.dataset.recovering) return;
+      img.dataset.recovering = '1';
+      try {
+        if (photo.id === 'default') { photo.src = 'logo-photo.svg?v=' + Date.now(); img.src = photo.src; return; }
+        const token = localStorage.getItem('dohwa-note-github-token') || '';
+        if (token) photo.blob = await fetchSyncPhotoBlob(photo, token);
+        logoThumbCache.delete(photo.id);
+        if (photo.url) URL.revokeObjectURL(photo.url);
+        photo.url = URL.createObjectURL(photo.blob);
+        img.src = photo.url;
+        saveLogoPhotosLocal(Date.now()).catch(() => {});
+      } catch {}
+    });
+  }
   function renderLogoGrid(){
     const grid = $('logoPhotoGrid');
     grid.innerHTML = '';
@@ -2557,6 +2576,8 @@
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
           if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
           img.src = logoThumbSrc(photo);
+      attachLogoImgRecovery(img, photo);
+          attachLogoImgRecovery(img, photo);
           img.alt = `${slot + 1}번 슬롯 사진`;
           img.loading = 'lazy'; img.decoding = 'async';
           button.appendChild(img);
