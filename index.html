@@ -302,6 +302,8 @@
   .logo-photo-grid button.empty-slot{display:flex;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.08);color:#fff;font-size:30px;font-weight:300}
   .logo-photo-grid button.selected{outline:3px solid #a78bfa;outline-offset:-3px}
   .logo-photo-grid button.filtered-out{opacity:.16;filter:grayscale(1)}
+  .logo-photo-grid button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  .logo-photo-grid button img,.logo-photo-grid button video{pointer-events:none;-webkit-user-drag:none}
   .logo-photo-counter{margin-top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
   .logo-photo-change{height:44px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
@@ -1987,7 +1989,13 @@
   });
   $('logoFilterToggle').addEventListener('click', () => { logoFilterOpen = !logoFilterOpen; renderLogoPhoto(); });
   document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => {
-    button.addEventListener('click', () => { logoFilter = button.dataset.filter; logoPhotoIndex = 0; renderLogoPhoto(); });
+    button.addEventListener('click', () => {
+      if (button.dataset.filter === 'all') logoFilters.clear();
+      else if (logoFilters.has(button.dataset.filter)) logoFilters.delete(button.dataset.filter);
+      else logoFilters.add(button.dataset.filter);
+      logoPhotoIndex = 0;
+      renderLogoPhoto();
+    });
   });
   $('logoPhotoPrev').addEventListener('click', () => moveLogoPhoto(-1));
   $('logoPhotoNext').addEventListener('click', () => moveLogoPhoto(1));
@@ -2122,7 +2130,7 @@
   let logoSlotMode = false;
   let logoSelectedSlots = new Set();
   let logoSyncStatus = '';
-  let logoFilter = 'all';
+  let logoFilters = new Set();
   let logoFilterOpen = false;
   let logoAddSlotIndex = null;
   const LOGO_PHOTO_MAX = 100;
@@ -2133,7 +2141,7 @@
   }
   function visibleLogoPhotos(){
     const filled = filledLogoPhotos();
-    return logoFilter === 'all' ? filled : filled.filter(photo => logoPhotoType(photo) === logoFilter);
+    return !logoFilters.size ? filled : filled.filter(photo => logoFilters.has(logoPhotoType(photo)));
   }
   function isLogoVideo(photo){ return !!photo?.blob && (photo.blob.type.startsWith('video/') || photo.blob.type === 'application/mp4'); }
   function logoPhotoSrc(photo){
@@ -2145,10 +2153,10 @@
     const grid = $('logoPhotoGrid');
     grid.innerHTML = '';
     if (logoSlotMode) {
-      const slotOrder = logoFilter === 'all'
+      const slotOrder = !logoFilters.size
         ? Array.from({length:LOGO_PHOTO_MAX}, (_,slot) => slot)
         : [
-            ...logoSlots.map((photo,slot) => photo && logoPhotoType(photo) === logoFilter ? slot : -1).filter(slot => slot >= 0),
+            ...logoSlots.map((photo,slot) => photo && logoFilters.has(logoPhotoType(photo)) ? slot : -1).filter(slot => slot >= 0),
             ...logoSlots.map((photo,slot) => !photo ? slot : -1).filter(slot => slot >= 0)
           ];
       for (const slot of slotOrder) {
@@ -2180,7 +2188,7 @@
             }
           });
         } else {
-          const filteredOut = logoFilter !== 'all' && logoPhotoType(photo) !== logoFilter;
+          const filteredOut = logoFilters.size && !logoFilters.has(logoPhotoType(photo));
           button.className = (logoSelectedSlots.has(slot) ? 'selected' : (photo === visibleLogoPhotos()[logoPhotoIndex] ? 'current' : '')) + (filteredOut ? ' filtered-out' : '');
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
           if (isLogoVideo(photo)) { img.autoplay = true; img.loop = true; img.muted = true; img.playsInline = true; }
@@ -2188,8 +2196,9 @@
           img.alt = `${slot + 1}번 슬롯 사진`;
           img.loading = 'lazy';
           button.appendChild(img);
-          button.addEventListener('click', () => {
+          button.addEventListener('pointerdown', event => {
             if (filteredOut) return;
+            event.preventDefault();
             if (logoSelectedSlots.has(slot)) logoSelectedSlots.delete(slot);
             else logoSelectedSlots.add(slot);
             renderLogoPhoto();
@@ -2218,7 +2227,7 @@
     logoGridMode = false;
     logoSlotMode = false;
     logoSelectedSlots.clear();
-    logoFilter = 'all';
+    logoFilters.clear();
     logoFilterOpen = false;
     renderLogoPhoto();
     $('logoPhotoDialog').showModal();
@@ -2250,10 +2259,10 @@
     $('logoPhotoSlotEdit').textContent = logoSlotMode ? '완료' : '슬롯편집';
     $('logoPhotoFilters').hidden = false;
     $('logoPhotoFilters').classList.toggle('open', logoFilterOpen);
-    $('logoFilterToggle').classList.toggle('active', logoFilter !== 'all');
+    $('logoFilterToggle').classList.toggle('active', !!logoFilters.size);
     $('logoPhotoDownload').disabled = logoSlotMode ? !logoSelectedSlots.size : !photo;
-    document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => button.classList.toggle('active', button.dataset.filter === logoFilter));
-    $('logoPhotoEmpty').textContent = logoFilter === 'all' ? '등록된 사진이 없습니다' : `${logoFilter === 'photo' ? '사진' : logoFilter.toUpperCase()}이 없습니다`;
+    document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => button.classList.toggle('active', button.dataset.filter === 'all' ? !logoFilters.size : logoFilters.has(button.dataset.filter)));
+    $('logoPhotoEmpty').textContent = !logoFilters.size ? '등록된 사진이 없습니다' : '선택한 종류가 없습니다';
     $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${filledLogoPhotos().length} / ${LOGO_PHOTO_MAX}${logoSelectedSlots.size ? ` · ${logoSelectedSlots.size}개 선택` : ''}` : (photo ? (logoGridMode ? `사진 ${filled.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${filled.length}`) : '0 / 0');
     $('logoSyncStatus').textContent = logoSyncStatus;
     $('logoPhotoDelete').hidden = logoSlotMode ? !logoSelectedSlots.size : (!photo || logoGridMode);
