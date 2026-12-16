@@ -2942,7 +2942,8 @@
           }
         }
       };
-      await Promise.all(Array.from({length:Math.min(8, photos.length)}, () => worker()));
+      const repairConcurrency = document.body.classList.contains('actual-mobile') || document.body.classList.contains('mobile-mode') ? 8 : 16;
+      await Promise.all(Array.from({length:Math.min(repairConcurrency, photos.length)}, () => worker()));
       try { localStorage.setItem('dohwa-note-logo-validated', JSON.stringify(validated)); } catch {}
       if (repaired) {
         await saveLogoPhotosLocal(Date.now());
