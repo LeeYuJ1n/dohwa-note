@@ -830,6 +830,21 @@
     #logoPhotoPrev:active svg{animation:prevNudge .6s ease 1}
     #logoPhotoNext:active svg{animation:nextNudge .6s ease 1}
   }
+  #logoPhotoClose svg{width:22px;height:22px;display:block;margin:auto}
+  #logoPhotoDownload.icon-animating svg path:nth-child(1),#logoPhotoDownload.icon-animating svg path:nth-child(2){animation:downloadArrow .7s ease 1}
+  #logoPhotoDownload.icon-animating svg path:nth-child(3){animation:downloadBase .7s ease 1}
+  #logoPhotoGridToggle.icon-animating svg rect{transform-box:fill-box;transform-origin:center;animation:gridCell .65s ease 1}
+  #logoAlbumToggle.icon-animating svg{transform-origin:50% 85%;animation:folderOpen .7s ease 1}
+  #logoFilterToggle.icon-animating svg{transform-origin:50% 20%;animation:filterPour .7s ease 1}
+  #logoPhotoClose.icon-animating svg{animation:closeTurn .55s ease 1}
+  #logoSlotCancel.icon-animating svg path{stroke-dasharray:24;animation:checkDraw .65s ease 1}
+  #logoPhotoChange.icon-animating svg path:last-child{transform-box:fill-box;transform-origin:center;animation:plusTurn .65s ease 1}
+  #logoPhotoChange.icon-animating svg circle{animation:sunRise .65s ease 1}
+  #logoPhotoDelete.icon-animating svg path:nth-child(1),#logoPhotoDelete.icon-animating svg path:nth-child(2){transform-origin:20% 30%;animation:trashLid .7s ease 1}
+  #logoAlbumDelete.icon-animating svg path:first-child{transform-origin:50% 85%;animation:folderOpen .7s ease 1}
+  #logoAlbumDelete.icon-animating svg path:last-child{transform-box:fill-box;transform-origin:center;animation:albumX .7s ease 1}
+  #logoPhotoPrev.icon-animating svg{animation:prevNudge .6s ease 1}
+  #logoPhotoNext.icon-animating svg{animation:nextNudge .6s ease 1}
 </style>
 </head>
 <body>
@@ -1032,7 +1047,7 @@
     </div>
   </div>
   <div class="logo-photo-actions">
-    <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
+    <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="logo-photo-change" id="logoSlotCancel" type="button" aria-label="취소" title="취소" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg></button>
     <button class="logo-photo-change" id="logoPhotoChange" type="button" aria-label="사진 추가" title="사진 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 18 4.5-4.5 3 3L15 14l3 3"/><path d="M19 3v6M16 6h6"/></svg></button>
     <button class="logo-photo-change" id="logoPhotoDelete" type="button" aria-label="삭제" title="삭제"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span id="logoPhotoDeleteCount"></span></button>
@@ -2398,6 +2413,16 @@
       else logoFilters.add(button.dataset.filter);
       logoPhotoIndex = 0;
       renderLogoPhoto();
+    });
+  });
+  ['logoPhotoDownload','logoPhotoGridToggle','logoAlbumToggle','logoFilterToggle','logoPhotoClose','logoSlotCancel','logoPhotoChange','logoPhotoDelete','logoAlbumDelete','logoPhotoPrev','logoPhotoNext'].forEach(id => {
+    const button = $(id);
+    if (!button) return;
+    button.addEventListener('pointerdown', () => {
+      button.classList.remove('icon-animating');
+      void button.offsetWidth;
+      button.classList.add('icon-animating');
+      setTimeout(() => button.classList.remove('icon-animating'), 800);
     });
   });
   $('logoPhotoPrev').addEventListener('click', () => moveLogoPhoto(-1));
