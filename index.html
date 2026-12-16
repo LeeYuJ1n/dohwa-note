@@ -881,7 +881,6 @@
     </div>
     <div class="logo-filter-menu">
       <button type="button" data-filter="all" class="active">전체</button>
-      <button type="button" data-filter="photo">사진</button>
       <button type="button" data-filter="png">PNG</button>
       <button type="button" data-filter="gif">GIF</button>
       <button type="button" data-filter="mp4">MP4</button>
@@ -2374,7 +2373,7 @@
   function matchesLogoFilter(photo){
     if (!logoFilters.size) return true;
     if (logoFilters.has(logoPhotoType(photo))) return true;
-    if (logoFilters.has('png') && photo?.blob?.type === 'image/png') return true;
+    if (logoFilters.has('png') && logoPhotoType(photo) === 'photo') return true;
     return logoFilters.has('gif') && logoPhotoType(photo) === 'apng';
   }
   function visibleLogoPhotos(){
