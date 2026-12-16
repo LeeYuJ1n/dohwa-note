@@ -255,13 +255,24 @@
   .logo-photo-dialog::backdrop{background:rgba(20,18,35,.72)}
   .logo-photo-dialog img{display:block;margin:0 auto;width:min(94vw,calc((100dvh - 110px)*.611),620px);height:auto;max-width:none;max-height:calc(100dvh - 110px);border-radius:18px;touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
   .logo-photo-dialog img.zoomed{cursor:grab}
-  .logo-photo-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+  .logo-photo-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex-wrap:nowrap;max-width:98vw}
+  .logo-photo-actions button{white-space:nowrap;flex:0 1 auto}
+  .logo-photo-dialog.fullscreen-mode{width:100vw;height:100dvh;max-width:none;max-height:none;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:0}
+  .logo-photo-dialog.fullscreen-mode img{width:auto !important;max-width:100vw;max-height:calc(100dvh - 120px);border-radius:0}
+  @media(max-width:640px){
+    .logo-photo-actions{gap:6px;width:98vw}
+    .logo-photo-close,.logo-photo-nav{width:40px;height:40px;flex:0 0 40px}
+    .logo-photo-change{height:40px;padding:0 10px;font-size:13px}
+  }
+  body.mobile-mode .logo-photo-actions{gap:6px;width:98vw}
+  body.mobile-mode .logo-photo-close,body.mobile-mode .logo-photo-nav{width:40px;height:40px;flex:0 0 40px}
+  body.mobile-mode .logo-photo-change{height:40px;padding:0 10px;font-size:13px}
   .logo-photo-close{display:block;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#333;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   .logo-photo-nav{width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#333;font-size:24px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   .logo-photo-nav:disabled{opacity:.35;cursor:default}
   .logo-photo-empty{display:flex;align-items:center;justify-content:center;width:min(94vw,420px);height:min(60dvh,420px);margin:0 auto;border:2px dashed rgba(255,255,255,.55);border-radius:18px;color:#fff;font-size:18px;font-weight:800}
   .logo-photo-empty[hidden]{display:none}
-  .logo-photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:min(94vw,560px);max-height:calc(100dvh - 150px);overflow-y:auto;margin:0 auto;padding:2px}
+  .logo-photo-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:min(94vw,calc(100dvh - 170px),560px);max-height:min(94vw,calc(100dvh - 170px),560px);overflow-y:auto;margin:0 auto;padding:2px}
   .logo-photo-grid[hidden]{display:none}
   .logo-photo-grid button{padding:0;border:0;border-radius:10px;overflow:hidden;background:transparent;cursor:pointer;aspect-ratio:1}
   .logo-photo-grid img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1910,11 +1921,28 @@
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('logoPhotoDialog').showModal(); } });
   $('logoPhotoClose').addEventListener('click', () => $('logoPhotoDialog').close());
   $('logoPhotoDialog').addEventListener('click', event => { if (event.target === $('logoPhotoDialog')) $('logoPhotoDialog').close(); });
-  $('logoPhotoDialog').addEventListener('close', () => { resetLogoPhotoZoom(); $('brandLogo').blur(); });
+  $('logoPhotoDialog').addEventListener('close', () => {
+    resetLogoPhotoZoom();
+    $('logoPhotoDialog').classList.remove('fullscreen-mode');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    $('brandLogo').blur();
+  });
   const logoPhotoImg = $('logoPhotoImg');
   let logoZoom = 1, logoPanX = 0, logoPanY = 0;
   const logoPointers = new Map();
-  let logoPinchStart = null, logoPanStart = null, logoLastTap = 0;
+  let logoPinchStart = null, logoPanStart = null, logoLastTap = 0, logoTapTimer = null;
+  async function toggleLogoFullscreen(){
+    const dialog = $('logoPhotoDialog');
+    if (dialog.classList.contains('fullscreen-mode')) {
+      dialog.classList.remove('fullscreen-mode');
+      if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch {} }
+    } else {
+      dialog.classList.add('fullscreen-mode');
+      if (dialog.requestFullscreen && !document.fullscreenElement) {
+        try { await dialog.requestFullscreen(); } catch {}
+      }
+    }
+  }
   function applyLogoPhotoZoom(animate = false){
     logoPhotoImg.style.transition = animate ? 'transform .22s ease' : 'none';
     logoPhotoImg.style.transform = `translate(${logoPanX}px,${logoPanY}px) scale(${logoZoom})`;
@@ -1983,8 +2011,13 @@
         moveLogoPhoto(swipeX < 0 ? 1 : -1);
       } else if (wasSingle && !moved && event.type === 'pointerup') {
         const now = Date.now();
-        if (now - logoLastTap < 320) { toggleLogoPhotoZoom(); logoLastTap = 0; }
-        else logoLastTap = now;
+        if (now - logoLastTap < 320) {
+          clearTimeout(logoTapTimer); logoTapTimer = null;
+          toggleLogoPhotoZoom(); logoLastTap = 0;
+        } else {
+          logoLastTap = now;
+          logoTapTimer = setTimeout(() => { logoTapTimer = null; toggleLogoFullscreen(); }, 330);
+        }
       }
     }
   };
@@ -2018,7 +2051,7 @@
       img.alt = `${index + 1}번째 사진`;
       img.loading = 'lazy';
       button.appendChild(img);
-      button.addEventListener('click', () => { logoPhotoIndex = index; logoGridMode = false; renderLogoPhoto(); });
+      button.addEventListener('click', () => { logoPhotoIndex = index; logoGridMode = false; renderLogoPhoto(); if (!$('logoPhotoDialog').classList.contains('fullscreen-mode')) toggleLogoFullscreen(); });
       grid.appendChild(button);
     });
   }
