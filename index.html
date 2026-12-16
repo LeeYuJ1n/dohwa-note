@@ -2046,17 +2046,18 @@
   moneyColorToggle.addEventListener('change', () => {
     showMoneyColors = moneyColorToggle.checked;
     localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
-        localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
     markSettingChanged('showMoneyColors');
     applyMoneyColors();
-
+    scheduleSync();
+  });
+  applyMoneyColors();
   let showNmaxMenu = localStorage.getItem('dohwa-note-show-nmax-menu') !== 'off';
   const nmaxMenuToggle = $('nmaxMenuToggle');
   function applyNmaxMenu(){
     nmaxMenuToggle.checked = showNmaxMenu;
     const tab = document.querySelector('.tab[data-view="nmax"]');
     if (tab) tab.hidden = !showNmaxMenu;
-    if (!showNmaxMenu && document.querySelector('.tab[data-view="nmax"]')?.classList.contains('active')) switchView('settings');
+    if (!showNmaxMenu && tab?.classList.contains('active')) switchView('settings');
   }
   nmaxMenuToggle.addEventListener('change', () => {
     showNmaxMenu = nmaxMenuToggle.checked;
@@ -2066,9 +2067,6 @@
     scheduleSync();
   });
   applyNmaxMenu();
-    scheduleSync();
-  });
-  applyMoneyColors();
   function applyCurrencyUnit(){
     const symbol = currencyUnit === 'symbol';
     $('currencyWon').classList.toggle('active', !symbol);
