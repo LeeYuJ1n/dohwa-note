@@ -2691,7 +2691,7 @@
     $('nmaxWeeklyRange').textContent = `${start.getMonth()+1}/${start.getDate()} ~ ${end.getMonth()+1}/${end.getDate()} · ${weekly.length}일 기록`;
     const recent = nmaxData.records.filter(record=>!record.deletedAt).slice(-7).reverse();
     $('nmaxRecordList').innerHTML = recent.length ? recent.map(record =>
-      `<div class="nmax-record"><span>${record.date} · ${formatNmaxNumber(record.distanceKm,1)}km · ${formatNmaxNumber(record.efficiencyKmL,1)}km/L</span><span class="nmax-record-actions"><button type="button" data-nmax-edit="${record.id}">수정</button><button type="button" data-nmax-delete="${record.id}">삭제</button></span></div>`
+      `<div class="nmax-record"><span>${record.date} (${'일월화수목금토'[parseDate(record.date).getDay()]}) · ${formatNmaxNumber(record.distanceKm,1)}km · ${formatNmaxNumber(record.efficiencyKmL,1)}km/L</span><span class="nmax-record-actions"><button type="button" data-nmax-edit="${record.id}">수정</button><button type="button" data-nmax-delete="${record.id}">삭제</button></span></div>`
     ).join('') : '<span class="nmax-empty">아직 주행 기록이 없어요.</span>';
     document.querySelectorAll('[data-nmax-edit]').forEach(button => button.addEventListener('click', () => {
       const record = nmaxData.records.find(item=>item.id===button.dataset.nmaxEdit);
