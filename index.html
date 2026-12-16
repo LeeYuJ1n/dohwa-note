@@ -1439,7 +1439,10 @@
       if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) view = new Date(d.getFullYear(), d.getMonth(), 1);
       const memoId = event.target.closest('[data-memo-id]')?.dataset.memoId;
       render();
-      if (memoId) {
+      const isMobile = document.body.classList.contains('actual-mobile') || document.body.classList.contains('mobile-mode');
+      if (isMobile) {
+        requestAnimationFrame(() => document.querySelector('.panel.side')?.scrollIntoView({behavior:'smooth', block:'start'}));
+      } else if (memoId) {
         const memo = memos.find(m => m.id === memoId);
         if (memo) openDetail(memo, selectedKey);
       }
