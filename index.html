@@ -2710,7 +2710,7 @@
       setLogoPreviewDrag(0);
     }, 230);
   }
-  $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; logoSlotMode = false; logoSelectedSlots.clear(); renderLogoPhoto(); });
+  $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; logoSlotMode = false; logoSelectedSlots.clear(); renderLogoPhoto(); if (logoGridMode) repairAllLogoPhotos().catch(() => {}); });
   $('logoSlotCancel').addEventListener('click', () => { logoSlotMode = false; logoGridMode = true; logoSelectedSlots.clear(); renderLogoPhoto(); });
   const selectLogoAlbum = collection => {
     logoCollection = collection;
@@ -2719,6 +2719,7 @@
     logoSelectedSlots.clear();
     logoAlbumOpen = false;
     renderLogoPhoto();
+    repairAllLogoPhotos().catch(() => {});
   };
   $('logoAlbumToggle').addEventListener('click', () => { logoAlbumOpen = !logoAlbumOpen; logoFilterOpen = false; renderLogoPhoto(); });
   $('logoMainToggle').addEventListener('click', () => selectLogoAlbum('main'));
@@ -2852,6 +2853,45 @@
     }
     if (!saved?.dataUrl) throw new Error('photo data missing');
     return (await fetch(saved.dataUrl)).blob();
+  }
+  let logoRepairRunning = false;
+  async function repairAllLogoPhotos(){
+    if (logoRepairRunning) return;
+    const token = localStorage.getItem('dohwa-note-github-token') || '';
+    if (!token) return;
+    logoRepairRunning = true;
+    try {
+      const photos = [...logoCollections.main, ...logoCollections.isegye, ...logoCollections.extra].filter(photo => photo && photo.id !== 'default');
+      let repaired = 0, checked = 0;
+      for (const photo of photos) {
+        checked++;
+        let valid = false;
+        try {
+          if (photo.blob && photo.blob.size > 0) {
+            if (isLogoVideo(photo) || photo.blob.type === 'image/gif') valid = true;
+            else { const bitmap = await createImageBitmap(photo.blob); bitmap.close?.(); valid = true; }
+          }
+        } catch {}
+        if (!valid) {
+          try {
+            photo.blob = await fetchSyncPhotoBlob(photo, token);
+            logoThumbCache.delete(photo.id);
+            if (photo.url) URL.revokeObjectURL(photo.url);
+            photo.url = URL.createObjectURL(photo.blob);
+            repaired++;
+          } catch {}
+        }
+        if (checked % 10 === 0) {
+          logoSyncStatus = `사진 복구 확인 중 · ${checked} / ${photos.length}장`;
+          const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus;
+        }
+      }
+      if (repaired) {
+        await saveLogoPhotosLocal(Date.now());
+        logoSyncStatus = `사진 ${repaired}장 복구 완료`;
+        renderLogoPhoto();
+      }
+    } finally { logoRepairRunning = false; }
   }
   async function uploadLogoPhotos(updatedAt){
     const token = localStorage.getItem('dohwa-note-github-token') || '';
