@@ -789,6 +789,7 @@
   <div class="logo-photo-empty" id="logoPhotoEmpty" hidden>등록된 사진이 없습니다</div>
   <div class="logo-photo-grid" id="logoPhotoGrid" hidden></div>
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
+  <div class="logo-photo-counter" id="logoSyncStatus" style="font-size:12px;opacity:.75"></div>
   <div class="logo-photo-actions">
     <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
     <button class="logo-photo-change" id="logoPhotoSlotEdit" type="button">슬롯편집</button>
@@ -2058,6 +2059,7 @@
   let logoGridMode = false;
   let logoSlotMode = false;
   let logoSelectedSlots = new Set();
+  let logoSyncStatus = '';
   let logoAddSlotIndex = null;
   const LOGO_PHOTO_MAX = 100;
   function logoPhotoSrc(photo){
@@ -2141,6 +2143,7 @@
     $('logoPhotoGridToggle').hidden = logoSlotMode;
     $('logoPhotoSlotEdit').textContent = logoSlotMode ? '완료' : '슬롯편집';
     $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${filled.length} / ${LOGO_PHOTO_MAX}${logoSelectedSlots.size ? ` · ${logoSelectedSlots.size}개 선택` : ''}` : (photo ? (logoGridMode ? `사진 ${filled.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${filled.length}`) : '0 / 0');
+    $('logoSyncStatus').textContent = logoSyncStatus;
     $('logoPhotoDelete').hidden = logoSlotMode ? !logoSelectedSlots.size : (!photo || logoGridMode);
     $('logoPhotoDelete').textContent = logoSlotMode && logoSelectedSlots.size > 1 ? `${logoSelectedSlots.size}개 삭제` : '삭제';
     resetLogoPhotoZoom();
@@ -2250,6 +2253,8 @@
       const retryCurrent = await fetch(api,{headers});
       if (retryCurrent.ok) response = await put((await retryCurrent.json()).sha);
     }
+    logoSyncStatus = response.ok ? `사진 동기화 업로드 완료 · ${filledLogoPhotos().length}장` : `사진 동기화 업로드 실패 (${response.status})`;
+    renderLogoPhoto();
     return response.ok;
   }
   let logoPhotoCheckedAt = 0;
@@ -2268,10 +2273,29 @@
       }
       const remote = await response.json();
       const localUpdatedAt = Number(localStorage.getItem(LOGO_PHOTO_META_KEY) || 0);
-      if (remote.updatedAt < localUpdatedAt) { uploadLogoPhotos(localUpdatedAt).catch(() => {}); return; }
-      if (remote.updatedAt === localUpdatedAt) return;
       const remotePhotos = remote.photos || (remote.dataUrl ? [{id:'legacy', dataUrl:remote.dataUrl}] : null);
       if (!remotePhotos) return;
+      const remoteCount = remotePhotos.filter(Boolean).length;
+      logoSyncStatus = `사진 동기화 확인 · 저장소 ${remoteCount}장 / 이 기기 ${filledLogoPhotos().length}장`;
+      if (remote.updatedAt <= localUpdatedAt) {
+        const localIds = new Set(filledLogoPhotos().map(photo => photo.id));
+        const missing = remotePhotos.map((photo,index) => ({photo,index})).filter(({photo}) => photo && !localIds.has(photo.id));
+        if (!missing.length) {
+          if (filledLogoPhotos().length > remoteCount) uploadLogoPhotos(localUpdatedAt).catch(() => {});
+          renderLogoPhoto();
+          return;
+        }
+        for (const {photo,index} of missing) {
+          const restored = photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : {id:photo.id, blob:await (await fetch(photo.dataUrl)).blob()};
+          const target = !logoSlots[index] ? index : logoSlots.findIndex(item => !item);
+          if (target >= 0) logoSlots[target] = restored;
+        }
+        const mergedAt = Date.now();
+        await saveLogoPhotosLocal(mergedAt);
+        renderLogoPhoto();
+        uploadLogoPhotos(mergedAt).catch(() => {});
+        return;
+      }
       const added = [];
       for (const photo of remotePhotos) {
         if (!photo) added.push(null);
