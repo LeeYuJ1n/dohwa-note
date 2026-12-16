@@ -852,6 +852,9 @@
   #memoDialog .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
   #memoDialog .grid2>*{min-width:0}
   #fieldRepeat,#fieldRepeatEnd{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;height:54px!important}
+  .repeat-end-wrap{position:relative;width:100%;height:54px;box-sizing:border-box;border:1px solid #dfe3ee;border-radius:12px;background:#fff;overflow:hidden}
+  #fieldRepeatEndText{position:absolute;inset:0;display:flex;align-items:center;padding:0 14px;pointer-events:none;color:#222}
+  #fieldRepeatEnd{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;margin:0!important;padding:0!important;border:0!important}
 </style>
 </head>
 <body>
@@ -1130,7 +1133,7 @@
       </div>
       <div>
         <label for="fieldRepeatEnd">반복 종료일</label>
-        <input id="fieldRepeatEnd" type="date">
+        <div class="repeat-end-wrap"><span id="fieldRepeatEndText"></span><input id="fieldRepeatEnd" type="date"></div>
       </div>
     </div>
     <p class="hint">종료일을 비워두면 계속 반복돼요. 반복 메모를 수정·삭제하면 전체 반복 일정에 적용돼요.</p>
@@ -1892,6 +1895,7 @@
     updateMoneyLabels();
     $('fieldRepeat').value = memo?.repeat || 'none';
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
+  updateRepeatEndText();
     $('fieldDone').checked = memo ? isDone(memo, selectedKey) : false;
     $('memoDialog').showModal();
     $('memoDialog').focus({preventScroll:true});
