@@ -813,6 +813,23 @@
   @keyframes albumX{0%,100%{transform:scale(1) rotate(0)}45%{transform:scale(1.35) rotate(90deg)}}
   @keyframes prevNudge{0%,100%{transform:translateX(0)}45%{transform:translateX(-4px)}}
   @keyframes nextNudge{0%,100%{transform:translateX(0)}45%{transform:translateX(4px)}}
+  #logoPhotoClose{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;line-height:1!important;text-align:center}
+  @media (hover:none), (pointer:coarse){
+    #logoPhotoDownload:active svg path:nth-child(1),#logoPhotoDownload:active svg path:nth-child(2){animation:downloadArrow .7s ease 1}
+    #logoPhotoDownload:active svg path:nth-child(3){animation:downloadBase .7s ease 1}
+    #logoPhotoGridToggle:active svg rect{transform-box:fill-box;transform-origin:center;animation:gridCell .65s ease 1}
+    #logoAlbumToggle:active svg{transform-origin:50% 85%;animation:folderOpen .7s ease 1}
+    #logoFilterToggle:active svg{transform-origin:50% 20%;animation:filterPour .7s ease 1}
+    #logoPhotoClose:active{animation:closeTurn .55s ease 1}
+    #logoSlotCancel:active svg path{stroke-dasharray:24;animation:checkDraw .65s ease 1}
+    #logoPhotoChange:active svg path:last-child{transform-box:fill-box;transform-origin:center;animation:plusTurn .65s ease 1}
+    #logoPhotoChange:active svg circle{animation:sunRise .65s ease 1}
+    #logoPhotoDelete:active svg path:nth-child(1),#logoPhotoDelete:active svg path:nth-child(2){transform-origin:20% 30%;animation:trashLid .7s ease 1}
+    #logoAlbumDelete:active svg path:first-child{transform-origin:50% 85%;animation:folderOpen .7s ease 1}
+    #logoAlbumDelete:active svg path:last-child{transform-box:fill-box;transform-origin:center;animation:albumX .7s ease 1}
+    #logoPhotoPrev:active svg{animation:prevNudge .6s ease 1}
+    #logoPhotoNext:active svg{animation:nextNudge .6s ease 1}
+  }
 </style>
 </head>
 <body>
