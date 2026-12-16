@@ -2362,6 +2362,7 @@
   let logoSlotMode = false;
   let logoSelectedSlots = new Set();
   let logoSyncStatus = '';
+  let logoPhotoUploading = false;
   let logoFilters = new Set();
   let logoFilterOpen = false;
   let logoAlbumOpen = false;
@@ -2817,7 +2818,7 @@
     await Promise.all(Array.from({length:Math.min(4, entries.length)}, () => uploadWorker()));
     if (failedResponse) return failedResponse;
     let lastResponse;
-    for (let attempt = 0; attempt < 8; attempt++) {
+    for (let attempt = 0; attempt < 20; attempt++) {
       const ref = await call('GET', `${base}/git/ref/heads/main`, null, 'ref');
       if (!ref.data) return ref.response;
       const commitSha = ref.data.object.sha;
@@ -2830,7 +2831,7 @@
       const update = await call('PATCH', `${base}/git/refs/heads/main`, {sha:newCommit.data.sha}, 'ref-update');
       if (update.data) return update.response;
       lastResponse = update.response;
-      await new Promise(resolve => setTimeout(resolve, 250 + attempt * 250));
+      await new Promise(resolve => setTimeout(resolve, 150 + Math.random() * 350 + attempt * 100));
     }
     return lastResponse;
   }
@@ -2965,7 +2966,8 @@
   }
   async function uploadLogoPhotos(updatedAt){
     const token = localStorage.getItem('dohwa-note-github-token') || '';
-    if (!token) return false;
+    if (!token || logoPhotoUploading) return false;
+    logoPhotoUploading = true;
     try {
       const entries = [];
       for (const photo of [...logoCollections.main, ...logoCollections.isegye, ...logoCollections.extra]) {
@@ -3008,6 +3010,9 @@
       logoSyncStatus = `사진 동기화 업로드 실패 (연결 확인: ${error.message || error}) · 눌러서 재시도`;
       renderLogoPhoto();
       return false;
+    } finally {
+      logoPhotoUploading = false;
+      if (typeof syncNow === 'function') setTimeout(() => syncNow(true), 300);
     }
   }
   let logoPhotoCheckedAt = 0;
@@ -3548,6 +3553,7 @@
   async function syncNow(quiet = false){
     const token = syncToken();
     if (!token) return;
+    if (logoPhotoUploading) { syncQueued = true; return; }
     if (syncing) { if (!quiet || syncDirty) syncQueued = true; return; }
     syncing = true;
     if (!quiet) setSyncStatus('동기화 중이에요…');
