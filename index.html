@@ -259,6 +259,8 @@
   .logo-photo-close{display:block;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#333;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   .logo-photo-nav{width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#333;font-size:24px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   .logo-photo-nav:disabled{opacity:.35;cursor:default}
+  .logo-photo-empty{display:flex;align-items:center;justify-content:center;width:min(94vw,420px);height:min(60dvh,420px);margin:0 auto;border:2px dashed rgba(255,255,255,.55);border-radius:18px;color:#fff;font-size:18px;font-weight:800}
+  .logo-photo-empty[hidden]{display:none}
   .logo-photo-counter{margin-top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
   .logo-photo-change{height:44px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
@@ -758,11 +760,12 @@
 
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
   <img id="logoPhotoImg" src="logo-photo.svg" alt="도화가 사진">
+  <div class="logo-photo-empty" id="logoPhotoEmpty" hidden>등록된 사진이 없습니다</div>
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
   <div class="logo-photo-actions">
     <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
     <button class="logo-photo-change" id="logoPhotoChange" type="button">사진 추가</button>
-    <button class="logo-photo-change" id="logoPhotoDelete" type="button" hidden>삭제</button>
+    <button class="logo-photo-change" id="logoPhotoDelete" type="button">삭제</button>
     <button class="logo-photo-nav" id="logoPhotoPrev" type="button" aria-label="이전 사진">‹</button>
     <button class="logo-photo-nav" id="logoPhotoNext" type="button" aria-label="다음 사진">›</button>
   </div>
@@ -1992,11 +1995,13 @@
   function renderLogoPhoto(){
     logoPhotoIndex = Math.max(0, Math.min(logoPhotos.length - 1, logoPhotoIndex));
     const photo = logoPhotos[logoPhotoIndex];
-    logoPhotoImg.src = photo.src || URL.createObjectURL(photo.blob);
-    $('logoPhotoCounter').textContent = `${logoPhotoIndex + 1} / ${logoPhotos.length}`;
-    $('logoPhotoPrev').disabled = logoPhotoIndex === 0;
-    $('logoPhotoNext').disabled = logoPhotoIndex === logoPhotos.length - 1;
-    $('logoPhotoDelete').hidden = photo.id === 'default';
+    logoPhotoImg.hidden = !photo;
+    $('logoPhotoEmpty').hidden = !!photo;
+    if (photo) logoPhotoImg.src = photo.src || URL.createObjectURL(photo.blob);
+    $('logoPhotoCounter').textContent = photo ? `${logoPhotoIndex + 1} / ${logoPhotos.length}` : '0 / 0';
+    $('logoPhotoPrev').disabled = !photo || logoPhotoIndex === 0;
+    $('logoPhotoNext').disabled = !photo || logoPhotoIndex === logoPhotos.length - 1;
+    $('logoPhotoDelete').hidden = !photo;
     resetLogoPhotoZoom();
   }
   function moveLogoPhoto(direction){
@@ -2025,7 +2030,7 @@
   }
   async function saveLogoPhotosLocal(updatedAt){
     const db = await logoPhotoDb();
-    const added = logoPhotos.filter(photo => photo.id !== 'default').map(photo => ({id:photo.id, blob:photo.blob}));
+    const added = logoPhotos.map(photo => photo.id === 'default' ? {id:'default'} : {id:photo.id, blob:photo.blob});
     await new Promise((resolve,reject) => {
       const tx = db.transaction('files','readwrite');
       tx.objectStore('files').put(added,'logoPhotos');
@@ -2040,7 +2045,11 @@
         const legacy = await idbGet('logoPhoto');
         if (legacy) added = [{id:'legacy', blob:legacy}];
       }
-      if (added?.length) logoPhotos = [{id:'default', src:'logo-photo.svg'}, ...added];
+      if (Array.isArray(added)) {
+        const restored = added.map(photo => photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : photo);
+        const isFullList = added.some(photo => photo.id === 'default') || added.length === 0;
+        logoPhotos = isFullList ? restored : [{id:'default', src:'logo-photo.svg'}, ...restored];
+      }
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
   }
@@ -2061,8 +2070,8 @@
     const current = await fetch(api,{headers});
     if (current.ok) sha = (await current.json()).sha;
     const photos = [];
-    for (const photo of logoPhotos.filter(item => item.id !== 'default')) {
-      photos.push({id:photo.id, dataUrl:await blobToDataUrl(photo.blob)});
+    for (const photo of logoPhotos) {
+      photos.push(photo.id === 'default' ? {id:'default'} : {id:photo.id, dataUrl:await blobToDataUrl(photo.blob)});
     }
     const payload = JSON.stringify({updatedAt, photos});
     const response = await fetch(api,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'로고 사진 목록 변경',content:btoa(payload),...(sha?{sha}:{})})});
@@ -2085,9 +2094,10 @@
       if (!remotePhotos) return;
       const added = [];
       for (const photo of remotePhotos) {
-        added.push({id:photo.id, blob:await (await fetch(photo.dataUrl)).blob()});
+        if (photo.id === 'default') added.push({id:'default', src:'logo-photo.svg'});
+        else added.push({id:photo.id, blob:await (await fetch(photo.dataUrl)).blob()});
       }
-      logoPhotos = [{id:'default', src:'logo-photo.svg'}, ...added];
+      logoPhotos = remote.photos ? added : [{id:'default', src:'logo-photo.svg'}, ...added];
       logoPhotoIndex = Math.min(logoPhotoIndex, logoPhotos.length - 1);
       await saveLogoPhotosLocal(remote.updatedAt);
       renderLogoPhoto();
@@ -2125,7 +2135,7 @@
     } catch { alert('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해주세요.'); }
   });
   $('logoPhotoDelete').addEventListener('click', async () => {
-    if (logoPhotos[logoPhotoIndex].id === 'default') return;
+    if (!logoPhotos.length) return;
     if (!confirm('이 사진을 삭제할까요?')) return;
     logoPhotos.splice(logoPhotoIndex,1);
     logoPhotoIndex = Math.max(0, logoPhotoIndex - 1);
