@@ -2356,7 +2356,6 @@
   });
   const LOGO_PHOTO_META_KEY = 'dohwa-note-logo-photo-updated-at';
   let logoSlots = Array(100).fill(null);
-  logoSlots[0] = {id:'default', src:'logo-photo.svg'};
   const logoCollections = {main:logoSlots, isegye:Array(100).fill(null), extra:Array(100).fill(null)};
   let logoCollection = 'main';
   let logoAlbumDeleteId = null;
@@ -2398,7 +2397,7 @@
       menu.appendChild(button);
     });
   }
-  function filledLogoPhotos(){ return logoSlots.filter(Boolean); }
+  function filledLogoPhotos(){ return logoSlots.filter(photo => photo && photo.id !== 'default'); }
   function setLogoSlots(list, sparse = false, collection = logoCollection){
     const slots = Array(100).fill(null);
     list.slice(0,100).forEach((photo,index) => { slots[index] = photo; });
@@ -2875,6 +2874,23 @@
     });
     localStorage.setItem(LOGO_PHOTO_META_KEY, String(updatedAt));
   }
+  async function migrateDefaultLogoPhoto(){
+    const token = localStorage.getItem('dohwa-note-github-token') || '';
+    const targets = [];
+    Object.values(logoCollections).forEach(slots => slots.forEach((photo,index) => { if (photo?.id === 'default') targets.push([slots,index]); }));
+    if (!token || !targets.length) return;
+    try {
+      const text = await (await fetch('https://raw.githubusercontent.com/LeeYuJ1n/dohwa-note/737adf0fb5f9447058718531687887122102d745/logo-photo.svg')).text();
+      const match = text.match(/data:image\/[^"']+/);
+      if (!match) return;
+      const blob = await (await fetch(match[0])).blob();
+      targets.forEach(([slots,index]) => { slots[index] = {id:'default-private', blob}; });
+      const updatedAt = Date.now();
+      await saveLogoPhotosLocal(updatedAt);
+      renderLogoPhoto();
+      uploadLogoPhotos(updatedAt).catch(() => {});
+    } catch {}
+  }
   async function loadLogoPhotoLocal(){
     try {
       let added = await idbGet('logoPhotos');
@@ -2883,7 +2899,7 @@
         if (legacy) added = [{id:'legacy', blob:legacy}];
       }
       if (added?.full) {
-        const restore = list => (list || []).map(photo => !photo ? null : (photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : photo));
+        const restore = list => (list || []).map(photo => !photo ? null : (photo.id === 'default' ? {id:'default'} : photo));
         if (Array.isArray(added.albums) && added.albums.length) logoAlbums = added.albums;
         logoAlbums.forEach(album => ensureLogoAlbum(album.id, album.name));
         if (added.collections) Object.entries(added.collections).forEach(([id,list]) => { ensureLogoAlbum(id); setLogoSlots(restore(list), true, id); });
@@ -2894,7 +2910,7 @@
         }
         logoSlots = logoCollections[logoCollection];
       } else if (Array.isArray(added)) {
-        setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
+        setLogoSlots(added);
       }
       try {
         const db = await logoPhotoDb();
@@ -3170,7 +3186,7 @@
           const localIds = new Set(localSlots.filter(Boolean).map(photo => photo.id));
           for (const [index,photo] of remotePhotos.entries()) {
             if (!photo || localIds.has(photo.id)) continue;
-            const restored = photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : {id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)};
+            const restored = photo.id === 'default' ? {id:'default'} : {id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)};
             const target = !localSlots[index] ? index : localSlots.findIndex(item => !item);
             if (target >= 0) { localSlots[target] = restored; changed = true; }
           }
@@ -3178,7 +3194,7 @@
           const localById = new Map(localSlots.filter(Boolean).map(photo => [photo.id, photo]));
           const added = await Promise.all(remotePhotos.map(async photo => {
             if (!photo) return null;
-            if (photo.id === 'default') return {id:'default', src:'logo-photo.svg'};
+            if (photo.id === 'default') return {id:'default'};
             if (localById.has(photo.id)) return localById.get(photo.id);
             return {id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)};
           }));
@@ -3310,7 +3326,7 @@
     uploadLogoPhotos(updatedAt).catch(() => {});
   });
   $('brandLogo').addEventListener('click', downloadLogoPhoto);
-  loadLogoPhotoLocal().then(downloadLogoPhoto);
+  loadLogoPhotoLocal().then(async () => { await migrateDefaultLogoPhoto(); await downloadLogoPhoto(); await migrateDefaultLogoPhoto(); });
 
 
   const NMAX_STORAGE_KEY = 'dohwa-note-nmax';
