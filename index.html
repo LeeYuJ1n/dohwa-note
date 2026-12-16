@@ -510,6 +510,20 @@
   @keyframes tabLiquidWobble{0%{scale:1.18 .78}35%{scale:.92 1.12}60%{scale:1.07 .94}80%{scale:.98 1.04}100%{scale:1 1}}
   .tabs .tab{position:relative;z-index:1}
   .tabs .tab.active{color:#fff;background:transparent;box-shadow:none}
+  .goal-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end;margin:14px 0 18px}
+  .goal-form label{display:grid;gap:6px;font-size:13px;font-weight:800;color:#555b70}
+  .goal-list{display:grid;gap:12px}
+  .goal-card{border:1px solid #eceaf6;border-radius:16px;padding:16px;background:#fbfaff}
+  .goal-card-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+  .goal-card h3{margin:0;font-size:18px}
+  .goal-percent{font-size:22px;font-weight:900;color:var(--accent);white-space:nowrap}
+  .goal-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;color:#666d82;font-size:13px;font-weight:700}
+  .goal-progress{height:12px;border-radius:999px;background:#e9e5f7;overflow:hidden;margin-top:12px}
+  .goal-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#8b6cff,#6f4df0);transition:width .45s cubic-bezier(.2,1.4,.3,1)}
+  .goal-actions{display:flex;gap:6px;margin-top:12px}
+  @media (max-width:640px){.goal-form{grid-template-columns:1fr}.goal-form button{width:100%}}
+  body.mobile-mode .goal-form{grid-template-columns:1fr}
+  body.mobile-mode .goal-form button{width:100%}
   @media(max-width:640px){
     .tabs{width:100%;margin:2px 0 0;padding:4px}
     .tabs .tab{flex:1;min-width:0;padding:9px 8px}
@@ -789,7 +803,14 @@
   </section>
   <section class="panel goal-view" id="goalView" hidden>
     <h2>목표</h2>
-    <p class="muted">아직 등록된 목표가 없습니다.</p>
+    <form class="goal-form" id="goalForm">
+      <input type="hidden" id="goalId">
+      <label>제목<input id="goalTitle" placeholder="목표 제목" required></label>
+      <label>목표 금액<input id="goalAmount" inputmode="numeric" placeholder="0" required></label>
+      <label>완성 퍼센트<input id="goalPercent" type="number" min="0" max="100" step="0.1" placeholder="0" required></label>
+      <button class="primary" id="goalSave" type="submit">목표 저장</button>
+    </form>
+    <div class="goal-list" id="goalList"></div>
   </section>
   <section class="panel nmax-view" id="nmaxView" hidden>
     <h2>NMAX125</h2>
@@ -3197,6 +3218,81 @@
     $('syncConnect').style.flex = connected ? '1' : '';
     if (!connected) $('syncToken').placeholder = 'GitHub 동기화 토큰';
   }
+  const GOAL_STORAGE_KEY = 'dohwa-note-goals';
+  let goalsData = [];
+  try { goalsData = JSON.parse(localStorage.getItem(GOAL_STORAGE_KEY) || '[]'); } catch { goalsData = []; }
+  if (!Array.isArray(goalsData)) goalsData = [];
+  function normalizeGoals(list){
+    return (Array.isArray(list) ? list : []).filter(g => g && g.id).map(g => ({
+      id:String(g.id), title:String(g.title || ''), amount:Math.max(0, Number(g.amount || 0)),
+      percent:Math.min(100, Math.max(0, Number(g.percent || 0))),
+      updatedAt:Number(g.updatedAt || 0), deletedAt:g.deletedAt ? Number(g.deletedAt) : null
+    }));
+  }
+  function mergeGoals(local, remote){
+    const byId = new Map();
+    [...normalizeGoals(remote), ...normalizeGoals(local)].forEach(goal => {
+      const old = byId.get(goal.id);
+      if (!old || goal.updatedAt >= old.updatedAt) byId.set(goal.id, goal);
+    });
+    return [...byId.values()].sort((a,b) => (a.updatedAt - b.updatedAt) || a.title.localeCompare(b.title));
+  }
+  goalsData = normalizeGoals(goalsData);
+  function saveGoals(){
+    localStorage.setItem(GOAL_STORAGE_KEY, JSON.stringify(goalsData));
+    renderGoals();
+    scheduleSync();
+  }
+  function renderGoals(){
+    const list = $('goalList');
+    if (!list) return;
+    const visible = goalsData.filter(g => !g.deletedAt);
+    if (!visible.length) { list.innerHTML = '<p class="muted">아직 등록된 목표가 없습니다.</p>'; return; }
+    list.innerHTML = visible.map(goal => {
+      const current = Math.round(goal.amount * goal.percent / 100);
+      const remain = Math.max(0, goal.amount - current);
+      return `<article class="goal-card">
+        <div class="goal-card-top"><h3>${escapeHtml(goal.title)}</h3><div class="goal-percent">${goal.percent}%</div></div>
+        <div class="goal-progress"><div class="goal-progress-fill" style="width:${goal.percent}%"></div></div>
+        <div class="goal-meta"><span>목표 금액 ${formatWon(goal.amount)}</span><span>완성 금액 ${formatWon(current)}</span><span>남은 금액 ${formatWon(remain)}</span></div>
+        <div class="goal-actions"><button type="button" data-goal-edit="${goal.id}">수정</button><button type="button" data-goal-delete="${goal.id}">삭제</button></div>
+      </article>`;
+    }).join('');
+    list.querySelectorAll('[data-goal-edit]').forEach(btn => btn.addEventListener('click', () => {
+      const goal = goalsData.find(g => g.id === btn.dataset.goalEdit);
+      if (!goal) return;
+      $('goalId').value = goal.id;
+      $('goalTitle').value = goal.title;
+      $('goalAmount').value = goal.amount.toLocaleString('ko-KR');
+      $('goalPercent').value = goal.percent;
+      $('goalSave').textContent = '목표 수정 저장';
+      $('goalTitle').focus();
+    }));
+    list.querySelectorAll('[data-goal-delete]').forEach(btn => btn.addEventListener('click', () => {
+      const goal = goalsData.find(g => g.id === btn.dataset.goalDelete);
+      if (!goal || !confirm(`“${goal.title}” 목표를 삭제할까요?`)) return;
+      goal.deletedAt = Date.now(); goal.updatedAt = Date.now();
+      saveGoals();
+    }));
+  }
+  $('goalAmount').addEventListener('input', event => formatMoneyInput(event.target));
+  $('goalForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const id = $('goalId').value;
+    const goal = {
+      id:id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+      title:$('goalTitle').value.trim(),
+      amount:Math.max(0, Number($('goalAmount').value.replace(/,/g,'') || 0)),
+      percent:Math.min(100, Math.max(0, Number($('goalPercent').value || 0))),
+      updatedAt:Date.now(), deletedAt:null
+    };
+    if (!goal.title || !goal.amount) return;
+    const index = goalsData.findIndex(g => g.id === goal.id);
+    if (index >= 0) goalsData[index] = goal; else goalsData.push(goal);
+    event.target.reset(); $('goalId').value = ''; $('goalSave').textContent = '목표 저장';
+    saveGoals();
+  });
+  renderGoals();
   function scheduleSync(){
     syncDirty = true;
     if (!syncToken()) return;
@@ -3234,6 +3330,7 @@
       let remote = [];
       let remoteSettings = null;
       let remoteNmax = null;
+      let remoteGoals = null;
       let sha = null;
       const refHeaders = {...headers};
       if (quiet && syncEtag && !syncDirty) refHeaders['If-None-Match'] = syncEtag;
@@ -3262,6 +3359,7 @@
             remote = Array.isArray(parsed.memos) ? parsed.memos : [];
             remoteSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : null;
             remoteNmax = parsed.nmax && typeof parsed.nmax === 'object' ? parsed.nmax : null;
+            remoteGoals = Array.isArray(parsed.goals) ? parsed.goals : null;
           }
         }
         lastRemoteCommitSha = commitSha;
@@ -3319,14 +3417,18 @@
       localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
       const merged = mergeMemos(memos, remote);
       const mergedNmax = mergeNmax(nmaxData, remoteNmax);
-      const mergedPayload = {memos:merged, settings:mergedSettings, nmax:mergedNmax};
-      const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings, nmax:remoteNmax ? normalizeNmax(remoteNmax) : null};
+      const mergedGoals = mergeGoals(goalsData, remoteGoals || []);
+      const mergedPayload = {memos:merged, settings:mergedSettings, nmax:mergedNmax, goals:mergedGoals};
+      const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings, nmax:remoteNmax ? normalizeNmax(remoteNmax) : null, goals:remoteGoals ? normalizeGoals(remoteGoals) : null};
       const mergedText = JSON.stringify(mergedPayload, null, 2);
       const remoteText = JSON.stringify(remotePayload, null, 2);
       memos = merged;
       nmaxData = mergedNmax;
+      goalsData = mergedGoals;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
       localStorage.setItem(NMAX_STORAGE_KEY, JSON.stringify(nmaxData));
+      localStorage.setItem(GOAL_STORAGE_KEY, JSON.stringify(goalsData));
+      renderGoals();
       fillNmaxMaintenanceForm();
       renderNmax();
       rememberSnapshots();
