@@ -493,6 +493,17 @@
   html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
   body.modal-open{position:fixed;left:0;right:0;width:100%}
 
+  body.no-money-colors .income,body.no-money-colors .expense,
+  body.no-money-colors #expenseDialog .expense-list-total,body.no-money-colors #incomeDialog .expense-list-total,
+  body.no-money-colors #expenseDialog .expense-row-amount,body.no-money-colors #incomeDialog .expense-row-amount,
+  body.no-money-colors #expenseDialog .expense-top-amount,body.no-money-colors #incomeDialog .expense-top-amount{color:var(--text)}
+  body.no-money-colors .chip.income,body.no-money-colors .chip.expense{color:var(--text);background:#f1f1f4}
+  body.no-money-colors #expenseDialog .expense-top-row,body.no-money-colors #incomeDialog .expense-top-row{background:#f5f5f7}
+  body.no-money-colors #expenseDialog .expense-top-row:hover,body.no-money-colors #incomeDialog .expense-top-row:hover,
+  body.no-money-colors #expenseDialog .expense-row:hover,body.no-money-colors #incomeDialog .expense-row:hover{background:#eeeeF2}
+  body.no-money-colors #expenseDialog .expense-rank,body.no-money-colors #incomeDialog .expense-rank{background:#8b8b96}
+  body.no-money-colors button.sum.income-summary:hover{outline-color:#d8d8de}
+
 </style>
 </head>
 <body>
@@ -569,6 +580,16 @@
           <button id="currencyWon" type="button" aria-pressed="true">원</button>
           <button id="currencySymbol" type="button" aria-pressed="false">₩</button>
         </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <h3>수입·지출 색상 표시</h3>
+          <p>수입은 초록색, 지출은 빨간색으로 보여줘요.</p>
+        </div>
+        <label class="switch" aria-label="수입·지출 색상 표시">
+          <input id="moneyColorToggle" type="checkbox" checked>
+          <span></span>
+        </label>
       </div>
     </div>
       <div class="sync-box">
@@ -1620,6 +1641,21 @@
     render();
     scheduleSync();
   });
+
+  let showMoneyColors = localStorage.getItem('dohwa-note-money-colors') !== 'off';
+  const moneyColorToggle = $('moneyColorToggle');
+  function applyMoneyColors(){
+    moneyColorToggle.checked = showMoneyColors;
+    document.body.classList.toggle('no-money-colors', !showMoneyColors);
+  }
+  moneyColorToggle.addEventListener('change', () => {
+    showMoneyColors = moneyColorToggle.checked;
+    localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
+    localStorage.setItem('dohwa-note-settings-updated-at', String(Date.now()));
+    applyMoneyColors();
+    scheduleSync();
+  });
+  applyMoneyColors();
   function applyCurrencyUnit(){
     const symbol = currencyUnit === 'symbol';
     $('currencyWon').classList.toggle('active', !symbol);
@@ -1751,18 +1787,22 @@
       const localSettings = {
         showLunar,
         currencyUnit,
+        showMoneyColors,
         updatedAt:Number(localStorage.getItem('dohwa-note-settings-updated-at') || 0)
       };
       const mergedSettings = remoteSettings && Number(remoteSettings.updatedAt || 0) > localSettings.updatedAt
-        ? {showLunar:remoteSettings.showLunar !== false, currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won', updatedAt:Number(remoteSettings.updatedAt || 0)}
+        ? {showLunar:remoteSettings.showLunar !== false, currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won', showMoneyColors:remoteSettings.showMoneyColors !== false, updatedAt:Number(remoteSettings.updatedAt || 0)}
         : localSettings;
-      if (mergedSettings.updatedAt !== localSettings.updatedAt || mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit) {
+      if (mergedSettings.updatedAt !== localSettings.updatedAt || mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors) {
         showLunar = mergedSettings.showLunar;
         currencyUnit = mergedSettings.currencyUnit;
+        showMoneyColors = mergedSettings.showMoneyColors;
         lunarToggle.checked = showLunar;
         localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
         localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
+        localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
         localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
+        applyMoneyColors();
         applyCurrencyUnit();
       }
       const merged = mergeMemos(memos, remote);
@@ -1770,6 +1810,7 @@
       const normalizedRemoteSettings = remoteSettings ? {
         showLunar:remoteSettings.showLunar !== false,
         currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won',
+        showMoneyColors:remoteSettings.showMoneyColors !== false,
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
       const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings};
