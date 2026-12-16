@@ -2391,21 +2391,6 @@
     return photo.url;
   }
   const logoThumbCache = new Map();
-  const logoThumbBlobs = new Map();
-  let logoThumbSaveTimer = null;
-  function scheduleLogoThumbSave(){
-    clearTimeout(logoThumbSaveTimer);
-    logoThumbSaveTimer = setTimeout(async () => {
-      try {
-        const db = await logoPhotoDb();
-        await new Promise((resolve,reject) => {
-          const tx = db.transaction('files','readwrite');
-          tx.objectStore('files').put(Object.fromEntries(logoThumbBlobs), 'logoThumbs');
-          tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
-        });
-      } catch {}
-    }, 800);
-  }
   const logoThumbPending = new Set();
   let logoThumbRerenderTimer = null;
   function logoThumbSrc(photo){
@@ -2425,8 +2410,6 @@
           const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.72));
           if (blob) {
             logoThumbCache.set(photo.id, URL.createObjectURL(blob));
-            logoThumbBlobs.set(photo.id, blob);
-            scheduleLogoThumbSave();
             if (logoGridMode || logoSlotMode) {
               clearTimeout(logoThumbRerenderTimer);
               logoThumbRerenderTimer = setTimeout(() => renderLogoGrid(), 120);
@@ -2436,7 +2419,7 @@
         logoThumbPending.delete(photo.id);
       })();
     }
-    return logoPhotoSrc(photo);
+    return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
   }
   let logoLongPressSuppressUntil = 0;
   (() => {
@@ -2801,11 +2784,12 @@
         setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
       }
       try {
-        const thumbs = await idbGet('logoThumbs');
-        if (thumbs) Object.entries(thumbs).forEach(([id,blob]) => {
-          if (blob instanceof Blob) { logoThumbBlobs.set(id, blob); logoThumbCache.set(id, URL.createObjectURL(blob)); }
-        });
+        const db = await logoPhotoDb();
+        await new Promise(resolve => { const tx = db.transaction('files','readwrite'); tx.objectStore('files').delete('logoThumbs'); tx.oncomplete = resolve; tx.onerror = resolve; });
       } catch {}
+      setTimeout(() => {
+        [...logoCollections.main, ...logoCollections.isegye, ...logoCollections.extra].filter(Boolean).forEach(photo => logoThumbSrc(photo));
+      }, 300);
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
   }
