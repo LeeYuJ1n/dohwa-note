@@ -331,7 +331,7 @@
   .logo-photo-grid{margin-top:auto;margin-bottom:auto}
   .logo-photo-counter{margin-top:auto}
   #logoSyncStatus{margin-top:4px}
-  .logo-album-title{width:min(94vw,560px);margin:0 auto 10px;padding:8px 14px;border:0;border-radius:14px;background:rgba(255,255,255,.92);color:#222;font-size:20px;font-weight:900;text-align:center;box-sizing:border-box}
+  .logo-album-title{width:min(94vw,620px);margin:0 auto 6px;padding:8px 4px;border:0;border-radius:0;background:transparent;color:#fff;font-size:22px;font-weight:900;text-align:left;box-sizing:border-box;outline:none;text-shadow:0 2px 10px rgba(0,0,0,.45)}
   .logo-album-menu{max-width:94vw;overflow-x:auto}
   .logo-album-menu button{flex:0 0 auto}
   .logo-album-menu .album-name{font-size:12px;font-weight:800;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2388,6 +2388,8 @@
       button.type = 'button'; button.className = 'logo-photo-change' + (logoCollection === album.id ? ' active' : '');
       button.title = album.name; button.setAttribute('aria-label', album.name);
       if (album.id === 'isegye') button.innerHTML = '<img src="isegye-icon.svg" alt="">';
+      else if (album.id === 'main') button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></svg>';
+      else if (album.id === 'extra') button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
       else button.innerHTML = `<span class="album-name">${album.name.replace(/[<>&"]/g,'')}</span>`;
       button.addEventListener('click', () => selectLogoAlbum(album.id));
       menu.appendChild(button);
