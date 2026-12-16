@@ -770,7 +770,7 @@
           <p>달력 날짜 옆에 음력을 작은 글자로 보여줘요.</p>
         </div>
         <label class="switch" aria-label="음력 날짜 표시">
-          <input id="lunarToggle" type="checkbox" checked>
+          <input id="lunarToggle" type="checkbox">
           <span></span>
         </label>
       </div>
@@ -800,7 +800,7 @@
           <p>상단 메뉴에 NMAX를 보여줘요.</p>
         </div>
         <label class="switch" aria-label="NMAX 메뉴 표시">
-          <input id="nmaxMenuToggle" type="checkbox" checked>
+          <input id="nmaxMenuToggle" type="checkbox">
           <span></span>
         </label>
       </div>
@@ -2028,7 +2028,7 @@
     localStorage.setItem(`dohwa-note-setting-${key}-updated-at`, String(now));
     localStorage.setItem('dohwa-note-settings-updated-at', String(now));
   }
-  let showLunar = localStorage.getItem('dohwa-note-show-lunar') !== 'off';
+  let showLunar = localStorage.getItem('dohwa-note-show-lunar') === 'on';
   const lunarToggle = $('lunarToggle');
   lunarToggle.checked = showLunar;
   lunarToggle.addEventListener('change', () => {
@@ -2053,7 +2053,7 @@
     scheduleSync();
   });
   applyMoneyColors();
-  let showNmaxMenu = localStorage.getItem('dohwa-note-show-nmax-menu') !== 'off';
+  let showNmaxMenu = localStorage.getItem('dohwa-note-show-nmax-menu') === 'on';
   const nmaxMenuToggle = $('nmaxMenuToggle');
   function applyNmaxMenu(){
     nmaxMenuToggle.checked = showNmaxMenu;
@@ -3831,13 +3831,13 @@
         updatedAt:legacyLocalUpdatedAt
       };
       const normalizedRemoteSettings = remoteSettings ? {
-        showLunar:remoteSettings.showLunar !== false,
+        showLunar:remoteSettings.showLunar === true,
         showLunarUpdatedAt:Number(remoteSettings.showLunarUpdatedAt || remoteSettings.updatedAt || 0),
         currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won',
         currencyUnitUpdatedAt:Number(remoteSettings.currencyUnitUpdatedAt || remoteSettings.updatedAt || 0),
         showMoneyColors:remoteSettings.showMoneyColors !== false,
         showMoneyColorsUpdatedAt:Number(remoteSettings.showMoneyColorsUpdatedAt || remoteSettings.updatedAt || 0),
-        showNmaxMenu:remoteSettings.showNmaxMenu !== false,
+        showNmaxMenu:remoteSettings.showNmaxMenu === true,
         showNmaxMenuUpdatedAt:Number(remoteSettings.showNmaxMenuUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
