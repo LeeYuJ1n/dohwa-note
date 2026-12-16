@@ -845,6 +845,7 @@
   #logoAlbumDelete.icon-animating svg path:last-child{transform-box:fill-box;transform-origin:center;animation:albumX .7s ease 1}
   #logoPhotoPrev.icon-animating svg{animation:prevNudge .6s ease 1}
   #logoPhotoNext.icon-animating svg{animation:nextNudge .6s ease 1}
+  #nmaxPasswordInput,#nmaxPasswordNew,#nmaxPasswordConfirm{-webkit-text-security:disc;text-security:disc}
 </style>
 </head>
 <body>
@@ -1196,13 +1197,13 @@
 </dialog>
 
 <dialog id="nmaxPasswordDialog" class="compact-dialog">
-  <form id="nmaxPasswordForm" method="dialog">
+  <form id="nmaxPasswordForm" method="dialog" autocomplete="off">
     <h3>관리자 비밀번호</h3>
     <p class="muted">NMAX 메뉴를 켜려면 비밀번호를 입력하세요.</p>
-    <label>비밀번호<input id="nmaxPasswordInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32"></label>
+    <label>비밀번호<input id="nmaxPasswordInput" type="text" name="nmax-menu-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" inputmode="numeric" autocomplete="current-password" maxlength="32"></label>
     <div id="nmaxPasswordResetFields" hidden>
-      <label>새 비밀번호<input id="nmaxPasswordNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32"></label>
-      <label>새 비밀번호 확인<input id="nmaxPasswordConfirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32"></label>
+      <label>새 비밀번호<input id="nmaxPasswordNew" type="text" name="nmax-menu-new-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" inputmode="numeric" autocomplete="new-password" maxlength="32"></label>
+      <label>새 비밀번호 확인<input id="nmaxPasswordConfirm" type="text" name="nmax-menu-confirm-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" inputmode="numeric" autocomplete="new-password" maxlength="32"></label>
     </div>
     <p id="nmaxPasswordError" class="muted" style="color:#d92d20" hidden>비밀번호가 맞지 않습니다.</p>
     <div class="detail-actions"><button class="btn" id="nmaxPasswordCancel" type="button">취소</button><button class="btn" id="nmaxPasswordReset" type="button">재설정</button><button class="btn primary" id="nmaxPasswordSubmit" type="submit">확인</button></div>
