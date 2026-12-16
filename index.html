@@ -310,6 +310,7 @@
   .logo-photo-grid button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   .logo-photo-grid button img,.logo-photo-grid button video{pointer-events:none;-webkit-user-drag:none}
   .logo-photo-counter{margin-top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  #logoIsegyeToggle.active{background:#7c5cff;color:#fff}
   .logo-photo-change{height:44px;min-width:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
   body.mobile-mode .brand-logo{width:42px;height:42px}
@@ -832,6 +833,7 @@
   <div class="logo-photo-actions">
     <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
     <button class="logo-photo-change" id="logoPhotoSlotEdit" type="button" aria-label="슬롯편집" title="슬롯편집"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M16.5 20.5 21 16l-2.5-2.5L14 18l-.5 3z"/></svg></button>
+    <button class="logo-photo-change" id="logoIsegyeToggle" type="button" aria-label="이세계아이돌 전용" title="이세계아이돌 전용"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg></button>
     <button class="logo-photo-change" id="logoPhotoGridToggle" type="button" aria-label="바둑판" title="바둑판"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="16" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="16" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="3" y="16" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="16" width="5.5" height="5.5" rx="1"/><rect x="16" y="16" width="5.5" height="5.5" rx="1"/></svg></button>
     <button class="logo-photo-change" id="logoPhotoChange" type="button" aria-label="사진 추가" title="사진 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 18 4.5-4.5 3 3L15 14l3 3"/><path d="M19 3v6M16 6h6"/></svg></button>
     <button class="logo-photo-change" id="logoPhotoDelete" type="button" aria-label="삭제" title="삭제"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span id="logoPhotoDeleteCount"></span></button>
@@ -2156,11 +2158,14 @@
   const LOGO_PHOTO_META_KEY = 'dohwa-note-logo-photo-updated-at';
   let logoSlots = Array(100).fill(null);
   logoSlots[0] = {id:'default', src:'logo-photo.svg'};
+  const logoCollections = {main:logoSlots, isegye:Array(100).fill(null)};
+  let logoCollection = 'main';
   function filledLogoPhotos(){ return logoSlots.filter(Boolean); }
-  function setLogoSlots(list, sparse = false){
-    logoSlots = Array(100).fill(null);
-    if (sparse) list.slice(0,100).forEach((photo,index) => { logoSlots[index] = photo; });
-    else list.slice(0,100).forEach((photo,index) => { logoSlots[index] = photo; });
+  function setLogoSlots(list, sparse = false, collection = logoCollection){
+    const slots = Array(100).fill(null);
+    list.slice(0,100).forEach((photo,index) => { slots[index] = photo; });
+    logoCollections[collection] = slots;
+    if (collection === logoCollection) logoSlots = slots;
   }
   let logoPhotoIndex = 0;
   let logoGridMode = false;
@@ -2263,6 +2268,8 @@
     logoPhotoIndex = 0;
     logoGridMode = false;
     logoSlotMode = false;
+    logoCollection = 'main';
+    logoSlots = logoCollections.main;
     logoSelectedSlots.clear();
     logoFilters.clear();
     logoFilterOpen = false;
@@ -2300,13 +2307,14 @@
     $('logoPhotoNext').disabled = logoPhotoIndex >= filled.length - 1;
     $('logoPhotoSlotEdit').innerHTML = logoSlotMode ? LOGO_CHECK_ICON : LOGO_SLOT_ICON;
     $('logoPhotoSlotEdit').setAttribute('aria-label', logoSlotMode ? '완료' : '슬롯편집');
+    $('logoIsegyeToggle').classList.toggle('active', logoCollection === 'isegye');
     $('logoPhotoFilters').hidden = false;
     $('logoPhotoFilters').classList.toggle('open', logoFilterOpen);
     $('logoFilterToggle').classList.toggle('active', !!logoFilters.size);
     $('logoPhotoDownload').disabled = logoSlotMode ? !logoSelectedSlots.size : !photo;
     document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => button.classList.toggle('active', button.dataset.filter === 'all' ? !logoFilters.size : logoFilters.has(button.dataset.filter)));
-    $('logoPhotoEmpty').textContent = !logoFilters.size ? '등록된 사진이 없습니다' : '선택한 종류가 없습니다';
-    $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${filledLogoPhotos().length} / ${LOGO_PHOTO_MAX}${logoSelectedSlots.size ? ` · ${logoSelectedSlots.size}개 선택` : ''}` : (photo ? (logoGridMode ? `사진 ${filled.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${filled.length}`) : '0 / 0');
+    $('logoPhotoEmpty').textContent = logoCollection === 'isegye' && !logoFilters.size ? '이세계아이돌 사진이 없습니다' : (!logoFilters.size ? '등록된 사진이 없습니다' : '선택한 종류가 없습니다');
+    $('logoPhotoCounter').textContent = (logoCollection === 'isegye' ? '이세계아이돌 · ' : '') + (logoSlotMode ? `슬롯 ${filledLogoPhotos().length} / ${LOGO_PHOTO_MAX}${logoSelectedSlots.size ? ` · ${logoSelectedSlots.size}개 선택` : ''}` : (photo ? (logoGridMode ? `사진 ${filled.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${filled.length}`) : '0 / 0'));
     $('logoSyncStatus').textContent = logoSyncStatus;
     $('logoPhotoDelete').hidden = logoSlotMode ? !logoSelectedSlots.size : (!photo || logoGridMode);
     $('logoPhotoDeleteCount').textContent = logoSlotMode && logoSelectedSlots.size > 1 ? logoSelectedSlots.size : '';
@@ -2348,6 +2356,13 @@
     renderLogoPhoto();
   });
   $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; renderLogoPhoto(); });
+  $('logoIsegyeToggle').addEventListener('click', () => {
+    logoCollection = logoCollection === 'isegye' ? 'main' : 'isegye';
+    logoSlots = logoCollections[logoCollection];
+    logoPhotoIndex = 0;
+    logoSelectedSlots.clear();
+    renderLogoPhoto();
+  });
   function logoPhotoDb(){
     return new Promise((resolve,reject) => {
       const request = indexedDB.open('dohwa-note',1);
@@ -2366,10 +2381,12 @@
   }
   async function saveLogoPhotosLocal(updatedAt){
     const db = await logoPhotoDb();
-    const added = logoSlots.map(photo => !photo ? null : (photo.id === 'default' ? {id:'default'} : {id:photo.id, blob:photo.blob}));
+    const serializeSlots = slots => slots.map(photo => !photo ? null : (photo.id === 'default' ? {id:'default'} : {id:photo.id, blob:photo.blob}));
+    const added = serializeSlots(logoCollections.main);
+    const isegyeAdded = serializeSlots(logoCollections.isegye);
     await new Promise((resolve,reject) => {
       const tx = db.transaction('files','readwrite');
-      tx.objectStore('files').put({full:true, sparse:true, photos:added},'logoPhotos');
+      tx.objectStore('files').put({full:true, sparse:true, photos:added, isegyePhotos:isegyeAdded},'logoPhotos');
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     });
     localStorage.setItem(LOGO_PHOTO_META_KEY, String(updatedAt));
@@ -2382,8 +2399,10 @@
         if (legacy) added = [{id:'legacy', blob:legacy}];
       }
       if (added?.full) {
-        const restored = added.photos.map(photo => !photo ? null : (photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : photo));
-        setLogoSlots(restored, !!added.sparse);
+        const restore = list => (list || []).map(photo => !photo ? null : (photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : photo));
+        setLogoSlots(restore(added.photos), !!added.sparse, 'main');
+        setLogoSlots(restore(added.isegyePhotos), true, 'isegye');
+        logoSlots = logoCollections[logoCollection];
       } else if (Array.isArray(added)) {
         setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
       }
@@ -2461,7 +2480,7 @@
     if (!token) return false;
     try {
       const entries = [];
-      for (const photo of logoSlots) {
+      for (const photo of [...logoCollections.main, ...logoCollections.isegye]) {
         if (!photo || photo.id === 'default') continue;
         const path = `logo-photos/${photo.id}.json`;
         const exists = await fetch(`https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/${path}`,{
@@ -2470,10 +2489,11 @@
         if (exists.ok) continue;
         entries.push({path, payload:JSON.stringify({dataUrl:await syncPhotoDataUrl(photo.blob)})});
       }
-      const photos = logoSlots.map(photo => !photo ? null : {id:photo.id});
-      entries.push({path:'logo-photo.json', payload:JSON.stringify({updatedAt, sparse:true, photos})});
+      const photos = logoCollections.main.map(photo => !photo ? null : {id:photo.id});
+      const isegyePhotos = logoCollections.isegye.map(photo => !photo ? null : {id:photo.id});
+      entries.push({path:'logo-photo.json', payload:JSON.stringify({updatedAt, sparse:true, photos, isegyePhotos})});
       const response = await putSyncFiles(entries, token);
-      if (response.ok) logoSyncStatus = `사진 동기화 업로드 완료 · ${filledLogoPhotos().length}장`;
+      if (response.ok) logoSyncStatus = `사진 동기화 업로드 완료 · ${logoCollections.main.filter(Boolean).length + logoCollections.isegye.filter(Boolean).length}장`;
       else {
         const detail = await response.clone().json().catch(() => ({}));
         logoSyncStatus = `사진 동기화 업로드 실패 (${response.status} ${response.syncStep || ''} ${detail.message || ''}) · 눌러서 재시도`;
@@ -2502,47 +2522,45 @@
       }
       const remote = await response.json();
       const localUpdatedAt = Number(localStorage.getItem(LOGO_PHOTO_META_KEY) || 0);
-      const remotePhotos = remote.photos || (remote.dataUrl ? [{id:'legacy', dataUrl:remote.dataUrl}] : null);
-      if (!remotePhotos) return;
-      const remoteCount = remotePhotos.filter(Boolean).length;
-      logoSyncStatus = `사진 동기화 확인 · 저장소 ${remoteCount}장 / 이 기기 ${filledLogoPhotos().length}장`;
-      if (remote.updatedAt <= localUpdatedAt) {
-        const localIds = new Set(filledLogoPhotos().map(photo => photo.id));
-        const missing = remotePhotos.map((photo,index) => ({photo,index})).filter(({photo}) => photo && !localIds.has(photo.id));
-        if (!missing.length) {
-          if (filledLogoPhotos().length > remoteCount) uploadLogoPhotos(localUpdatedAt).catch(() => {});
-          renderLogoPhoto();
-          return;
+      const remoteMain = remote.photos || (remote.dataUrl ? [{id:'legacy', dataUrl:remote.dataUrl}] : null);
+      if (!remoteMain) return;
+      const remoteLists = {main:remoteMain, isegye:remote.isegyePhotos || []};
+      const remoteCount = Object.values(remoteLists).flat().filter(Boolean).length;
+      const localCount = logoCollections.main.filter(Boolean).length + logoCollections.isegye.filter(Boolean).length;
+      logoSyncStatus = `사진 동기화 확인 · 저장소 ${remoteCount}장 / 이 기기 ${localCount}장`;
+      let changed = false;
+      for (const collection of ['main','isegye']) {
+        const remotePhotos = remoteLists[collection];
+        const localSlots = logoCollections[collection];
+        if (remote.updatedAt <= localUpdatedAt) {
+          const localIds = new Set(localSlots.filter(Boolean).map(photo => photo.id));
+          for (const [index,photo] of remotePhotos.entries()) {
+            if (!photo || localIds.has(photo.id)) continue;
+            const restored = photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : {id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)};
+            const target = !localSlots[index] ? index : localSlots.findIndex(item => !item);
+            if (target >= 0) { localSlots[target] = restored; changed = true; }
+          }
+        } else {
+          const added = [];
+          for (const photo of remotePhotos) {
+            if (!photo) added.push(null);
+            else if (photo.id === 'default') added.push({id:'default', src:'logo-photo.svg'});
+            else added.push({id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)});
+          }
+          const previousSlots = localSlots;
+          setLogoSlots(added, true, collection);
+          previousSlots.forEach((photo,index) => {
+            if (photo && !logoCollections[collection][index]) { logoCollections[collection][index] = photo; changed = true; }
+          });
+          changed = true;
         }
-        for (const {photo,index} of missing) {
-          const restored = photo.id === 'default' ? {id:'default', src:'logo-photo.svg'} : {id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)};
-          const target = !logoSlots[index] ? index : logoSlots.findIndex(item => !item);
-          if (target >= 0) logoSlots[target] = restored;
-        }
-        const mergedAt = Date.now();
-        await saveLogoPhotosLocal(mergedAt);
-        renderLogoPhoto();
-        uploadLogoPhotos(mergedAt).catch(() => {});
-        return;
       }
-      const added = [];
-      for (const photo of remotePhotos) {
-        if (!photo) added.push(null);
-        else if (photo.id === 'default') added.push({id:'default', src:'logo-photo.svg'});
-        else added.push({id:photo.id, blob:await fetchSyncPhotoBlob(photo, token)});
-      }
-      if (remote.photos) {
-        const previousSlots = logoSlots;
-        setLogoSlots(added, !!remote.sparse);
-        let mergedLocal = false;
-        previousSlots.forEach((photo,index) => {
-          if (photo && !logoSlots[index]) { logoSlots[index] = photo; mergedLocal = true; }
-        });
-        if (mergedLocal) uploadLogoPhotos(remote.updatedAt).catch(() => {});
-      } else setLogoSlots([{id:'default', src:'logo-photo.svg'}, ...added]);
-      logoPhotoIndex = Math.min(logoPhotoIndex, filledLogoPhotos().length - 1);
-      await saveLogoPhotosLocal(remote.updatedAt);
+      logoSlots = logoCollections[logoCollection];
+      logoPhotoIndex = Math.min(logoPhotoIndex, Math.max(0, filledLogoPhotos().length - 1));
+      if (changed || remote.updatedAt > localUpdatedAt) await saveLogoPhotosLocal(Math.max(remote.updatedAt, localUpdatedAt));
       renderLogoPhoto();
+      if (changed && remote.updatedAt <= localUpdatedAt) uploadLogoPhotos(Date.now()).catch(() => {});
+      else if (localCount > remoteCount && remote.updatedAt <= localUpdatedAt) uploadLogoPhotos(localUpdatedAt).catch(() => {});
     } catch {}
   }
   async function prepareLogoPhoto(file){
