@@ -2450,7 +2450,7 @@
   }
   let logoThumbRerenderTimer = null;
   function logoThumbSrc(photo){
-    if (!photo?.blob || (photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng') || isLogoVideo(photo)) return logoPhotoSrc(photo);
+    if (!photo?.blob || isLogoVideo(photo)) return logoPhotoSrc(photo);
     if (logoThumbCache.has(photo.id)) return logoThumbCache.get(photo.id);
     if (!logoThumbPending.has(photo.id)) {
       logoThumbPending.add(photo.id);
@@ -2474,6 +2474,47 @@
       runLogoThumbQueue();
     }
     return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+  }
+  const logoDisplayCache = new Map();
+  const logoDisplayPending = new Set();
+  function logoDisplaySrc(photo){
+    const mobile = document.body.classList.contains('actual-mobile') || document.body.classList.contains('mobile-mode');
+    if (!mobile || !photo?.blob || isLogoVideo(photo)) return logoPhotoSrc(photo);
+    if (logoDisplayCache.has(photo.id)) return logoDisplayCache.get(photo.id);
+    if (!logoDisplayPending.has(photo.id)) {
+      logoDisplayPending.add(photo.id);
+      (async () => {
+        try {
+          let bitmap;
+          try { bitmap = await createImageBitmap(photo.blob, {resizeWidth:1440, resizeQuality:'high'}); }
+          catch { bitmap = await createImageBitmap(photo.blob); }
+          const scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          bitmap.close?.();
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));
+          if (blob) {
+            logoDisplayCache.set(photo.id, URL.createObjectURL(blob));
+            const current = visibleLogoPhotos()[logoPhotoIndex];
+            if (current?.id === photo.id && !logoGridMode && !logoSlotMode) {
+              const src = (photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng') ? logoPhotoSrc(photo) : logoDisplayCache.get(photo.id);
+              if (photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng') {
+                logoPhotoImg.dataset.src = logoDisplayCache.get(photo.id);
+                logoPhotoImg.src = logoDisplayCache.get(photo.id);
+                setTimeout(() => { if (visibleLogoPhotos()[logoPhotoIndex]?.id === photo.id) { logoPhotoImg.dataset.src = src; logoPhotoImg.src = src; } }, 250);
+              } else {
+                logoPhotoImg.dataset.src = src;
+                logoPhotoImg.src = src;
+              }
+            }
+          }
+        } catch {}
+        logoDisplayPending.delete(photo.id);
+      })();
+    }
+    return logoThumbSrc(photo);
   }
   let logoLongPressSuppressUntil = 0;
   (() => {
@@ -2718,7 +2759,7 @@
     $('logoPhotoGrid').hidden = !(logoGridMode || logoSlotMode);
     $('logoPhotoGrid').style.touchAction = logoSlotMode ? 'none' : '';
     if (photo && !isLogoVideo(photo)) {
-      const src = logoPhotoSrc(photo);
+      const src = logoDisplaySrc(photo);
       if (logoPhotoImg.dataset.src !== src) { logoPhotoImg.dataset.src = src; logoPhotoImg.src = src; }
     }
     if (logoGridMode || logoSlotMode) renderLogoGrid();
