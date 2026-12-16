@@ -680,7 +680,7 @@
         <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
       </div>
     </div>
-    <nav class="tabs" aria-label="메뉴"><span class="tab-liquid-wrap" aria-hidden="true"><span class="tab-liquid"></span><span class="tab-liquid-trail"></span></span><svg width="0" height="0" style="position:absolute"><defs><filter id="tabGoo"><feGaussianBlur stdDeviation="6" result="blur"/><feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></defs></svg><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button></nav>
+    <nav class="tabs" aria-label="메뉴"><span class="tab-liquid-wrap" aria-hidden="true"><span class="tab-liquid"></span><span class="tab-liquid-trail"></span></span><svg width="0" height="0" style="position:absolute"><defs><filter id="tabGoo"><feGaussianBlur stdDeviation="6" result="blur"/><feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></defs></svg><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button><button type="button" class="tab" data-view="goal" data-text="목표">목표</button></nav>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></button>
   </header>
 
@@ -786,6 +786,10 @@
         <div class="reset-row"><div><h4>NMAX 기록 전체 초기화</h4><p>누적 주행거리, 주행 기록, 정비 기록 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="nmax">초기화</button></div>
       </div>
     </div>
+  </section>
+  <section class="panel goal-view" id="goalView" hidden>
+    <h2>목표</h2>
+    <p class="muted">아직 등록된 목표가 없습니다.</p>
   </section>
   <section class="panel nmax-view" id="nmaxView" hidden>
     <h2>NMAX125</h2>
@@ -1288,12 +1292,14 @@
     const repeat = view === 'repeat';
     const settings = view === 'settings';
     const nmax = view === 'nmax';
-    $('calendarToolbar').hidden = repeat || settings || nmax;
-    $('calendarSummary').hidden = repeat || settings || nmax;
-    $('calendarLayout').hidden = repeat || settings || nmax;
+    const goal = view === 'goal';
+    $('calendarToolbar').hidden = repeat || settings || nmax || goal;
+    $('calendarSummary').hidden = repeat || settings || nmax || goal;
+    $('calendarLayout').hidden = repeat || settings || nmax || goal;
     $('repeatView').hidden = !repeat;
     $('settingsView').hidden = !settings;
     $('nmaxView').hidden = !nmax;
+    $('goalView').hidden = !goal;
     if (settings) loadLatestGithubApplyTime();
     document.querySelectorAll('.tabs .tab').forEach(tab => tab.classList.toggle('active', tab.dataset.view === view));
     requestAnimationFrame(() => moveTabLiquid());
