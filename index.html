@@ -490,6 +490,9 @@
   #expenseDialog .detail-actions,#incomeDialog .detail-actions{flex:0 0 auto}
   #expenseDialog .expense-list,#incomeDialog .expense-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}
 
+  html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
+  body.modal-open{position:fixed;left:0;right:0;width:100%}
+
 </style>
 </head>
 <body>
@@ -1858,6 +1861,27 @@
 
   render();
 })();
+  let lockedScrollY = 0;
+  function syncModalScrollLock(){
+    const anyOpen = [...document.querySelectorAll('dialog')].some(dialog => dialog.open);
+    if (anyOpen && !document.body.classList.contains('modal-open')) {
+      lockedScrollY = window.scrollY;
+      document.body.style.top = `-${lockedScrollY}px`;
+      document.documentElement.classList.add('modal-open');
+      document.body.classList.add('modal-open');
+    } else if (!anyOpen && document.body.classList.contains('modal-open')) {
+      document.documentElement.classList.remove('modal-open');
+      document.body.classList.remove('modal-open');
+      document.body.style.top = '';
+      window.scrollTo(0, lockedScrollY);
+    }
+  }
+  const modalObserver = new MutationObserver(syncModalScrollLock);
+  document.querySelectorAll('dialog').forEach(dialog => {
+    modalObserver.observe(dialog, {attributes:true, attributeFilter:['open']});
+    dialog.addEventListener('close', syncModalScrollLock);
+  });
+
 </script>
 </body>
 </html>
