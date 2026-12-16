@@ -1371,6 +1371,8 @@
     trail.style.transform = `translateX(${center - tabsRect.left - trailWidth / 2}px) scaleY(${stretch ? 0.72 : 0.9})`;
   }
   window.addEventListener('resize', () => moveTabLiquid());
+  window.addEventListener('orientationchange', () => setTimeout(() => moveTabLiquid(), 120));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) requestAnimationFrame(() => moveTabLiquid()); });
   requestAnimationFrame(() => moveTabLiquid());
   (() => {
     const tabs = document.querySelector('.tabs');
@@ -2058,6 +2060,7 @@
     const tab = document.querySelector('.tab[data-view="nmax"]');
     if (tab) tab.hidden = !showNmaxMenu;
     if (!showNmaxMenu && tab?.classList.contains('active')) switchView('settings');
+    requestAnimationFrame(() => moveTabLiquid());
   }
   nmaxMenuToggle.addEventListener('change', () => {
     showNmaxMenu = nmaxMenuToggle.checked;
