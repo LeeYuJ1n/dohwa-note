@@ -2395,7 +2395,7 @@
       else if (album.id === 'extra') button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
       else button.innerHTML = `<span class="album-name">${album.name.replace(/[<>&"]/g,'')}</span>`;
       let longTimer = null, longPressed = false;
-      if (!['main','isegye','extra'].includes(album.id)) {
+      {
         button.addEventListener('pointerdown', () => { longPressed = false; longTimer = setTimeout(() => { longPressed = true; logoAlbumDeleteId = album.id; renderLogoAlbumMenu(); }, 450); });
         ['pointerup','pointerleave','pointercancel'].forEach(type => button.addEventListener(type, () => clearTimeout(longTimer)));
       }
@@ -2413,7 +2413,8 @@
           logoAlbums = logoAlbums.filter(item => item.id !== album.id);
           delete logoCollections[album.id];
           logoAlbumDeleteId = null;
-          if (logoCollection === album.id) { logoCollection = 'main'; logoSlots = logoCollections.main; logoPhotoIndex = 0; }
+          if (!logoAlbums.length) { logoAlbums = [{id:'main',name:'일반'}]; logoCollections.main = Array(100).fill(null); }
+          if (logoCollection === album.id) { logoCollection = logoAlbums[0].id; ensureLogoAlbum(logoCollection, logoAlbums[0].name); logoSlots = logoCollections[logoCollection]; logoPhotoIndex = 0; }
           const updatedAt = Date.now();
           await saveLogoPhotosLocal(updatedAt);
           renderLogoPhoto();
@@ -2714,8 +2715,9 @@
     logoPhotoIndex = 0;
     logoGridMode = false;
     logoSlotMode = false;
-    logoCollection = 'main';
-    logoSlots = logoCollections.main;
+    logoCollection = logoAlbums[0]?.id || 'main';
+    ensureLogoAlbum(logoCollection, logoAlbums[0]?.name);
+    logoSlots = logoCollections[logoCollection];
     logoSelectedSlots.clear();
     logoFilters.clear();
     logoFilterOpen = false;
