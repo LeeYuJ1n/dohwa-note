@@ -2320,6 +2320,25 @@
     logoPhotoImg.style.width = `min(94vw, calc((100dvh - 190px) * ${ratio}), 620px)`;
   }
   logoPhotoImg.addEventListener('load', fitLogoPhoto);
+  logoPhotoImg.addEventListener('error', async () => {
+    const photo = visibleLogoPhotos()[logoPhotoIndex];
+    if (!photo || logoPhotoImg.dataset.recovering === photo.id) return;
+    logoPhotoImg.dataset.recovering = photo.id;
+    try {
+      if (photo.id === 'default') {
+        photo.src = 'logo-photo.svg?v=' + Date.now();
+      } else {
+        const token = localStorage.getItem('dohwa-note-github-token') || '';
+        if (token) photo.blob = await fetchSyncPhotoBlob(photo, token);
+        if (photo.url) URL.revokeObjectURL(photo.url);
+        photo.url = URL.createObjectURL(photo.blob);
+        await saveLogoPhotosLocal(Date.now());
+      }
+      logoPhotoImg.dataset.src = '';
+      renderLogoPhoto();
+    } catch {}
+    delete logoPhotoImg.dataset.recovering;
+  });
   const LOGO_PHOTO_META_KEY = 'dohwa-note-logo-photo-updated-at';
   let logoSlots = Array(100).fill(null);
   logoSlots[0] = {id:'default', src:'logo-photo.svg'};
@@ -2609,7 +2628,10 @@
     $('logoPhotoEmpty').hidden = !!photo || logoSlotMode;
     $('logoPhotoGrid').hidden = !(logoGridMode || logoSlotMode);
     $('logoPhotoGrid').style.touchAction = logoSlotMode ? 'none' : '';
-    if (photo && !isLogoVideo(photo)) logoPhotoImg.src = logoPhotoSrc(photo);
+    if (photo && !isLogoVideo(photo)) {
+      const src = logoPhotoSrc(photo);
+      if (logoPhotoImg.dataset.src !== src) { logoPhotoImg.dataset.src = src; logoPhotoImg.src = src; }
+    }
     if (logoGridMode || logoSlotMode) renderLogoGrid();
     $('logoPhotoGridToggle').innerHTML = logoGridMode ? LOGO_EXPAND_ICON : LOGO_GRID_ICON;
     $('logoPhotoGridToggle').setAttribute('aria-label', logoGridMode ? '크게 보기' : '바둑판');
