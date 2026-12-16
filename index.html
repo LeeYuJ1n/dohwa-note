@@ -503,9 +503,9 @@
   .nmax-reset-dialog{width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);margin:auto;box-sizing:border-box;padding:22px;border:0;border-radius:18px}
   .nmax-reset-dialog h2{margin:0 0 8px}
   .nmax-reset-dialog p{color:var(--muted);font-weight:700;line-height:1.5}
-  .nmax-reset-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
-  .nmax-reset-fields label{display:block;color:var(--muted);font-size:12px;font-weight:800}
-  .nmax-reset-fields select,.nmax-reset-fields input{width:100%;box-sizing:border-box;margin-top:5px}
+  .nmax-reset-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:16px 0}
+  .nmax-reset-fields label{display:block;margin:0;min-width:0;color:var(--muted);font-size:12px;font-weight:800}
+  .nmax-reset-fields select,.nmax-reset-fields input{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-top:5px}
   .nmax-reset-enabled{display:flex;align-items:center;gap:9px;font-weight:800;margin-top:16px}
   .nmax-reset-enabled input[type="checkbox"]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:#6d4bd8}
   .nmax-reset-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
