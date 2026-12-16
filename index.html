@@ -708,6 +708,29 @@
   body.no-money-colors #expenseDialog .expense-rank,body.no-money-colors #incomeDialog .expense-rank{background:#8b8b96}
   body.no-money-colors button.sum.income-summary:hover{outline-color:#d8d8de}
 
+  /* iPhone-style liquid glass buttons */
+  .add-small,#syncConnect,.scroll-top-btn{
+    border:1px solid rgba(255,255,255,.62)!important;
+    background:linear-gradient(135deg,rgba(164,132,255,.78),rgba(111,77,240,.62))!important;
+    -webkit-backdrop-filter:blur(18px) saturate(180%);
+    backdrop-filter:blur(18px) saturate(180%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.72),inset 0 -1px 0 rgba(255,255,255,.18),0 10px 28px rgba(111,77,240,.28)!important;
+    text-shadow:0 1px 2px rgba(64,35,150,.28);
+  }
+  .add-small:active,#syncConnect:active,.scroll-top-btn:active{transform:scale(.96);filter:brightness(1.08)}
+  .tabs{
+    border:1px solid rgba(255,255,255,.72)!important;
+    background:linear-gradient(135deg,rgba(255,255,255,.58),rgba(235,232,255,.34))!important;
+    -webkit-backdrop-filter:blur(20px) saturate(190%);
+    backdrop-filter:blur(20px) saturate(190%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),0 10px 30px rgba(80,70,140,.14);
+  }
+  .tab-liquid,.tab-liquid-trail{
+    background:linear-gradient(135deg,rgba(172,145,255,.82),rgba(111,77,240,.66))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.78),inset 0 -1px 0 rgba(255,255,255,.2),0 6px 18px rgba(111,77,240,.28);
+  }
+  .tabs .tab{text-shadow:0 1px 1px rgba(255,255,255,.65)}
+  .tabs .tab.active{text-shadow:0 1px 2px rgba(64,35,150,.32)}
 </style>
 </head>
 <body>
