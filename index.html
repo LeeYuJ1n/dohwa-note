@@ -251,20 +251,20 @@
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
   .brand-logo{width:48px;height:48px;object-fit:contain;flex:0 0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .brand-logo:focus,.brand-logo:focus-visible{outline:none}
-  .logo-photo-dialog{position:fixed;inset:0;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;border:0;border-radius:18px;background:transparent;overflow:visible;text-align:center}
-  .logo-photo-viewport{overflow:visible;border-radius:18px;margin:0 auto;width:fit-content;max-width:calc(100vw - 32px);max-height:calc(100dvh - 110px);line-height:0}
+  .logo-photo-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:10px 0 14px;border:0;border-radius:0;background:transparent;overflow:visible;text-align:center;display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
+  .logo-photo-viewport{overflow:visible;border-radius:18px;margin:0 auto;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;line-height:0}
   .logo-photo-viewport[hidden]{display:none}
   .logo-photo-dialog.zoomed{max-width:none;max-height:none;overflow:visible}
   .logo-photo-dialog.zoomed .logo-photo-viewport{max-width:none;max-height:none;overflow:visible}
   .logo-photo-dialog img{position:relative;z-index:2}
   .logo-photo-dialog.fullscreen-mode .logo-photo-viewport{max-width:100vw;max-height:calc(100dvh - 120px);border-radius:0}
   .logo-photo-dialog::backdrop{background:rgba(20,18,35,.72)}
-  .logo-photo-dialog img{display:block;margin:0 auto;width:min(94vw,calc((100dvh - 110px)*.611),620px);height:auto;max-width:none;max-height:calc(100dvh - 110px);border-radius:18px;touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+  .logo-photo-dialog img{display:block;margin:0 auto;width:min(94vw,calc((100dvh - 190px)*.611),620px);height:auto;max-width:94vw;max-height:calc(100dvh - 190px);border-radius:18px;touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
   .logo-photo-dialog img.zoomed{cursor:grab}
-  .logo-photo-dialog video{display:block;margin:0 auto;width:min(94vw,620px);max-height:calc(100dvh - 110px);border-radius:18px;background:#000}
+  .logo-photo-dialog video{display:block;margin:0 auto;width:auto;max-width:min(94vw,620px);max-height:calc(100dvh - 190px);border-radius:18px;background:#000}
   .logo-photo-dialog video[hidden]{display:none}
   .logo-photo-grid video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-  .logo-photo-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex-wrap:nowrap;max-width:98vw}
+  .logo-photo-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;flex-wrap:nowrap;max-width:98vw;flex:0 0 auto}
   .logo-photo-actions button{white-space:nowrap;flex:0 1 auto}
   .logo-photo-dialog.fullscreen-mode{width:100vw;height:100dvh;max-width:none;max-height:none;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:0}
   .logo-photo-dialog.fullscreen-mode img{width:auto !important;max-width:100vw;max-height:calc(100dvh - 120px);border-radius:0}
@@ -285,6 +285,9 @@
   .logo-photo-empty[hidden]{display:none}
   .logo-photo-grid{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:calc(20% - 3.2px);align-content:start;gap:4px;width:min(94vw,calc(100dvh - 170px),560px);height:min(94vw,calc(100dvh - 170px),560px);overflow-y:auto;margin:0 auto;padding:2px;box-sizing:border-box}
   .logo-photo-grid[hidden]{display:none}
+  .logo-photo-grid{flex:1;min-height:0}
+  .logo-photo-counter{flex:0 0 auto}
+  .logo-photo-empty{flex:1;min-height:0}
   .logo-photo-grid button{padding:0;border:0;border-radius:10px;overflow:hidden;background:transparent;cursor:pointer;width:100%;height:100%;min-height:0;box-sizing:border-box}
   .logo-photo-grid img{width:100%;height:100%;object-fit:cover;display:block}
   .logo-photo-grid button.current{outline:3px solid #fff;outline-offset:-3px}
@@ -2058,7 +2061,7 @@
   function fitLogoPhoto(){
     if (!logoPhotoImg.naturalWidth) return;
     const ratio = logoPhotoImg.naturalWidth / logoPhotoImg.naturalHeight;
-    logoPhotoImg.style.width = `min(94vw, calc((100dvh - 110px) * ${ratio}), 620px)`;
+    logoPhotoImg.style.width = `min(94vw, calc((100dvh - 190px) * ${ratio}), 620px)`;
   }
   logoPhotoImg.addEventListener('load', fitLogoPhoto);
   const LOGO_PHOTO_META_KEY = 'dohwa-note-logo-photo-updated-at';
