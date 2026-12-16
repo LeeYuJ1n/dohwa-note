@@ -870,6 +870,13 @@
   .category-row .mini{border:0;background:transparent;color:#777;padding:6px}
   .category-row.selected{outline:2px solid #7b5cff;background:#f0ebff}
   .category-done{width:100%;height:52px;border:0;border-radius:14px;background:#222;color:#fff;font-weight:800}
+  .category-dialog{width:100vw!important;max-width:100vw!important;height:94dvh!important;max-height:94dvh!important;margin:auto 0 0!important;border-radius:28px 28px 0 0!important;padding:24px 18px calc(18px + env(safe-area-inset-bottom))!important;box-sizing:border-box}
+  .category-list{max-height:calc(94dvh - 190px)!important}
+  .category-row{min-height:64px;padding:8px 10px 8px 16px!important}
+  .category-row .name{font-size:17px;color:#222}
+  .category-row .mini{width:44px;height:44px;display:grid;place-items:center;color:#555}
+  .category-row .mini svg,.category-head button svg{width:24px;height:24px;display:block}
+  .category-head button{width:48px!important;height:48px!important;display:grid;place-items:center;color:#222}
 </style>
 </head>
 <body>
@@ -1165,7 +1172,7 @@
 </dialog>
 
 <dialog id="categoryDialog" class="category-dialog">
-  <div class="category-head"><h2 id="categoryTitle">분류</h2><button type="button" id="categoryAddParent" aria-label="대분류 추가">＋</button></div>
+  <div class="category-head"><h2 id="categoryTitle">분류</h2><button type="button" id="categoryAddParent" aria-label="대분류 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div id="categoryList" class="category-list"></div>
   <button type="button" class="category-done" id="categoryDone">선택 완료</button>
 </dialog>
@@ -1931,10 +1938,10 @@
     const selected=categoryField().value;
     const rows=[`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select="">○ 분류 안 함</button></div>`];
     categories[categoryKind].forEach((parent,pi)=>{
-      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(parent.name)}">● ${escapeHtml(parent.name)}</button><button type="button" class="mini" data-cat-add-child="${pi}" title="소분류 추가">＋</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="이름 수정">✎</button><button type="button" class="mini" data-cat-delete-parent="${pi}" title="삭제">🗑</button></div>`);
+      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(parent.name)}">● ${escapeHtml(parent.name)}</button><button type="button" class="mini" data-cat-add-child="${pi}" title="소분류 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="이름 수정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg></button><button type="button" class="mini" data-cat-delete-parent="${pi}" title="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`);
       (parent.children||[]).forEach((child,ci)=>{
         const path=`${parent.name} > ${child.name}`;
-        rows.push(`<div class="category-row child ${selected===path?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}">○ ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="이름 수정">✎</button><button type="button" class="mini" data-cat-delete-child="${pi}:${ci}" title="삭제">🗑</button></div>`);
+        rows.push(`<div class="category-row child ${selected===path?'selected':''}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}">○ ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="이름 수정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg></button><button type="button" class="mini" data-cat-delete-child="${pi}:${ci}" title="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`);
       });
     });
     $('categoryList').innerHTML=rows.join('');
