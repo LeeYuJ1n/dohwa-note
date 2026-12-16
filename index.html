@@ -1057,6 +1057,15 @@
   </div>
 </dialog>
 
+<dialog id="nmaxPasswordDialog" class="compact-dialog">
+  <form id="nmaxPasswordForm" method="dialog">
+    <h3>관리자 비밀번호</h3>
+    <p class="muted">NMAX 메뉴를 켜려면 비밀번호를 입력하세요.</p>
+    <label>비밀번호<input id="nmaxPasswordInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32"></label>
+    <p id="nmaxPasswordError" class="muted" style="color:#d92d20" hidden>비밀번호가 맞지 않습니다.</p>
+    <div class="detail-actions"><button class="btn" id="nmaxPasswordCancel" type="button">취소</button><button class="btn primary" type="submit">확인</button></div>
+  </form>
+</dialog>
 <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="맨 위로 올라가기" title="맨 위로" onclick="window.scrollTo({top:0,behavior:'smooth'});document.documentElement.scrollTo({top:0,behavior:'smooth'});document.body.scrollTo({top:0,behavior:'smooth'})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
 <script>
 (() => {
@@ -2062,12 +2071,41 @@
     if (!showNmaxMenu && tab?.classList.contains('active')) switchView('settings');
     requestAnimationFrame(() => moveTabLiquid());
   }
-  nmaxMenuToggle.addEventListener('change', () => {
-    showNmaxMenu = nmaxMenuToggle.checked;
+  const NMAX_MENU_PASSWORD_HASH = '8f87edbf7e3fbfba22df722036c493b7b8f35321b7d147f22c4789a9d0a4cbc1';
+  async function sha256Hex(text){
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2,'0')).join('');
+  }
+  function saveNmaxMenuSetting(){
     localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
     markSettingChanged('showNmaxMenu');
     applyNmaxMenu();
     scheduleSync();
+  }
+  nmaxMenuToggle.addEventListener('change', () => {
+    if (!nmaxMenuToggle.checked) {
+      showNmaxMenu = false;
+      saveNmaxMenuSetting();
+      return;
+    }
+    nmaxMenuToggle.checked = false;
+    $('nmaxPasswordInput').value = '';
+    $('nmaxPasswordError').hidden = true;
+    $('nmaxPasswordDialog').showModal();
+    setTimeout(() => $('nmaxPasswordInput').focus(), 50);
+  });
+  $('nmaxPasswordCancel').addEventListener('click', () => $('nmaxPasswordDialog').close());
+  $('nmaxPasswordForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const enteredHash = await sha256Hex($('nmaxPasswordInput').value);
+    if (enteredHash !== NMAX_MENU_PASSWORD_HASH) {
+      $('nmaxPasswordError').hidden = false;
+      $('nmaxPasswordInput').select();
+      return;
+    }
+    showNmaxMenu = true;
+    saveNmaxMenuSetting();
+    $('nmaxPasswordDialog').close();
   });
   applyNmaxMenu();
   function applyCurrencyUnit(){
