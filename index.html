@@ -1883,6 +1883,9 @@
   }
   $('fieldDate').addEventListener('change', updateFieldDateWeekday);
 
+  const updateRepeatEndText = () => { const value = $('fieldRepeatEnd').value; $('fieldRepeatEndText').textContent = value ? value.replaceAll('-', '. ') : ''; };
+  $('fieldRepeatEnd').addEventListener('change', updateRepeatEndText);
+  $('fieldRepeatEnd').addEventListener('input', updateRepeatEndText);
   function openDialog(memo = null){
     $('dialogTitle').textContent = memo ? '메모 수정' : '메모 추가';
     $('fieldId').value = memo?.id || '';
