@@ -328,6 +328,9 @@
   #logoIsegyeToggle.active{outline:3px solid #7c5cff;outline-offset:2px}
   #logoExtraToggle.active{outline:3px solid #7c5cff;outline-offset:2px;color:#7c5cff}
   .logo-photo-filters,.logo-photo-actions{gap:10px!important}
+  .logo-photo-grid{margin-top:auto;margin-bottom:auto}
+  .logo-photo-counter{margin-top:auto}
+  #logoSyncStatus{margin-top:4px}
   .logo-photo-filters .logo-photo-change,.logo-photo-filters .logo-filter-toggle,.logo-photo-actions .logo-photo-change,.logo-photo-actions .logo-photo-close,.logo-photo-actions .logo-photo-nav{width:46px!important;height:46px!important;min-width:46px!important;margin:0!important}
   .logo-photo-filters{position:relative}
   .logo-photo-grid button{position:relative}
@@ -2839,6 +2842,25 @@
       return blobToDataUrl(resized || blob);
     } catch { return blobToDataUrl(blob); }
   }
+  async function fetchSyncJson(path, token){
+    const headers = {Authorization:`Bearer ${token}`,'X-GitHub-Api-Version':'2022-11-28'};
+    const metaResponse = await fetch(`https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/${path}`,{headers});
+    if (!metaResponse.ok) throw new Error(`photo ${metaResponse.status}`);
+    const meta = await metaResponse.json();
+    if (meta.content) {
+      const binary = atob(meta.content.replace(/\s/g,''));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0))));
+    }
+    if (meta.sha) {
+      const blobResponse = await fetch(`https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/git/blobs/${meta.sha}`,{headers});
+      if (!blobResponse.ok) throw new Error(`photo blob ${blobResponse.status}`);
+      const blobData = await blobResponse.json();
+      const binary = atob((blobData.content || '').replace(/\s/g,''));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0))));
+    }
+    if (meta.download_url) return (await fetch(meta.download_url)).json();
+    throw new Error('photo data missing');
+  }
   async function fetchSyncPhotoBlob(photo, token){
     if (photo.dataUrl) return (await fetch(photo.dataUrl)).blob();
     const headers = {Authorization:`Bearer ${token}`,'X-GitHub-Api-Version':'2022-11-28'};
@@ -2859,6 +2881,15 @@
       saved = JSON.parse(new TextDecoder().decode(bytes));
     } else if (meta.download_url) {
       saved = await (await fetch(meta.download_url)).json();
+    }
+    if (saved?.parts) {
+      let dataUrl = '';
+      for (let part = 0; part < saved.parts; part++) {
+        const chunk = await fetchSyncJson(`logo-photos/${photo.id}.part${part}.json`, token);
+        dataUrl += chunk.chunk || '';
+      }
+      if (!dataUrl) throw new Error('photo data missing');
+      return (await fetch(dataUrl)).blob();
     }
     if (!saved?.dataUrl) throw new Error('photo data missing');
     return (await fetch(saved.dataUrl)).blob();
@@ -2920,7 +2951,17 @@
           headers:{Authorization:`Bearer ${token}`,'X-GitHub-Api-Version':'2022-11-28'}
         });
         if (exists.ok) continue;
-        entries.push({path, payload:JSON.stringify({dataUrl:await syncPhotoDataUrl(photo.blob)})});
+        const dataUrl = await syncPhotoDataUrl(photo.blob);
+        const chunkSize = 5000000;
+        if (dataUrl.length > chunkSize) {
+          const parts = Math.ceil(dataUrl.length / chunkSize);
+          for (let part = 0; part < parts; part++) {
+            entries.push({path:`logo-photos/${photo.id}.part${part}.json`, payload:JSON.stringify({chunk:dataUrl.slice(part * chunkSize, (part + 1) * chunkSize)})});
+          }
+          entries.push({path, payload:JSON.stringify({parts})});
+        } else {
+          entries.push({path, payload:JSON.stringify({dataUrl})});
+        }
       }
       const photos = logoCollections.main.map(photo => !photo ? null : {id:photo.id});
       const isegyePhotos = logoCollections.isegye.map(photo => !photo ? null : {id:photo.id});
