@@ -510,6 +510,11 @@
   @keyframes tabLiquidWobble{0%{scale:1.18 .78}35%{scale:.92 1.12}60%{scale:1.07 .94}80%{scale:.98 1.04}100%{scale:1 1}}
   .tabs .tab{position:relative;z-index:1}
   .tabs .tab.active{color:#fff;background:transparent;box-shadow:none}
+  .scroll-top-btn{position:fixed;right:22px;bottom:22px;z-index:60;width:48px;height:48px;border:0;border-radius:50%;background:linear-gradient(135deg,#8b6cff,#6f4df0);color:#fff;box-shadow:0 10px 24px rgba(111,77,240,.35);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .25s ease,transform .25s ease}
+  .scroll-top-btn.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+  .scroll-top-btn svg{width:22px;height:22px}
+  body.mobile-mode .scroll-top-btn{right:calc(50% - 202px)}
+  @media (max-width:640px){.scroll-top-btn{right:16px;bottom:16px}}
   @media(max-width:640px){
     .tabs{width:100%;margin:2px 0 0;padding:4px}
     .tabs .tab{flex:1;min-width:0;padding:9px 8px}
@@ -3498,6 +3503,14 @@
     dialog.addEventListener('close', syncModalScrollLock);
   });
 
+  (() => {
+    const btn = $('scrollTopBtn');
+    const update = () => btn.classList.toggle('show', window.scrollY > 300);
+    window.addEventListener('scroll', update, {passive:true});
+    update();
+    btn.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
+  })();
 </script>
+<button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="맨 위로 올라가기" title="맨 위로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
 </body>
 </html>
