@@ -1717,6 +1717,7 @@
   let syncQueued = false;
   let syncDirty = false;
   let syncEtag = '';
+  let lastSyncStatus = '자동 동기화 연결됨';
   function syncToken(){ return localStorage.getItem(SYNC_TOKEN_KEY) || ''; }
   function setSyncStatus(text){
     $('syncStatus').textContent = text;
@@ -1757,7 +1758,7 @@
   async function syncNow(quiet = false){
     const token = syncToken();
     if (!token) return;
-    if (syncing) { syncQueued = true; return; }
+    if (syncing) { if (!quiet || syncDirty) syncQueued = true; return; }
     syncing = true;
     if (!quiet) setSyncStatus('동기화 중이에요…');
     try {
@@ -1766,8 +1767,8 @@
       let remote = [];
       let remoteSettings = null;
       let sha = null;
-      const getRes = await fetch(SYNC_API, {headers, cache:'no-store'});
-      if (getRes.status === 304) return;
+      const getRes = await fetch(SYNC_API, {headers, cache:'no-store', signal:AbortSignal.timeout(15000)});
+      if (getRes.status === 304) { syncDirty = false; if (!quiet) setSyncStatus(lastSyncStatus); return; }
       if (getRes.ok) {
         syncEtag = getRes.headers.get('etag') || '';
         const file = await getRes.json();
@@ -1823,7 +1824,7 @@
       if ($('repeatView').hidden === false) renderRepeat();
       if (mergedText !== remoteText) {
         const putRes = await fetch(SYNC_API, {
-          method:'PUT', headers:{...headers,'Content-Type':'application/json'},
+          method:'PUT', headers:{...headers,'Content-Type':'application/json'}, signal:AbortSignal.timeout(15000),
           body:JSON.stringify({message:'도화가 NOTE 자동 동기화', content:encodeBase64(mergedText), ...(sha?{sha}:{})})
         });
         if (!putRes.ok) throw new Error(putRes.status === 409 ? '다른 기기와 동시에 저장됐어요. 다시 동기화해주세요.' : `저장 실패 ${putRes.status}`);
@@ -1831,9 +1832,10 @@
       }
       syncDirty = false;
       const now = new Date();
-      setSyncStatus(`자동 동기화 연결됨 · 마지막 동기화 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`);
+      lastSyncStatus = `자동 동기화 연결됨 · 마지막 동기화 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+      setSyncStatus(lastSyncStatus);
     } catch (error) {
-      setSyncStatus(`동기화 실패: ${error.message}`);
+      setSyncStatus(`동기화 실패: ${error.name === 'TimeoutError' ? '응답이 너무 늦어요. 다시 시도해주세요.' : error.message}`);
       if (String(error.message).includes('동시에')) setTimeout(() => syncNow(), 500);
     } finally {
       syncing = false;
