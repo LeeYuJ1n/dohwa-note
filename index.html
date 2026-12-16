@@ -808,6 +808,9 @@
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
   <div class="logo-photo-counter" id="logoSyncStatus" style="font-size:12px;opacity:.75"></div>
   <div class="logo-photo-filters" id="logoPhotoFilters">
+    <button type="button" class="logo-filter-toggle" id="logoPhotoDownload" aria-label="다운로드" style="margin-right:8px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M6.5 10.5 12 16l5.5-5.5"/><path d="M5 20h14"/></svg>
+    </button>
     <button type="button" class="logo-filter-toggle" id="logoFilterToggle" aria-label="필터">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.2 7.2V19l-3.6 2v-8.8L4 5z"/></svg>
     </button>
@@ -1964,6 +1967,19 @@
     renderLogoPhoto();
     uploadLogoPhotos(Date.now()).catch(() => {});
   });
+  $('logoPhotoDownload').addEventListener('click', async () => {
+    const photo = visibleLogoPhotos()[logoPhotoIndex];
+    if (!photo) return;
+    const type = logoPhotoType(photo);
+    const ext = type === 'mp4' ? 'mp4' : type === 'gif' ? 'gif' : (photo.blob?.type === 'image/png' ? 'png' : 'jpg');
+    const blob = photo.blob || await (await fetch(logoPhotoSrc(photo))).blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `dohwa-note-${logoPhotoIndex + 1}.${ext}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   $('logoFilterToggle').addEventListener('click', () => { logoFilterOpen = !logoFilterOpen; renderLogoPhoto(); });
   document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => {
     button.addEventListener('click', () => { logoFilter = button.dataset.filter; logoPhotoIndex = 0; renderLogoPhoto(); });
@@ -2222,6 +2238,7 @@
     $('logoPhotoFilters').hidden = logoSlotMode;
     $('logoPhotoFilters').classList.toggle('open', logoFilterOpen);
     $('logoFilterToggle').classList.toggle('active', logoFilter !== 'all');
+    $('logoPhotoDownload').disabled = !photo;
     document.querySelectorAll('#logoPhotoFilters [data-filter]').forEach(button => button.classList.toggle('active', button.dataset.filter === logoFilter));
     $('logoPhotoEmpty').textContent = logoFilter === 'all' ? '등록된 사진이 없습니다' : `${logoFilter === 'photo' ? '사진' : logoFilter.toUpperCase()}이 없습니다`;
     $('logoPhotoCounter').textContent = logoSlotMode ? `슬롯 ${filled.length} / ${LOGO_PHOTO_MAX}${logoSelectedSlots.size ? ` · ${logoSelectedSlots.size}개 선택` : ''}` : (photo ? (logoGridMode ? `사진 ${filled.length}장 / 최대 ${LOGO_PHOTO_MAX}장` : `${logoPhotoIndex + 1} / ${filled.length}`) : '0 / 0');
