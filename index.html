@@ -899,6 +899,12 @@
   #categoryAddChildName{width:100%;height:64px;border:1px solid #aaa;border-radius:10px;padding:0 16px;font-size:19px;box-sizing:border-box;margin-top:20px}
   #categoryAddChildCancel{background:#d7dee5}#categoryAddChildSave{background:#d7dee5;color:#999}#categoryAddChildSave:not(:disabled){background:#22262b;color:#fff}
   .category-row{touch-action:pan-y}.category-row.dragging,.cat-child-row.dragging{opacity:.75;box-shadow:0 10px 24px rgba(0,0,0,.18);position:relative;z-index:5}
+  #fieldIncomeCategoryBtn{color:#1677ff!important}
+  #fieldExpenseCategoryBtn{color:#f04438!important}
+  body:not(.no-money-colors) .income{color:#1677ff!important}
+  body:not(.no-money-colors) .expense{color:#f04438!important}
+  body:not(.no-money-colors) .chip.income{background:#eaf2ff!important;color:#1677ff!important}
+  body:not(.no-money-colors) .chip.expense{background:#fff0ef!important;color:#f04438!important}
 </style>
 </head>
 <body>
@@ -1201,7 +1207,7 @@
 <dialog id="categoryEditDialog" class="category-edit-dialog">
   <div class="cat-edit-head"><h2 id="categoryEditTitle">분류 항목 편집 중...</h2><button type="button" id="categoryEditDelete" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
   <input id="categoryEditName" type="text">
-  <div class="cat-edit-row"><strong>색상</strong><input id="categoryEditColor" type="color" value="#ff0000"></div>
+  <div class="cat-edit-row" hidden><strong>색상</strong><input id="categoryEditColor" type="color" value="#ff0000"></div>
   <div class="cat-edit-row"><strong>상단 고정</strong><button type="button" id="categoryEditPinned" class="cat-circle" aria-label="상단 고정"></button></div>
   <div class="cat-edit-row"><div><strong>기본 분류 항목으로 지정</strong><small>가계부별로 각각 지정 가능</small></div><button type="button" id="categoryEditDefault" class="cat-circle" aria-label="기본 분류"></button></div>
   <div id="categoryEditChildrenWrap">
@@ -1988,10 +1994,10 @@
     const rows=[`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select="">○ 분류 안 함</button></div>`];
     ordered.forEach(({parent,pi})=>{
       const expanded=categoryParentIndex===pi;
-      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}" data-drag-parent="${pi}"><button type="button" class="name" data-cat-parent="${pi}"><span style="color:${parent.color||'#2f7bff'}">●</span> ${escapeHtml(parent.name)}${(parent.children||[]).length?(expanded?' ⌄':' ›'):''}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
+      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}" data-drag-parent="${pi}"><button type="button" class="name" data-cat-parent="${pi}"><span style="color:${categoryKind==='income'?'#1677ff':'#f04438'}">●</span> ${escapeHtml(parent.name)}${(parent.children||[]).length?(expanded?' ⌄':' ›'):''}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
       if(expanded)(parent.children||[]).forEach((child,ci)=>{
         const path=`${parent.name} > ${child.name}`;
-        rows.push(`<div class="category-row child ${selected===path?'selected':''}" data-drag-child="${pi}:${ci}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}"><span style="color:${child.color||parent.color||'#2f7bff'}">○</span> ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="수정">${editIcon}</button></div>`);
+        rows.push(`<div class="category-row child ${selected===path?'selected':''}" data-drag-child="${pi}:${ci}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}"><span style="color:${categoryKind==='income'?'#1677ff':'#f04438'}">○</span> ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="수정">${editIcon}</button></div>`);
       });
     });
     $('categoryList').innerHTML=rows.join('');
@@ -2004,7 +2010,7 @@
   function renderCategoryChildren(){
     const pi=categoryChildrenParent; const parent=categories[categoryKind][pi]; if(!parent)return;
     $('categoryChildrenTitle').textContent=`${parent.name} 소분류`;
-    $('categoryChildrenLine').style.background=parent.color||'#f00';
+    $('categoryChildrenLine').style.background=categoryKind==='income'?'#1677ff':'#f04438';
     $('categoryChildrenList').innerHTML=(parent.children||[]).map((c,ci)=>`<div class="cat-child-row" data-drag-child="${pi}:${ci}"><span>${escapeHtml(c.name)}</span><button type="button" data-child-manage-edit="${ci}" aria-label="수정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg></button></div>`).join('');
   }
   function openCategoryChildren(pi){categoryChildrenParent=pi;renderCategoryChildren();$('categoryChildrenDialog').showModal();}
