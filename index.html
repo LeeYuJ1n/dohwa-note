@@ -3073,8 +3073,54 @@
       else if (localCount > remoteCount && remote.updatedAt <= localUpdatedAt) uploadLogoPhotos(localUpdatedAt).catch(() => {});
     } catch {}
   }
+  async function convertLargeApngToMp4(file){
+    if (!('ImageDecoder' in window) || !('MediaRecorder' in window)) return null;
+    const decoder = new ImageDecoder({data:await file.arrayBuffer(), type:'image/png'});
+    await decoder.tracks.ready;
+    const track = decoder.tracks.selectedTrack;
+    if (!track || track.frameCount < 2) return null;
+    const first = await decoder.decode({frameIndex:0});
+    const sourceWidth = first.image.displayWidth, sourceHeight = first.image.displayHeight;
+    const scale = Math.min(1, 720 / Math.max(sourceWidth, sourceHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(2, Math.round(sourceWidth * scale / 2) * 2);
+    canvas.height = Math.max(2, Math.round(sourceHeight * scale / 2) * 2);
+    const context = canvas.getContext('2d');
+    const mimeType = ['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) return null;
+    const stream = canvas.captureStream(30);
+    const recorder = new MediaRecorder(stream, {mimeType, videoBitsPerSecond:2500000});
+    const chunks = [];
+    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+    recorder.start(200);
+    for (let frameIndex = 0; frameIndex < track.frameCount; frameIndex++) {
+      const decoded = frameIndex === 0 ? first : await decoder.decode({frameIndex});
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(decoded.image, 0, 0, canvas.width, canvas.height);
+      const durationMs = Math.max(20, Math.min(200, (decoded.image.duration || 100000) / 1000));
+      decoded.image.close?.();
+      await new Promise(resolve => setTimeout(resolve, durationMs));
+    }
+    recorder.stop();
+    await stopped;
+    decoder.close?.();
+    const blob = new Blob(chunks, {type:mimeType.split(';')[0]});
+    return blob.size ? blob : null;
+  }
   async function prepareLogoPhoto(file){
-    if (/\.apng$/i.test(file.name) || file.type === 'image/apng') return new Blob([file], {type:'image/apng'});
+    if (/\.apng$/i.test(file.name) || file.type === 'image/apng') {
+      if (file.size > 10 * 1024 * 1024) {
+        logoSyncStatus = '큰 APNG를 MP4로 변환 중…';
+        renderLogoPhoto();
+        try {
+          const converted = await convertLargeApngToMp4(file);
+          if (converted) return converted;
+        } catch {}
+      }
+      return new Blob([file], {type:'image/apng'});
+    }
     if (file.type === 'image/gif' || file.type.startsWith('video/') || /\.(gif|mp4)$/i.test(file.name)) return file;
     const bitmap = await createImageBitmap(file);
     const maxDimension = 3000;
