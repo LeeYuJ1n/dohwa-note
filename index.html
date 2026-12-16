@@ -1972,7 +1972,7 @@
     const isTap = now - tapStart.time < 300 && Math.hypot(touch.clientX - tapStart.x, touch.clientY - tapStart.y) < 12;
     tapStart = null;
     if (!isTap) return;
-    if (now - lastTapEnd <= 350) event.preventDefault();
+    if (now - lastTapEnd <= 350 && !event.target.closest('button,a,input,select,textarea,label')) event.preventDefault();
     lastTapEnd = now;
   }, {passive:false});
   document.addEventListener('dblclick', event => event.preventDefault(), {passive:false});
@@ -2158,7 +2158,7 @@
       logoPinchStart = {distance:Math.hypot(a.x-b.x,a.y-b.y), zoom:logoZoom, panX:logoPanX, panY:logoPanY};
       logoPanStart = null;
     } else if (logoPointers.size === 1) {
-      logoPanStart = {x:event.clientX,y:event.clientY,panX:logoPanX,panY:logoPanY,moved:false};
+      logoPanStart = {x:event.clientX,y:event.clientY,panX:logoPanX,panY:logoPanY,moved:false,time:Date.now()};
       if (logoZoom === 1) prepareLogoPreviews();
     }
   };
@@ -2197,8 +2197,10 @@
     if (logoPointers.size < 2) logoPinchStart = null;
     if (logoPointers.size === 0) {
       const swipeX = logoPanStart?.dx || 0, swipeY = logoPanStart?.dy || 0;
+      const swipeTime = Math.max(1, Date.now() - (logoPanStart?.time || Date.now()));
+      const velocity = Math.abs(swipeX) / swipeTime;
       logoPanStart = null;
-      if (wasSingle && event.type === 'pointerup' && logoZoom === 1 && Math.abs(swipeX) > 50 && Math.abs(swipeX) > Math.abs(swipeY) * 1.5) {
+      if (wasSingle && event.type === 'pointerup' && logoZoom === 1 && Math.abs(swipeX) > Math.abs(swipeY) * 1.2 && (Math.abs(swipeX) > 36 || (Math.abs(swipeX) > 18 && velocity > 0.3))) {
         slideLogoPhoto(swipeX < 0 ? 1 : -1);
       } else if (wasSingle && event.type === 'pointerup' && logoZoom === 1 && moved) {
         event.currentTarget.style.transition = 'transform .2s ease';
@@ -2443,7 +2445,9 @@
     renderLogoPhoto();
     return true;
   }
+  let logoSlideTimer = null, logoSlidePending = 0;
   function slideLogoPhoto(direction){
+    if (logoSlideTimer) { clearTimeout(logoSlideTimer); logoSlideTimer = null; if (logoSlidePending) moveLogoPhoto(logoSlidePending); logoSlidePending = 0; }
     const current = activeLogoMedia();
     const next = logoPhotoIndex + direction;
     if (next < 0 || next >= visibleLogoPhotos().length) {
@@ -2457,7 +2461,9 @@
     current.style.transition = 'transform .22s ease';
     current.style.transform = `translate(${shift}px,0) scale(1)`;
     setLogoPreviewDrag(shift, true);
-    setTimeout(() => {
+    logoSlidePending = direction;
+    logoSlideTimer = setTimeout(() => {
+      logoSlideTimer = null; logoSlidePending = 0;
       moveLogoPhoto(direction);
       [logoPhotoImg, $('logoPhotoVideo')].forEach(el => { el.style.transition = 'none'; el.style.transform = 'translate(0,0) scale(1)'; el.style.opacity = '1'; });
       setLogoPreviewDrag(0);
