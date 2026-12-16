@@ -253,7 +253,8 @@
   .brand-logo:focus,.brand-logo:focus-visible{outline:none}
   .logo-photo-dialog{position:fixed;inset:0;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;border:0;border-radius:18px;background:transparent;overflow:visible;text-align:center}
   .logo-photo-dialog::backdrop{background:rgba(20,18,35,.72)}
-  .logo-photo-dialog img{display:block;margin:0 auto;width:min(94vw,calc((100dvh - 110px)*.611),620px);height:auto;max-width:none;max-height:calc(100dvh - 110px);border-radius:18px}
+  .logo-photo-dialog img{display:block;margin:0 auto;width:min(94vw,calc((100dvh - 110px)*.611),620px);height:auto;max-width:none;max-height:calc(100dvh - 110px);border-radius:18px;touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+  .logo-photo-dialog img.zoomed{cursor:grab}
   .logo-photo-close{display:block;margin:12px auto 0;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#333;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   @media(max-width:640px){.brand-logo{width:42px;height:42px}.brand{gap:9px}}
   body.mobile-mode .brand-logo{width:42px;height:42px}
@@ -751,7 +752,7 @@
 </main>
 
 <dialog class="logo-photo-dialog" id="logoPhotoDialog">
-  <img src="logo-photo.svg" alt="도화가 사진">
+  <img id="logoPhotoImg" src="logo-photo.svg" alt="도화가 사진">
   <button class="logo-photo-close" id="logoPhotoClose" type="button" aria-label="닫기">×</button>
 </dialog>
 
@@ -1886,7 +1887,80 @@
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('logoPhotoDialog').showModal(); } });
   $('logoPhotoClose').addEventListener('click', () => $('logoPhotoDialog').close());
   $('logoPhotoDialog').addEventListener('click', event => { if (event.target === $('logoPhotoDialog')) $('logoPhotoDialog').close(); });
-  $('logoPhotoDialog').addEventListener('close', () => $('brandLogo').blur());
+  $('logoPhotoDialog').addEventListener('close', () => { resetLogoPhotoZoom(); $('brandLogo').blur(); });
+  const logoPhotoImg = $('logoPhotoImg');
+  let logoZoom = 1, logoPanX = 0, logoPanY = 0;
+  const logoPointers = new Map();
+  let logoPinchStart = null, logoPanStart = null, logoLastTap = 0;
+  function applyLogoPhotoZoom(animate = false){
+    logoPhotoImg.style.transition = animate ? 'transform .22s ease' : 'none';
+    logoPhotoImg.style.transform = `translate(${logoPanX}px,${logoPanY}px) scale(${logoZoom})`;
+    logoPhotoImg.classList.toggle('zoomed', logoZoom > 1);
+  }
+  function clampLogoPan(){
+    const maxX = logoPhotoImg.offsetWidth * (logoZoom - 1) / 2;
+    const maxY = logoPhotoImg.offsetHeight * (logoZoom - 1) / 2;
+    logoPanX = Math.max(-maxX, Math.min(maxX, logoPanX));
+    logoPanY = Math.max(-maxY, Math.min(maxY, logoPanY));
+  }
+  function resetLogoPhotoZoom(){ logoZoom = 1; logoPanX = 0; logoPanY = 0; logoPointers.clear(); logoPinchStart = null; logoPanStart = null; applyLogoPhotoZoom(); }
+  function toggleLogoPhotoZoom(){
+    if (logoZoom > 1) { logoZoom = 1; logoPanX = 0; logoPanY = 0; }
+    else logoZoom = 2.5;
+    clampLogoPan(); applyLogoPhotoZoom(true);
+  }
+  logoPhotoImg.addEventListener('dblclick', event => { event.preventDefault(); toggleLogoPhotoZoom(); });
+  logoPhotoImg.addEventListener('wheel', event => {
+    event.preventDefault();
+    logoZoom = Math.max(1, Math.min(4, logoZoom * (event.deltaY < 0 ? 1.12 : 0.89)));
+    if (logoZoom === 1) { logoPanX = 0; logoPanY = 0; }
+    clampLogoPan(); applyLogoPhotoZoom();
+  }, {passive:false});
+  logoPhotoImg.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    logoPhotoImg.setPointerCapture(event.pointerId);
+    logoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if (logoPointers.size === 2) {
+      const [a,b] = [...logoPointers.values()];
+      logoPinchStart = {distance:Math.hypot(a.x-b.x,a.y-b.y), zoom:logoZoom, panX:logoPanX, panY:logoPanY};
+      logoPanStart = null;
+    } else if (logoPointers.size === 1) {
+      logoPanStart = {x:event.clientX,y:event.clientY,panX:logoPanX,panY:logoPanY,moved:false};
+    }
+  });
+  logoPhotoImg.addEventListener('pointermove', event => {
+    if (!logoPointers.has(event.pointerId)) return;
+    logoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if (logoPointers.size === 2 && logoPinchStart) {
+      const [a,b] = [...logoPointers.values()];
+      const distance = Math.hypot(a.x-b.x,a.y-b.y);
+      logoZoom = Math.max(1, Math.min(4, logoPinchStart.zoom * distance / logoPinchStart.distance));
+      logoPanX = logoPinchStart.panX; logoPanY = logoPinchStart.panY;
+      if (logoZoom === 1) { logoPanX = 0; logoPanY = 0; }
+      clampLogoPan(); applyLogoPhotoZoom();
+    } else if (logoPointers.size === 1 && logoPanStart && logoZoom > 1) {
+      const dx = event.clientX - logoPanStart.x, dy = event.clientY - logoPanStart.y;
+      if (Math.hypot(dx,dy) > 6) logoPanStart.moved = true;
+      logoPanX = logoPanStart.panX + dx; logoPanY = logoPanStart.panY + dy;
+      clampLogoPan(); applyLogoPhotoZoom();
+    }
+  });
+  const finishLogoPointer = event => {
+    const wasSingle = logoPointers.size === 1;
+    const moved = logoPanStart?.moved;
+    logoPointers.delete(event.pointerId);
+    if (logoPointers.size < 2) logoPinchStart = null;
+    if (logoPointers.size === 0) {
+      logoPanStart = null;
+      if (wasSingle && !moved && event.type === 'pointerup') {
+        const now = Date.now();
+        if (now - logoLastTap < 320) { toggleLogoPhotoZoom(); logoLastTap = 0; }
+        else logoLastTap = now;
+      }
+    }
+  };
+  logoPhotoImg.addEventListener('pointerup', finishLogoPointer);
+  logoPhotoImg.addEventListener('pointercancel', finishLogoPointer);
 
 
   const NMAX_STORAGE_KEY = 'dohwa-note-nmax';
