@@ -474,6 +474,11 @@
 
   #calendar{touch-action:pan-y}
 
+  @keyframes calendarSlideNext{from{transform:translateX(34px);opacity:.3}to{transform:translateX(0);opacity:1}}
+  @keyframes calendarSlidePrev{from{transform:translateX(-34px);opacity:.3}to{transform:translateX(0);opacity:1}}
+  #calendar.calendar-slide-next{animation:calendarSlideNext .22s ease-out}
+  #calendar.calendar-slide-prev{animation:calendarSlidePrev .22s ease-out}
+
 </style>
 </head>
 <body>
@@ -1441,8 +1446,15 @@
   $('pickerYear').addEventListener('change', event => { pickerView = new Date(Number(event.target.value), pickerView.getMonth(), 1); renderDatePicker(); });
   $('pickerMonth').addEventListener('change', event => { pickerView = new Date(pickerView.getFullYear(), Number(event.target.value), 1); renderDatePicker(); });
   $('datePickerClose').addEventListener('click', () => $('datePickerDialog').close());
-  $('prevMonth').addEventListener('click', () => { view = addMonths(view,-1); render(); });
-  $('nextMonth').addEventListener('click', () => { view = addMonths(view,1); render(); });
+
+  function animateCalendarMonth(direction){
+    const calendar = $('calendar');
+    calendar.classList.remove('calendar-slide-next','calendar-slide-prev');
+    void calendar.offsetWidth;
+    calendar.classList.add(direction === 'next' ? 'calendar-slide-next' : 'calendar-slide-prev');
+  }
+  $('prevMonth').addEventListener('click', () => { view = addMonths(view,-1); render(); animateCalendarMonth('prev'); });
+  $('nextMonth').addEventListener('click', () => { view = addMonths(view,1); render(); animateCalendarMonth('next'); });
   let calendarTouchStart = null;
   $('calendar').addEventListener('touchstart', event => {
     if (event.touches.length !== 1 || event.target.closest('.memo-title-chip')) { calendarTouchStart = null; return; }
@@ -1460,6 +1472,7 @@
     calendarSwipeEndedAt = Date.now();
     view = addMonths(view, dx < 0 ? 1 : -1);
     render();
+    animateCalendarMonth(dx < 0 ? 'next' : 'prev');
   }, {passive:true});
 
   $('todayBtn').addEventListener('click', () => {
