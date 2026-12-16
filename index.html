@@ -314,6 +314,10 @@
   .logo-photo-grid{will-change:scroll-position;-webkit-overflow-scrolling:touch}
   .logo-photo-grid button{content-visibility:auto;contain-intrinsic-size:100px 100px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   .logo-photo-grid button img,.logo-photo-grid button video{pointer-events:none;-webkit-user-drag:none}
+  .logo-long-preview{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);pointer-events:none;opacity:0;transition:opacity .15s ease}
+  .logo-long-preview.show{opacity:1}
+  .logo-long-preview img,.logo-long-preview video{max-width:92vw;max-height:82dvh;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);transform:scale(.96);transition:transform .15s ease}
+  .logo-long-preview.show img,.logo-long-preview.show video{transform:scale(1)}
   .logo-photo-counter{margin-top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
   #logoIsegyeToggle{overflow:hidden;padding:0;position:relative}
   #logoPhotoDelete{position:relative}
@@ -826,6 +830,7 @@
   </div>
   <div class="logo-photo-empty" id="logoPhotoEmpty" hidden>등록된 사진이 없습니다</div>
   <div class="logo-photo-grid" id="logoPhotoGrid" hidden></div>
+  <div class="logo-long-preview" id="logoLongPreview"></div>
   <div class="logo-photo-counter" id="logoPhotoCounter"></div>
   <div class="logo-photo-counter" id="logoSyncStatus" style="font-size:12px;opacity:.75"></div>
   <div class="logo-photo-filters" id="logoPhotoFilters">
@@ -2231,6 +2236,33 @@
     if (!photo.url) photo.url = URL.createObjectURL(photo.blob);
     return photo.url;
   }
+  let logoLongPressSuppressUntil = 0;
+  (() => {
+    const grid = $('logoPhotoGrid'), preview = $('logoLongPreview');
+    let timer = null, startX = 0, startY = 0, shown = false;
+    const hide = () => { clearTimeout(timer); timer = null; if (shown) { shown = false; logoLongPressSuppressUntil = Date.now() + 500; preview.classList.remove('show'); setTimeout(() => { if (!shown) preview.innerHTML = ''; }, 160); } };
+    grid.addEventListener('pointerdown', event => {
+      const button = event.target.closest('button');
+      if (!button || button.classList.contains('empty-slot')) return;
+      const photo = logoSlotMode ? logoSlots[Number(button.dataset.slot)] : visibleLogoPhotos()[Number(button.dataset.index)];
+      if (!photo) return;
+      startX = event.clientX; startY = event.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        shown = true;
+        preview.innerHTML = '';
+        const media = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
+        media.src = logoPhotoSrc(photo);
+        if (isLogoVideo(photo)) { media.muted = true; media.loop = true; media.playsInline = true; media.autoplay = true; }
+        preview.appendChild(media);
+        preview.classList.add('show');
+        navigator.vibrate?.(10);
+      }, 420);
+    });
+    grid.addEventListener('pointermove', event => { if (timer && Math.hypot(event.clientX - startX, event.clientY - startY) > 12) { clearTimeout(timer); timer = null; } });
+    ['pointerup','pointercancel','pointerleave'].forEach(type => grid.addEventListener(type, hide));
+    grid.addEventListener('contextmenu', event => event.preventDefault());
+  })();
   let logoGridVideoObserver = null;
   function observeLogoGridVideos(grid){
     logoGridVideoObserver?.disconnect();
@@ -2281,6 +2313,7 @@
           });
         } else {
           const filteredOut = logoFilters.size && !logoFilters.has(logoPhotoType(photo));
+          button.dataset.slot = slot;
           button.className = (logoSelectedSlots.has(slot) ? 'selected' : (photo === visibleLogoPhotos()[logoPhotoIndex] ? 'current' : '')) + (filteredOut ? ' filtered-out' : '');
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
           if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
@@ -2288,8 +2321,8 @@
           img.alt = `${slot + 1}번 슬롯 사진`;
           img.loading = 'lazy'; img.decoding = 'async';
           button.appendChild(img);
-          button.addEventListener('pointerdown', event => {
-            if (filteredOut) return;
+          button.addEventListener('pointerup', event => {
+            if (filteredOut || Date.now() < logoLongPressSuppressUntil) return;
             event.preventDefault();
             if (logoSelectedSlots.has(slot)) logoSelectedSlots.delete(slot);
             else logoSelectedSlots.add(slot);
@@ -2308,6 +2341,7 @@
     visibleLogoPhotos().forEach((photo,index) => {
       const button = document.createElement('button');
       button.type = 'button';
+      button.dataset.index = index;
       button.className = index === logoPhotoIndex ? 'current' : '';
       const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
       if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
@@ -2315,7 +2349,7 @@
       img.alt = `${index + 1}번째 사진`;
       img.loading = 'lazy'; img.decoding = 'async';
       button.appendChild(img);
-      button.addEventListener('click', () => { logoPhotoIndex = index; logoGridMode = false; renderLogoPhoto(); });
+      button.addEventListener('click', () => { if (Date.now() < logoLongPressSuppressUntil) return; logoPhotoIndex = index; logoGridMode = false; renderLogoPhoto(); });
       grid.appendChild(button);
     });
     observeLogoGridVideos(grid);
