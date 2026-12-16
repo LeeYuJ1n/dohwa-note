@@ -484,6 +484,12 @@
   .calendar-viewport{position:relative;overflow:hidden}
   .calendar-preview{position:absolute;inset:0;background:#fff;pointer-events:none;will-change:transform}
 
+  #expenseDialog .expense-list-wrap,#incomeDialog .expense-list-wrap{display:flex;flex-direction:column;overflow:hidden}
+  #expenseDialog .expense-list-head,#incomeDialog .expense-list-head,
+  #expenseDialog .expense-top,#incomeDialog .expense-top,
+  #expenseDialog .detail-actions,#incomeDialog .detail-actions{flex:0 0 auto}
+  #expenseDialog .expense-list,#incomeDialog .expense-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}
+
 </style>
 </head>
 <body>
@@ -1218,7 +1224,7 @@
         <span class="expense-row-amount">${sign}${money(row.memo[type])}</span>
       </button>`).join('') : `<div class="expense-empty">이번 달 ${label} 내역이 없어요.</div>`;
     const dialog = $(prefix+'Dialog');
-    dialog.querySelector('.expense-list-wrap').scrollTop = 0;
+    dialog.querySelector('.expense-list').scrollTop = 0;
     if (!dialog.open) dialog.showModal();
   }
   $('incomeSummary').addEventListener('click', () => openMoneyList('income'));
@@ -1229,6 +1235,7 @@
   ['expenseDialog','incomeDialog'].forEach(dialogId => {
     const dialog = $(dialogId);
     const scroller = dialog.querySelector('.expense-list-wrap');
+    const listScroller = dialog.querySelector('.expense-list');
     let startY = 0;
     let startX = 0;
     let dragY = 0;
@@ -1251,7 +1258,7 @@
       if (event.touches.length !== 1) return;
       const dy = event.touches[0].clientY - startY;
       const dx = event.touches[0].clientX - startX;
-      if (!dragging && scroller.scrollTop <= 0 && dy > 8 && Math.abs(dy) > Math.abs(dx)) dragging = true;
+      if (!dragging && listScroller.scrollTop <= 0 && dy > 8 && Math.abs(dy) > Math.abs(dx)) dragging = true;
       if (!dragging) return;
       event.preventDefault();
       dragY = Math.max(0, dy);
