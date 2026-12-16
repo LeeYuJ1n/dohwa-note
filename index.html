@@ -1305,7 +1305,6 @@
     };
     tabs.style.touchAction = 'pan-y';
     tabs.addEventListener('pointerdown', event => {
-      if (!document.body.classList.contains('actual-mobile') && !document.body.classList.contains('mobile-mode')) return;
       sliding = true;
       tabs.setPointerCapture(event.pointerId);
       pick(event);
