@@ -493,6 +493,12 @@
   .nmax-record button{margin:0;padding:5px 9px}
   .nmax-record-actions{display:flex;gap:6px;flex:none}
   .nmax-record-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tab{position:relative}
+  .nmax-alert-badge{position:absolute;top:2px;right:5px;width:16px;height:16px;border-radius:50%;background:#e5484d;color:#fff;font-size:11px;font-weight:900;line-height:16px;text-align:center;box-shadow:0 1px 4px rgba(229,72,77,.45)}
+  .nmax-record-grid{grid-template-columns:minmax(132px,1.35fr) minmax(0,1fr) minmax(0,1fr)}
+  .nmax-date-wrap{position:relative;height:46px;margin-top:5px}
+  .nmax-date-display{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border:1px solid #dfe2ec;border-radius:8px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap;pointer-events:none}
+  .nmax-date-wrap input[type="date"]{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
   .nmax-reset-summary{color:var(--muted);font-size:12px;font-weight:800}
   .nmax-reset-dialog{width:min(420px,calc(100vw - 32px))}
   .nmax-reset-dialog h2{margin:0 0 8px}
@@ -564,7 +570,7 @@
         <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
       </div>
     </div>
-    <nav class="tabs" aria-label="메뉴"><button type="button" class="tab active" data-view="calendar">달력</button><button type="button" class="tab" data-view="repeat">반복</button><button type="button" class="tab" data-view="settings">설정</button><button type="button" class="tab" data-view="nmax">NMAX</button></nav>
+    <nav class="tabs" aria-label="메뉴"><button type="button" class="tab active" data-view="calendar">달력</button><button type="button" class="tab" data-view="repeat">반복</button><button type="button" class="tab" data-view="settings">설정</button><button type="button" class="tab" data-view="nmax">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button></nav>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환">📱</button>
   </header>
 
@@ -694,8 +700,8 @@
     </div>
     <div class="nmax-form">
       <h3>하루 주행 기록</h3>
-      <div class="nmax-form-grid">
-        <label>날짜<input id="nmaxRecordDate" type="date"></label>
+      <div class="nmax-form-grid nmax-record-grid">
+        <label>날짜<span class="nmax-date-wrap"><span class="nmax-date-display" id="nmaxRecordDateDisplay"></span><input id="nmaxRecordDate" type="date" aria-label="날짜 선택"></span></label>
         <label>주행 거리 (km)<input class="nmax-number" id="nmaxRecordDistance" type="text" min="0" step="0.1" inputmode="decimal" placeholder="예: 160"></label>
         <label>연비 (km/L)<input class="nmax-number" id="nmaxRecordEfficiency" type="text" min="0" step="0.1" inputmode="decimal" placeholder="예: 38.5"></label>
       </div>
@@ -1907,6 +1913,7 @@
     $('nmaxMaintenanceList').innerHTML = due.length ? due.map(item =>
       `<span class="nmax-maintenance-item${item.remainingKm < 0 ? ' overdue' : ''}">${item.name} · ${item.remainingKm < 0 ? `${formatNmaxNumber(Math.abs(item.remainingKm))}km 지남` : `${formatNmaxNumber(item.remainingKm)}km 남음`} · ${formatNmaxNumber(Math.max(item.remainingPercent,0),1)}%</span>`
     ).join('') : `<span class="nmax-empty">${nmaxData.odometer === null ? '누적 주행거리와 정비 기록을 입력하면 표시돼요.' : '남은 주기가 10% 이하인 정비 항목이 없어요.'}</span>`;
+    $('nmaxAlertBadge').hidden = due.length === 0;
     const today = new Date();
     today.setHours(0,0,0,0);
     const start = new Date(today);
@@ -1930,6 +1937,7 @@
       const record = nmaxData.records.find(item=>item.id===button.dataset.nmaxEdit);
       if (!record) return;
       $('nmaxRecordDate').value = record.date;
+      updateNmaxRecordDateDisplay();
       $('nmaxRecordDistance').value = formatNmaxInputValue(record.distanceKm);
       $('nmaxRecordEfficiency').value = formatNmaxInputValue(record.efficiencyKmL);
       $('nmaxRecordSave').textContent = '기록 수정 저장';
@@ -2006,6 +2014,14 @@
     });
   }
   function fillNmaxMaintenanceForm(){ renderNmaxMaintenanceRows(); }
+  function updateNmaxRecordDateDisplay(){
+    const value = $('nmaxRecordDate').value;
+    if (!value) { $('nmaxRecordDateDisplay').textContent = '날짜 선택'; return; }
+    const date = new Date(`${value}T00:00:00`);
+    const weekdays = ['일','월','화','수','목','금','토'];
+    $('nmaxRecordDateDisplay').textContent = `${date.getFullYear()}. ${String(date.getMonth()+1).padStart(2,'0')}. ${String(date.getDate()).padStart(2,'0')} (${weekdays[date.getDay()]})`;
+  }
+  $('nmaxRecordDate').addEventListener('change', updateNmaxRecordDateDisplay);
   $('nmaxOdometerSave').addEventListener('click', () => {
     const value = parseNmaxNumber($('nmaxOdometerInput').value);
     if (!Number.isFinite(value) || value < 0 || $('nmaxOdometerInput').value === '') { alert('정확한 누적 주행거리를 입력해주세요.'); return; }
@@ -2014,6 +2030,7 @@
     saveNmax();
   });
   $('nmaxRecordDate').value = new Date().toLocaleDateString('en-CA');
+  updateNmaxRecordDateDisplay();
   $('nmaxRecordDistance').value = '0';
   $('nmaxRecordEfficiency').value = '0';
   $('nmaxRecordSave').addEventListener('click', () => {
