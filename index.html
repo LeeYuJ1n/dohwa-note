@@ -761,6 +761,24 @@
     text-shadow:0 1px 2px rgba(64,35,150,.3);
   }
   #memoDialog .form-actions .primary:active{transform:scale(.97);filter:brightness(1.08)}
+  @media (hover:hover) and (pointer:fine){
+    #logoPhotoDownload:hover svg{animation:iconDownload .65s ease 1}
+    #logoPhotoGridToggle:hover svg{animation:iconGrid .65s ease 1}
+    #logoAlbumToggle:hover svg,#logoFilterToggle:hover svg{animation:iconSwing .65s ease 1}
+    #logoPhotoClose:hover{animation:iconSpin .55s ease 1}
+    #logoPhotoChange:hover svg,#logoSlotCancel:hover svg{animation:iconPop .6s ease 1}
+    #logoPhotoDelete:hover svg,#logoAlbumDelete:hover svg{animation:iconShake .6s ease 1}
+    #logoPhotoPrev:hover svg{animation:iconPrev .6s ease 1}
+    #logoPhotoNext:hover svg{animation:iconNext .6s ease 1}
+  }
+  @keyframes iconDownload{0%,100%{transform:translateY(0)}35%{transform:translateY(3px)}70%{transform:translateY(-1px)}}
+  @keyframes iconGrid{0%,100%{transform:scale(1) rotate(0)}40%{transform:scale(1.16) rotate(6deg)}70%{transform:scale(.96) rotate(-3deg)}}
+  @keyframes iconSwing{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}55%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+  @keyframes iconSpin{from{transform:rotate(0)}to{transform:rotate(180deg)}}
+  @keyframes iconPop{0%,100%{transform:scale(1)}40%{transform:scale(1.22)}70%{transform:scale(.94)}}
+  @keyframes iconShake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-2px) rotate(-5deg)}45%{transform:translateX(2px) rotate(5deg)}70%{transform:translateX(-1px) rotate(-3deg)}}
+  @keyframes iconPrev{0%,100%{transform:translateX(0)}40%{transform:translateX(-4px)}}
+  @keyframes iconNext{0%,100%{transform:translateX(0)}40%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
