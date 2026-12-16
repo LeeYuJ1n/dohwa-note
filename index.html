@@ -1631,13 +1631,19 @@
     e.target.value = '';
   });
 
+
+  function markSettingChanged(key){
+    const now = Date.now();
+    localStorage.setItem(`dohwa-note-setting-${key}-updated-at`, String(now));
+    localStorage.setItem('dohwa-note-settings-updated-at', String(now));
+  }
   let showLunar = localStorage.getItem('dohwa-note-show-lunar') !== 'off';
   const lunarToggle = $('lunarToggle');
   lunarToggle.checked = showLunar;
   lunarToggle.addEventListener('change', () => {
     showLunar = lunarToggle.checked;
     localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
-    localStorage.setItem('dohwa-note-settings-updated-at', String(Date.now()));
+    markSettingChanged('showLunar');
     render();
     scheduleSync();
   });
@@ -1651,7 +1657,7 @@
   moneyColorToggle.addEventListener('change', () => {
     showMoneyColors = moneyColorToggle.checked;
     localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
-    localStorage.setItem('dohwa-note-settings-updated-at', String(Date.now()));
+    markSettingChanged('showMoneyColors');
     applyMoneyColors();
     scheduleSync();
   });
@@ -1668,7 +1674,7 @@
   function chooseCurrencyUnit(unit){
     currencyUnit = unit;
     localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
-    localStorage.setItem('dohwa-note-settings-updated-at', String(Date.now()));
+    markSettingChanged('currencyUnit');
     applyCurrencyUnit();
     scheduleSync();
   }
@@ -1769,7 +1775,7 @@
       let remoteSettings = null;
       let sha = null;
       const refHeaders = {...headers};
-      if (syncEtag && !syncDirty) refHeaders['If-None-Match'] = syncEtag;
+      if (quiet && syncEtag && !syncDirty) refHeaders['If-None-Match'] = syncEtag;
       const refRes = await fetch(`${SYNC_REPO_API}/git/ref/heads/main`, {headers:refHeaders, cache:'no-store', signal:AbortSignal.timeout(15000)});
       if (refRes.status === 304) { syncDirty = false; if (!quiet) setSyncStatus(lastSyncStatus); return; }
       if (refRes.ok) {
@@ -1803,16 +1809,38 @@
       } else {
         throw new Error(refRes.status === 401 || refRes.status === 403 ? '토큰 권한을 확인해주세요.' : `GitHub 오류 ${refRes.status}`);
       }
+      const legacyLocalUpdatedAt = Number(localStorage.getItem('dohwa-note-settings-updated-at') || 0);
+      const localSettingTime = key => Number(localStorage.getItem(`dohwa-note-setting-${key}-updated-at`) || legacyLocalUpdatedAt || 0);
       const localSettings = {
         showLunar,
+        showLunarUpdatedAt:localSettingTime('showLunar'),
         currencyUnit,
+        currencyUnitUpdatedAt:localSettingTime('currencyUnit'),
         showMoneyColors,
-        updatedAt:Number(localStorage.getItem('dohwa-note-settings-updated-at') || 0)
+        showMoneyColorsUpdatedAt:localSettingTime('showMoneyColors'),
+        updatedAt:legacyLocalUpdatedAt
       };
-      const mergedSettings = remoteSettings && Number(remoteSettings.updatedAt || 0) >= localSettings.updatedAt
-        ? {showLunar:remoteSettings.showLunar !== false, currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won', showMoneyColors:remoteSettings.showMoneyColors !== false, updatedAt:Number(remoteSettings.updatedAt || 0)}
-        : localSettings;
-      if (mergedSettings.updatedAt !== localSettings.updatedAt || mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors) {
+      const normalizedRemoteSettings = remoteSettings ? {
+        showLunar:remoteSettings.showLunar !== false,
+        showLunarUpdatedAt:Number(remoteSettings.showLunarUpdatedAt || remoteSettings.updatedAt || 0),
+        currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won',
+        currencyUnitUpdatedAt:Number(remoteSettings.currencyUnitUpdatedAt || remoteSettings.updatedAt || 0),
+        showMoneyColors:remoteSettings.showMoneyColors !== false,
+        showMoneyColorsUpdatedAt:Number(remoteSettings.showMoneyColorsUpdatedAt || remoteSettings.updatedAt || 0),
+        updatedAt:Number(remoteSettings.updatedAt || 0)
+      } : null;
+      const mergedSettings = {...localSettings};
+      if (normalizedRemoteSettings) {
+        ['showLunar','currencyUnit','showMoneyColors'].forEach(key => {
+          const timeKey = `${key}UpdatedAt`;
+          if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
+            mergedSettings[key] = normalizedRemoteSettings[key];
+            mergedSettings[timeKey] = normalizedRemoteSettings[timeKey];
+          }
+        });
+        mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt);
+      }
+      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors) {
         showLunar = mergedSettings.showLunar;
         currencyUnit = mergedSettings.currencyUnit;
         showMoneyColors = mergedSettings.showMoneyColors;
@@ -1820,18 +1848,15 @@
         localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
         localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
         localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
-        localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
         applyMoneyColors();
         applyCurrencyUnit();
       }
+      localStorage.setItem('dohwa-note-setting-showLunar-updated-at', String(mergedSettings.showLunarUpdatedAt));
+      localStorage.setItem('dohwa-note-setting-currencyUnit-updated-at', String(mergedSettings.currencyUnitUpdatedAt));
+      localStorage.setItem('dohwa-note-setting-showMoneyColors-updated-at', String(mergedSettings.showMoneyColorsUpdatedAt));
+      localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
       const merged = mergeMemos(memos, remote);
       const mergedPayload = {memos:merged, settings:mergedSettings};
-      const normalizedRemoteSettings = remoteSettings ? {
-        showLunar:remoteSettings.showLunar !== false,
-        currencyUnit:remoteSettings.currencyUnit === 'symbol' ? 'symbol' : 'won',
-        showMoneyColors:remoteSettings.showMoneyColors !== false,
-        updatedAt:Number(remoteSettings.updatedAt || 0)
-      } : null;
       const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings};
       const mergedText = JSON.stringify(mergedPayload, null, 2);
       const remoteText = JSON.stringify(remotePayload, null, 2);
