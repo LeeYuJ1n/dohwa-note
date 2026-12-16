@@ -418,17 +418,12 @@
   .tabs .tab{min-width:72px;padding:8px 16px;border-radius:999px;color:#777d90;font-weight:800;text-align:center;transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
   @media(hover:hover) and (pointer:fine) and (min-width:641px){
     body:not(.mobile-mode) .tabs .tab{position:relative}
-    body:not(.mobile-mode) .tabs .tab::before{content:attr(data-text);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:transparent;-webkit-text-stroke:1.2px var(--accent);clip-path:inset(0 100% 0 0);pointer-events:none}
-    body:not(.mobile-mode) .tabs .tab::after{content:"";position:absolute;left:18px;right:18px;bottom:5px;height:2px;border-radius:999px;background:linear-gradient(90deg,#8b6cff,#c4b5fd);transform:scaleX(0);transform-origin:left;pointer-events:none}
-    body:not(.mobile-mode) .tabs .tab:hover{color:transparent;background:#fff;transform:translateY(-2px) scale(1.04);box-shadow:0 7px 16px rgba(111,77,240,.18)}
-    body:not(.mobile-mode) .tabs .tab:hover::before{animation:tabTextDraw .55s ease forwards}
-    body:not(.mobile-mode) .tabs .tab:hover::after{animation:tabLineDraw .55s ease forwards}
-    body:not(.mobile-mode) .tabs .tab.active::before{-webkit-text-stroke-color:#fff}
-    body:not(.mobile-mode) .tabs .tab.active::after{background:linear-gradient(90deg,#fff,#ddd6fe)}
-    body:not(.mobile-mode) .tabs .tab.active:hover{color:transparent;background:linear-gradient(135deg,#9a7dff,#7a55f5);box-shadow:0 9px 20px rgba(111,77,240,.36)}
+    body:not(.mobile-mode) .tabs .tab::after{content:"";position:absolute;left:50%;bottom:5px;width:22px;height:2px;border-radius:999px;background:var(--accent);transform:translateX(-50%) scaleX(0);transition:transform .22s ease;pointer-events:none}
+    body:not(.mobile-mode) .tabs .tab:hover{color:var(--accent);background:#fff;transform:translateY(-1px);box-shadow:0 5px 12px rgba(111,77,240,.14)}
+    body:not(.mobile-mode) .tabs .tab:hover::after{transform:translateX(-50%) scaleX(1)}
+    body:not(.mobile-mode) .tabs .tab.active::after{background:#fff}
+    body:not(.mobile-mode) .tabs .tab.active:hover{color:#fff;background:linear-gradient(135deg,#9678ff,#7752f2);box-shadow:0 7px 16px rgba(111,77,240,.3)}
   }
-  @keyframes tabTextDraw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-  @keyframes tabLineDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
   .tabs .tab.active{color:#fff;background:linear-gradient(135deg,#8b6cff,#6f4df0);box-shadow:0 5px 14px rgba(111,77,240,.28)}
   @media(max-width:640px){
     .tabs{width:100%;margin:2px 0 0;padding:4px}
