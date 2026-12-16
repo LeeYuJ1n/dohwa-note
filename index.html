@@ -1928,17 +1928,25 @@
     saveNmax();
   });
   $('nmaxRecordDate').value = new Date().toLocaleDateString('en-CA');
+  $('nmaxRecordDistance').value = '0';
+  $('nmaxRecordEfficiency').value = '0';
   $('nmaxRecordSave').addEventListener('click', () => {
     const date = $('nmaxRecordDate').value;
     const distanceKm = parseNmaxNumber($('nmaxRecordDistance').value);
     const efficiencyKmL = parseNmaxNumber($('nmaxRecordEfficiency').value);
-    if (!date || !(distanceKm > 0) || !(efficiencyKmL > 0)) { alert('날짜, 주행 거리, 연비를 모두 입력해주세요.'); return; }
+    if (!date || $('nmaxRecordDistance').value === '' || $('nmaxRecordEfficiency').value === '' || !(distanceKm >= 0) || !(efficiencyKmL >= 0)) { alert('날짜, 주행 거리, 연비를 모두 입력해주세요.'); return; }
     const existing = nmaxData.records.find(record=>record.date===date && !record.deletedAt);
     if (existing) Object.assign(existing,{distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
     else nmaxData.records.push({id:`nmax-${date}-${Date.now()}`,date,distanceKm,efficiencyKmL,updatedAt:Date.now(),deletedAt:null});
     $('nmaxRecordSave').textContent = '기록 저장';
     saveNmax();
   });
+  function ensureTodayNmaxRecord(){
+    const today = new Date().toLocaleDateString('en-CA');
+    if (nmaxData.records.some(record => record.date === today)) return;
+    nmaxData.records.push({id:`nmax-${today}-auto`,date:today,distanceKm:0,efficiencyKmL:0,updatedAt:Date.now(),deletedAt:null});
+    saveNmax();
+  }
   fillNmaxMaintenanceForm();
   renderNmax();
 
@@ -2137,6 +2145,7 @@
     $('syncToken').placeholder = 'GitHub 동기화 토큰';
     setSyncStatus('이 기기에서 동기화 연결을 해제했어요. 메모는 그대로 남아 있어요.');
   });
+  ensureTodayNmaxRecord();
   setSyncStatus(syncToken() ? '자동 동기화 연결됨' : '동기화가 연결되지 않았어요.');
   if (syncToken()) syncNow();
   setInterval(() => { if (!document.hidden) syncNow(true); }, 500);
