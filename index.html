@@ -259,7 +259,7 @@
   .logo-photo-viewport{position:relative;overflow:visible;border-radius:18px;margin:0 auto;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;line-height:0}
   .logo-photo-viewport[hidden]{display:none}
   .logo-photo-preview{position:absolute;z-index:0;pointer-events:none;opacity:0;border-radius:18px;overflow:hidden}
-  .logo-photo-preview img,.logo-photo-preview video{width:auto;height:auto;max-width:min(94vw,620px);max-height:calc(100dvh - 190px);object-fit:contain;display:block;border-radius:18px;margin:0}
+  .logo-photo-dialog .logo-photo-preview img,.logo-photo-dialog .logo-photo-preview video{width:auto!important;height:auto!important;max-width:min(94vw,620px);max-height:calc(100dvh - 190px);object-fit:contain;display:block;border-radius:18px;margin:0}
   #logoPhotoImg,#logoPhotoVideo{position:relative;z-index:1}
   #logoPhotoVideo{touch-action:pan-y}
   .logo-photo-dialog.zoomed{max-width:none;max-height:none;overflow:visible}
@@ -2136,6 +2136,8 @@
       };
       media.addEventListener(isLogoVideo(photo) ? 'loadedmetadata' : 'load', place);
       requestAnimationFrame(place);
+      setTimeout(place, 60);
+      setTimeout(place, 250);
     });
   }
   function setLogoPreviewDrag(dx, animate = false){
