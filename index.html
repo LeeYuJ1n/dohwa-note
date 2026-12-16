@@ -513,7 +513,10 @@
   .nmax-maintenance-row{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
   .nmax-maintenance-row h4{margin:0 0 9px;font-size:15px}
   .nmax-maintenance-saved{margin-top:8px;color:var(--muted);font-size:12px;font-weight:700}
-  .nmax-maintenance-row .nmax-form-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(150px,.9fr);align-items:end}
+  .nmax-maintenance-row .nmax-form-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+  .nmax-maintenance-row label{white-space:nowrap}
+  .nmax-maintenance-row input{box-sizing:border-box;min-width:0}
+  .nmax-maintenance-next{grid-column:1/-1}
   .nmax-maintenance-next{border:1px solid #e3ddff;border-radius:12px;background:linear-gradient(135deg,#faf8ff,#f3efff);padding:10px 12px;min-height:58px;box-sizing:border-box}
   .nmax-maintenance-next small{display:block;color:var(--muted);font-size:11px;font-weight:800}
   .nmax-maintenance-next strong{display:block;margin-top:2px;font-size:17px;line-height:1.2;white-space:nowrap}
@@ -1968,7 +1971,7 @@
         <div class="nmax-maintenance-row" data-maintenance-row="${item.id}">
           <h4>${item.name}</h4>
           <div class="nmax-form-grid">
-            <label>마지막 정비 누적 거리 (km)<input class="nmax-number" data-maintenance-last type="text" inputmode="numeric" placeholder="예: 57,000"></label>
+            <label>마지막 정비 거리 (km)<input class="nmax-number" data-maintenance-last type="text" inputmode="numeric" placeholder="예: 57,000"></label>
             <label>정비 주기 (km)<input class="nmax-number" data-maintenance-interval type="text" inputmode="numeric"></label>
             <div class="nmax-maintenance-next" data-maintenance-next></div>
           </div>
