@@ -311,7 +311,8 @@
   .logo-photo-grid button.empty-slot{display:flex;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.08);color:#fff;font-size:30px;font-weight:300}
   .logo-photo-grid button.selected{outline:3px solid #a78bfa;outline-offset:-3px}
   .logo-photo-grid button.filtered-out{opacity:.16;filter:grayscale(1)}
-  .logo-photo-grid button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  .logo-photo-grid{will-change:scroll-position;-webkit-overflow-scrolling:touch}
+  .logo-photo-grid button{content-visibility:auto;contain-intrinsic-size:100px 100px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   .logo-photo-grid button img,.logo-photo-grid button video{pointer-events:none;-webkit-user-drag:none}
   .logo-photo-counter{margin-top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
   #logoIsegyeToggle{overflow:hidden;padding:0;position:relative}
@@ -2116,10 +2117,11 @@
     });
   }
   function setLogoPreviewDrag(dx, animate = false){
+    const showId = dx < 0 ? 'logoPhotoNextPreview' : (dx > 0 ? 'logoPhotoPrevPreview' : '');
     [$('logoPhotoPrevPreview'), $('logoPhotoNextPreview')].forEach(el => {
       el.style.transition = animate ? 'transform .2s ease, opacity .2s ease' : 'none';
       el.style.transform = `translateX(${dx}px)`;
-      el.style.opacity = dx ? '1' : '0';
+      el.style.opacity = el.id === showId ? '1' : '0';
     });
   }
   logoPhotoImg.addEventListener('pointerdown', event => {
@@ -2229,6 +2231,16 @@
     if (!photo.url) photo.url = URL.createObjectURL(photo.blob);
     return photo.url;
   }
+  let logoGridVideoObserver = null;
+  function observeLogoGridVideos(grid){
+    logoGridVideoObserver?.disconnect();
+    const videos = grid.querySelectorAll('video[data-grid-video]');
+    if (!videos.length) return;
+    logoGridVideoObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => { if (entry.isIntersecting) entry.target.play().catch(() => {}); else entry.target.pause(); });
+    }, {root:grid, rootMargin:'100px'});
+    videos.forEach(video => logoGridVideoObserver.observe(video));
+  }
   function renderLogoGrid(){
     const grid = $('logoPhotoGrid');
     grid.innerHTML = '';
@@ -2271,21 +2283,26 @@
           const filteredOut = logoFilters.size && !logoFilters.has(logoPhotoType(photo));
           button.className = (logoSelectedSlots.has(slot) ? 'selected' : (photo === visibleLogoPhotos()[logoPhotoIndex] ? 'current' : '')) + (filteredOut ? ' filtered-out' : '');
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
-          if (isLogoVideo(photo)) { img.autoplay = true; img.loop = true; img.muted = true; img.playsInline = true; }
+          if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
           img.src = logoPhotoSrc(photo);
           img.alt = `${slot + 1}번 슬롯 사진`;
-          img.loading = 'lazy';
+          img.loading = 'lazy'; img.decoding = 'async';
           button.appendChild(img);
           button.addEventListener('pointerdown', event => {
             if (filteredOut) return;
             event.preventDefault();
             if (logoSelectedSlots.has(slot)) logoSelectedSlots.delete(slot);
             else logoSelectedSlots.add(slot);
-            renderLogoPhoto();
+            button.classList.toggle('selected', logoSelectedSlots.has(slot));
+            $('logoPhotoCounter').textContent = (logoCollection === 'isegye' ? '이세계아이돌 · ' : '') + `슬롯 ${filledLogoPhotos().length} / ${LOGO_PHOTO_MAX}${logoSelectedSlots.size ? ` · ${logoSelectedSlots.size}개 선택` : ''}`;
+            $('logoPhotoDownload').disabled = !logoSelectedSlots.size;
+            $('logoPhotoDelete').hidden = !logoSelectedSlots.size;
+            $('logoPhotoDeleteCount').textContent = logoSelectedSlots.size > 1 ? logoSelectedSlots.size : '';
           });
         }
         grid.appendChild(button);
       }
+      observeLogoGridVideos(grid);
       return;
     }
     visibleLogoPhotos().forEach((photo,index) => {
@@ -2293,14 +2310,15 @@
       button.type = 'button';
       button.className = index === logoPhotoIndex ? 'current' : '';
       const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
-      if (isLogoVideo(photo)) { img.autoplay = true; img.loop = true; img.muted = true; img.playsInline = true; }
+      if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
       img.src = logoPhotoSrc(photo);
       img.alt = `${index + 1}번째 사진`;
-      img.loading = 'lazy';
+      img.loading = 'lazy'; img.decoding = 'async';
       button.appendChild(img);
       button.addEventListener('click', () => { logoPhotoIndex = index; logoGridMode = false; renderLogoPhoto(); });
       grid.appendChild(button);
     });
+    observeLogoGridVideos(grid);
   }
   function openLogoPhoto(){
     logoPhotoIndex = 0;
