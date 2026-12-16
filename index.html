@@ -527,7 +527,7 @@
   .goal-view{padding:26px}
   .goal-view h2{margin:0;font-size:24px;letter-spacing:-.02em}
   .goal-subtitle{margin:6px 0 0;color:#8a90a3;font-size:13px;font-weight:600}
-  .goal-form{grid-template-columns:1.2fr 1fr .8fr auto;gap:12px;margin:20px 0 16px;padding:18px;border:1px solid #eeeaf8;border-radius:20px;background:linear-gradient(180deg,#fcfaff,#f7f4ff)}
+  .goal-form{grid-template-columns:1.2fr 1fr 1fr .8fr auto;gap:12px;margin:20px 0 16px;padding:18px;border:1px solid #eeeaf8;border-radius:20px;background:linear-gradient(180deg,#fcfaff,#f7f4ff)}
   .goal-form label{gap:7px;color:#6b7186;font-size:12px;letter-spacing:.02em}
   .goal-form input{height:46px;border:1px solid #e3ddf5;border-radius:13px;background:#fff;padding:0 14px;font-size:15px;font-weight:700;outline:none;transition:border-color .18s ease,box-shadow .18s ease}
   .goal-form input:focus{border-color:#8b6cff;box-shadow:0 0 0 4px rgba(139,108,255,.14)}
@@ -825,6 +825,7 @@
     <form class="goal-form" id="goalForm">
       <input type="hidden" id="goalId">
       <label>제목<input id="goalTitle" placeholder="목표 제목" required></label>
+      <label>현재 금액<input id="goalCurrent" inputmode="numeric" placeholder="0"></label>
       <label>목표 금액<input id="goalAmount" inputmode="numeric" placeholder="0" required></label>
       <label>완성 퍼센트<input id="goalPercent" type="number" min="0" max="100" step="0.1" placeholder="0" required></label>
       <button class="primary" id="goalSave" type="submit">목표 저장</button>
@@ -3248,6 +3249,7 @@
   function normalizeGoals(list){
     return (Array.isArray(list) ? list : []).filter(g => g && g.id).map(g => ({
       id:String(g.id), title:String(g.title || ''), amount:Math.max(0, Number(g.amount || 0)),
+      currentAmount:Math.max(0, Number(g.currentAmount ?? (Number(g.amount || 0) * Number(g.percent || 0) / 100))),
       percent:Math.min(100, Math.max(0, Number(g.percent || 0))),
       updatedAt:Number(g.updatedAt || 0), deletedAt:g.deletedAt ? Number(g.deletedAt) : null
     }));
@@ -3272,7 +3274,7 @@
     const visible = goalsData.filter(g => !g.deletedAt);
     if (!visible.length) { list.innerHTML = '<div class="goal-empty">아직 등록된 목표가 없습니다.</div>'; return; }
     list.innerHTML = visible.map(goal => {
-      const current = Math.round(goal.amount * goal.percent / 100);
+      const current = Math.round(goal.currentAmount ?? goal.amount * goal.percent / 100);
       const remain = Math.max(0, goal.amount - current);
       return `<article class="goal-card">
         <div class="goal-card-top"><h3>${escapeHtml(goal.title)}</h3><div class="goal-percent">${goal.percent}%</div></div>
@@ -3286,6 +3288,7 @@
       if (!goal) return;
       $('goalId').value = goal.id;
       $('goalTitle').value = goal.title;
+      $('goalCurrent').value = Math.round(goal.currentAmount ?? goal.amount * goal.percent / 100).toLocaleString('ko-KR');
       $('goalAmount').value = goal.amount.toLocaleString('ko-KR');
       $('goalPercent').value = goal.percent;
       $('goalSave').textContent = '목표 수정 저장';
@@ -3299,13 +3302,25 @@
       saveGoals();
     }));
   }
-  $('goalAmount').addEventListener('input', event => formatMoneyInput(event.target));
+  $('goalAmount').addEventListener('input', event => { formatMoneyInput(event.target); syncGoalPercentFromAmounts(); });
+  $('goalCurrent').addEventListener('input', event => { formatMoneyInput(event.target); syncGoalPercentFromAmounts(); });
+  function syncGoalPercentFromAmounts(){
+    const amount = Number($('goalAmount').value.replace(/,/g,'') || 0);
+    const current = Number($('goalCurrent').value.replace(/,/g,'') || 0);
+    if (amount > 0) $('goalPercent').value = Math.min(100, Math.round(current / amount * 1000) / 10);
+    updateGoalPreview();
+  }
   function updateGoalPreview(){
     const percent = Math.min(100, Math.max(0, Number($('goalPercent').value || 0)));
     $('goalPreviewPercent').textContent = `${percent}%`;
     $('goalPreviewFill').style.width = `${percent}%`;
   }
-  $('goalPercent').addEventListener('input', updateGoalPreview);
+  $('goalPercent').addEventListener('input', () => {
+    const amount = Number($('goalAmount').value.replace(/,/g,'') || 0);
+    const percent = Math.min(100, Math.max(0, Number($('goalPercent').value || 0)));
+    if (amount > 0) $('goalCurrent').value = Math.round(amount * percent / 100).toLocaleString('ko-KR');
+    updateGoalPreview();
+  });
   $('goalForm').addEventListener('submit', event => {
     event.preventDefault();
     const id = $('goalId').value;
@@ -3313,6 +3328,7 @@
       id:id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
       title:$('goalTitle').value.trim(),
       amount:Math.max(0, Number($('goalAmount').value.replace(/,/g,'') || 0)),
+      currentAmount:Math.max(0, Number($('goalCurrent').value.replace(/,/g,'') || 0)),
       percent:Math.min(100, Math.max(0, Number($('goalPercent').value || 0))),
       updatedAt:Date.now(), deletedAt:null
     };
