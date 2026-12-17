@@ -1180,6 +1180,16 @@
     <div class="settings-display">
       <div class="setting-row">
         <div>
+          <h3>테마</h3>
+          <p>밝은 버전 또는 어두운 버전을 선택해요.</p>
+        </div>
+        <div class="currency-choice theme-choice" role="group" aria-label="테마 선택">
+          <button id="themeLight" type="button" aria-pressed="true">밝은</button>
+          <button id="themeDark" type="button" aria-pressed="false">어두운</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
           <h3>음력 날짜 표시</h3>
           <p>달력 날짜 옆에 음력을 작은 글자로 보여줘요.</p>
         </div>
@@ -2828,12 +2838,19 @@
     themeToggle.setAttribute('aria-label', dark ? '밝은 버전으로 전환' : '어두운 버전으로 전환');
     themeToggle.title = dark ? '밝은 버전' : '어두운 버전';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#10121c' : '#7c5cff');
+    $('themeLight')?.classList.toggle('active', !dark);
+    $('themeDark')?.classList.toggle('active', dark);
+    $('themeLight')?.setAttribute('aria-pressed', String(!dark));
+    $('themeDark')?.setAttribute('aria-pressed', String(dark));
   }
-  themeToggle.addEventListener('click', () => {
-    const dark = document.documentElement.classList.toggle('dark-mode');
-    localStorage.setItem('dohwa-note-theme', dark ? 'dark' : 'light');
+  function setTheme(dark){
+    document.documentElement.classList.toggle('dark-mode', dark);
+    try { localStorage.setItem('dohwa-note-theme', dark ? 'dark' : 'light'); } catch {}
     applyTheme();
-  });
+  }
+  themeToggle.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark-mode')));
+  $('themeLight').addEventListener('click', () => setTheme(false));
+  $('themeDark').addEventListener('click', () => setTheme(true));
   applyTheme();
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
