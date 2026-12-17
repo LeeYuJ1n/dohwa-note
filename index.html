@@ -2955,8 +2955,10 @@
         dday.textContent = days === 0 ? 'D-DAY' : `D-${days}`;
       }
     }
-    if (locked && document.documentElement.classList.contains('christmas-mode')) {
-      document.documentElement.classList.remove('christmas-mode');
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem('dohwa-note-theme'); } catch {}
+    if (locked && (savedTheme === 'christmas' || document.documentElement.classList.contains('christmas-mode'))) {
+      document.documentElement.classList.remove('christmas-mode', 'dark-mode');
       try { localStorage.setItem('dohwa-note-theme', 'light'); } catch {}
     }
     return locked;
@@ -2992,6 +2994,7 @@
   $('themeChristmas').addEventListener('click', () => setTheme('christmas'));
   applyTheme();
   setInterval(applyTheme, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
   $('logoSyncStatus').addEventListener('click', () => {
