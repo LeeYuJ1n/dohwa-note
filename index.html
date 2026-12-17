@@ -1104,6 +1104,22 @@
   .repeat-meta{flex-wrap:nowrap;overflow:hidden}
   .repeat-meta .chip{flex:0 0 auto;white-space:nowrap}
   .dday span{white-space:nowrap}
+
+  /* Show more repeat-title characters on mobile */
+  @media(max-width:640px){
+    .repeat-group{padding-left:10px;padding-right:10px}
+    .repeat-item{gap:8px}
+    .repeat-drag-handle{width:30px}
+    .repeat-title{font-size:15px;letter-spacing:-.035em}
+    .dday strong{font-size:18px}
+    .dday span{font-size:11px;letter-spacing:-.03em}
+  }
+  body.mobile-mode .repeat-group{padding-left:10px;padding-right:10px}
+  body.mobile-mode .repeat-item{gap:8px}
+  body.mobile-mode .repeat-drag-handle{width:30px}
+  body.mobile-mode .repeat-title{font-size:15px;letter-spacing:-.035em}
+  body.mobile-mode .dday strong{font-size:18px}
+  body.mobile-mode .dday span{font-size:11px;letter-spacing:-.03em}
 </style>
 </head>
 <body>
