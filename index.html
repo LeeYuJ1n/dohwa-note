@@ -1788,6 +1788,102 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   html.hangul-mode .day[data-date$="-10-09"]::after{content:"🖌️";position:absolute;right:4px;top:3px;font-size:16px}
 
   .theme-dday{display:none!important}
+  /* ===== Theme redesign: each theme with its own mood ===== */
+  /* 밝은: soft lavender glass */
+  html:not(.dark-mode):not(.christmas-mode):not(.seollal-mode):not(.hangawi-mode):not(.children-mode):not(.samil-mode):not(.hangul-mode) body{background:radial-gradient(circle at 10% 0%,rgba(124,92,255,.20),transparent 36%),radial-gradient(circle at 95% 12%,rgba(255,183,3,.16),transparent 30%),linear-gradient(165deg,#f4f1ff,#eef4ff 55%,#fdf7ff)}
+  html:not(.dark-mode):not(.christmas-mode):not(.seollal-mode):not(.hangawi-mode):not(.children-mode):not(.samil-mode):not(.hangul-mode) header{background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(238,232,255,.82));border:1px solid rgba(124,92,255,.28);box-shadow:0 14px 36px rgba(96,70,200,.16)}
+  /* 어두운: midnight stars + neon violet */
+  html.dark-mode body{background:radial-gradient(circle at 85% 0%,rgba(124,92,255,.30),transparent 38%),radial-gradient(circle at 8% 22%,rgba(64,196,255,.16),transparent 32%),linear-gradient(165deg,#070914,#10121c 55%,#0a0d18)}
+  html.dark-mode header{background:linear-gradient(135deg,rgba(28,30,52,.95),rgba(18,20,38,.95));border:1px solid rgba(150,130,255,.38);box-shadow:0 14px 36px rgba(0,0,0,.5),0 0 24px rgba(124,92,255,.22)}
+  html.dark-mode h1 span{color:#b7a6ff;text-shadow:0 0 16px rgba(150,130,255,.65)}
+  /* 크리스마스: garland + candy stripe */
+  html.christmas-mode header{border-bottom:4px solid transparent;border-image:repeating-linear-gradient(45deg,#e63946 0 14px,#fff7e6 14px 28px,#2a9d5c 28px 42px,#fff7e6 42px 56px) 4}
+  html.christmas-mode .panel,html.christmas-mode .toolbar,html.christmas-mode .sum{box-shadow:0 14px 38px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,209,102,.28)}
+  /* 설날: dancheong stripe + cloud dots + serif */
+  html.seollal-mode body{background:radial-gradient(circle at 12% 0%,rgba(217,4,41,.30),transparent 34%),radial-gradient(circle at 90% 8%,rgba(255,209,102,.24),transparent 32%),radial-gradient(circle,rgba(255,248,231,.10) 0 2px,transparent 3px),linear-gradient(160deg,#100d24,#1d1838 55%,#141126);background-size:auto,auto,54px 54px,auto}
+  html.seollal-mode header{border-top:6px solid transparent;border-image:repeating-linear-gradient(90deg,#d90429 0 26px,#ffd166 26px 52px,#2a9d8f 52px 78px,#4361ee 78px 104px) 6}
+  html.seollal-mode h1,html.seollal-mode h2,html.seollal-mode h3{font-family:Georgia,'Noto Serif KR','Apple SD Gothic Neo',serif;letter-spacing:.01em}
+  html.seollal-mode .tab-liquid,html.seollal-mode .tab-liquid-trail{background:linear-gradient(120deg,#9d0208,#d90429 45%,#ffd166 130%)!important}
+  html.seollal-mode .day.today .day-num{background:radial-gradient(circle at 35% 30%,#ffd166,#d90429 65%,#9d0208)}
+  /* 한가위: full moon + harvest gold + serif */
+  html.hangawi-mode body{background:radial-gradient(circle at 86% 4%,rgba(255,240,190,.95) 0 46px,rgba(255,214,120,.45) 70px,transparent 150px),radial-gradient(circle at 10% 18%,rgba(224,122,31,.26),transparent 36%),linear-gradient(165deg,#1a0f04,#2b1a08 55%,#211307)}
+  html.hangawi-mode header{background:linear-gradient(135deg,rgba(62,40,16,.96),rgba(92,52,16,.92));border:1px solid rgba(255,209,102,.55)}
+  html.hangawi-mode h1,html.hangawi-mode h2,html.hangawi-mode h3{font-family:Georgia,'Noto Serif KR','Apple SD Gothic Neo',serif}
+  html.hangawi-mode .tab-liquid,html.hangawi-mode .tab-liquid-trail{background:linear-gradient(120deg,#b85c0e,#e07a1f 45%,#ffd166 130%)!important}
+  html.hangawi-mode .day.today .day-num{background:radial-gradient(circle at 35% 30%,#fff3c4,#ffb703 60%,#b85c0e);color:#4a2a0e}
+  /* ===== Light seasonal themes shared base (어린이날·삼일절·한글날) ===== */
+  :is(html.children-mode,html.samil-mode,html.hangul-mode){color-scheme:light}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) body{color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) body::before,:is(html.children-mode,html.samil-mode,html.hangul-mode) body::after{opacity:.35;animation-duration:42s}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .toolbar,:is(html.children-mode,html.samil-mode,html.hangul-mode) .sum,:is(html.children-mode,html.samil-mode,html.hangul-mode) .panel,:is(html.children-mode,html.samil-mode,html.hangul-mode) .notice{background:rgba(255,255,255,.92);border:1px solid rgba(35,35,56,.14);color:#232338;box-shadow:0 12px 30px rgba(35,35,56,.12)}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .tabs{background:rgba(255,255,255,.82)!important;border-color:rgba(35,35,56,.16)!important}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .tabs .tab{color:#3a3a55;text-shadow:none}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .weekdays div{color:#55556e;border-color:rgba(35,35,56,.12)}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .day{background:#ffffff;color:#232338;border-color:#eceaf4}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .day:hover{background:#f7f5ff}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .day.other{background:#f4f4f8;color:#a6a6ba}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .memo{background:transparent;color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .memo-content{color:#44445e}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) dialog{background:#fffdf7;color:#232338;border:1px solid rgba(35,35,56,.16)}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) input,:is(html.children-mode,html.samil-mode,html.hangul-mode) textarea,:is(html.children-mode,html.samil-mode,html.hangul-mode) select,:is(html.children-mode,html.samil-mode,html.hangul-mode) .category-btn,:is(html.children-mode,html.samil-mode,html.hangul-mode) .repeat-end-wrap{background:#ffffff;border-color:#dfe2ec;color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .detail-content,:is(html.children-mode,html.samil-mode,html.hangul-mode) .detail-item{background:#f7f5ee;color:#33334a}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .settings-display,:is(html.children-mode,html.samil-mode,html.hangul-mode) .settings-backup{background:#fbfbfe;border-color:rgba(35,35,56,.14)}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .sync-box{background:#f4f1ff;border-color:rgba(124,92,255,.3)}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .settings-reset{background:#fffafa;border-color:#f0d4d4}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .currency-choice{background:#eef0f7;border-color:rgba(35,35,56,.14)}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .currency-choice button{color:#3a3a55}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .repeat-group,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-card,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-form{background:#fafaff;border-color:rgba(35,35,56,.14);color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .repeat-group.urgent{background:#fff8f0;border-color:#f3d9b8}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .expense-row{background:#ffffff;color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .expense-row:hover,:is(html.children-mode,html.samil-mode,html.hangul-mode) #incomeDialog .expense-row:hover{background:#f7f5ff}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .expense-top-row,:is(html.children-mode,html.samil-mode,html.hangul-mode) #incomeDialog .expense-top-row{background:#f1edff;color:#33334a}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .category-row{background:#f5f7fa;color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .category-row .name{color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .category-row.selected{background:#f0ebff}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .cat-children-box,:is(html.children-mode,html.samil-mode,html.hangul-mode) .cat-child-row{background:#f4f8f9;color:#33334a}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-row{background:#ffffff;border-color:rgba(35,35,56,.14);color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-row h4{color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-row label{color:#44445e}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-saved{color:#6b6b82}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-next,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-weekly-metric{background:linear-gradient(135deg,#faf8ff,#f3efff);border-color:#e3ddff;color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-next small,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-usage,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-weekly-metric small,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-weekly-range{color:#6b6b82}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-next strong,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-weekly-metric strong{color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-date-display,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-time-display,:is(html.children-mode,html.samil-mode,html.hangul-mode) .date-field-display{background:#ffffff;border-color:#dfe2ec;color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-maintenance-item,:is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-check-list span{background:#f1edff;color:#5a439e}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .nmax-order-item{background:#fafaff;color:#232338}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .calendar-preview{background:#ffffff}
+  :is(html.children-mode,html.samil-mode,html.hangul-mode) .btn,:is(html.children-mode,html.samil-mode,html.hangul-mode) .actions button,:is(html.children-mode,html.samil-mode,html.hangul-mode) #addTop{background:#ffffff;border-color:#e3e5ef;color:#4c5168;box-shadow:0 2px 8px rgba(35,38,70,.08)}
+  /* 어린이날: bright sky, rainbow, bubbly */
+  html.children-mode body{background:radial-gradient(circle at 12% 0%,rgba(255,209,102,.55),transparent 34%),radial-gradient(circle at 90% 10%,rgba(255,143,171,.45),transparent 34%),radial-gradient(circle at 50% 110%,rgba(76,201,240,.4),transparent 44%),linear-gradient(165deg,#bfe8ff,#e3f4ff 52%,#fff3d6)}
+  html.children-mode header{background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(255,243,214,.92));border:2px solid rgba(255,183,3,.55);border-radius:26px}
+  html.children-mode h1{color:#17365e}html.children-mode h1 span{background:linear-gradient(90deg,#ff5d8f,#ffb703,#43aa8b,#4cc9f0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  html.children-mode .panel,html.children-mode .toolbar,html.children-mode .sum{border-radius:24px}
+  html.children-mode .tab-liquid,html.children-mode .tab-liquid-trail{background:linear-gradient(120deg,#ff5d8f,#ffb703 45%,#43aa8b 75%,#4cc9f0)!important}
+  html.children-mode .primary,html.children-mode .add-small{background:linear-gradient(120deg,#ff5d8f,#ffb703 130%)!important;color:#fff!important;border-color:rgba(255,183,3,.7)!important;border-radius:999px}
+  html.children-mode .memo-title-chip{background:linear-gradient(120deg,#4cc9f0,#4361ee)!important;color:#fff!important;border-radius:999px}
+  html.children-mode .day.today .day-num{background:radial-gradient(circle at 35% 30%,#ffd166,#ff5d8f 70%);color:#fff}
+  html.children-mode .day.selected{box-shadow:inset 0 0 0 2px #ffb703}
+  /* 삼일절: hanji white + taegeuk red/blue */
+  html.samil-mode body{background:radial-gradient(circle at 88% 0%,rgba(205,46,58,.20),transparent 34%),radial-gradient(circle at 6% 16%,rgba(0,71,160,.20),transparent 36%),linear-gradient(165deg,#fdfcf8,#f4f1e8 58%,#ece7da)}
+  html.samil-mode header{background:linear-gradient(135deg,#ffffff,#f4f1e8);border:1px solid rgba(35,35,56,.2);border-top:6px solid transparent;border-image:linear-gradient(90deg,#cd2e3a 0 50%,#0047a0 50% 100%) 6}
+  html.samil-mode h1{color:#1c1c28;font-family:Georgia,'Noto Serif KR',serif}html.samil-mode h1 span{color:#cd2e3a}
+  html.samil-mode h2,html.samil-mode h3{font-family:Georgia,'Noto Serif KR',serif}
+  html.samil-mode .tab-liquid,html.samil-mode .tab-liquid-trail{background:linear-gradient(120deg,#cd2e3a,#8e2a5c 50%,#0047a0)!important}
+  html.samil-mode .primary,html.samil-mode .add-small{background:linear-gradient(120deg,#cd2e3a,#0047a0 140%)!important;color:#fff!important}
+  html.samil-mode .memo-title-chip{background:linear-gradient(120deg,#0047a0,#2f6fd0)!important;color:#fff!important}
+  html.samil-mode .day.today .day-num{background:linear-gradient(135deg,#cd2e3a 50%,#0047a0 50%);color:#fff}
+  html.samil-mode .day.selected{box-shadow:inset 0 0 0 2px #cd2e3a}
+  /* 한글날: hanji cream + ink + red seal, serif */
+  html.hangul-mode body{background:radial-gradient(circle at 90% 0%,rgba(176,58,46,.16),transparent 32%),radial-gradient(circle,rgba(35,30,20,.07) 0 1.5px,transparent 2.5px),linear-gradient(165deg,#f7ecd2,#f1e2c0 58%,#e9d7ae);background-size:auto,46px 46px,auto}
+  html.hangul-mode header{background:linear-gradient(135deg,#fffaf0,#f3e5c3);border:1px solid rgba(85,67,42,.4);box-shadow:0 12px 30px rgba(85,67,42,.2)}
+  html.hangul-mode body,html.hangul-mode h1,html.hangul-mode h2,html.hangul-mode h3{font-family:Georgia,'Noto Serif KR','Apple SD Gothic Neo',serif}
+  html.hangul-mode h1{color:#241c12}html.hangul-mode h1 span{color:#b03a2e}
+  html.hangul-mode .tab-liquid,html.hangul-mode .tab-liquid-trail{background:linear-gradient(120deg,#3a2f22,#17130e 55%,#b03a2e 140%)!important}
+  html.hangul-mode .primary,html.hangul-mode .add-small{background:linear-gradient(120deg,#b03a2e,#8e2a20)!important;color:#fff8e7!important;border-color:rgba(176,58,46,.6)!important}
+  html.hangul-mode .memo-title-chip{background:#2a2115!important;color:#f7ecd2!important}
+  html.hangul-mode .day.today .day-num{background:#b03a2e;color:#fff8e7;border-radius:6px}
+  html.hangul-mode .day.selected{box-shadow:inset 0 0 0 2px #b03a2e}
+  html.hangul-mode .panel,html.hangul-mode .toolbar,html.hangul-mode .sum{background:rgba(255,250,240,.94);border-color:rgba(85,67,42,.32)}
 </style>
 </head>
 <body>
