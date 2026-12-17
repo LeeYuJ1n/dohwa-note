@@ -6,20 +6,12 @@
 <meta name="theme-color" content="#7c5cff">
 <script>
 window.seasonalThemeWindow=function(theme,now=new Date()){
-  const day=86400000, y=now.getFullYear();
-  const fixed=(sm,sd,em,ed)=>{
-    const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,sm-1,sd),end:new Date(yy+1,em-1,ed+1)}));
-    return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
-  };
-  if(theme==='christmas')return fixed(12,18,1,18);
-  const anchored=(m,d)=>{const wins=[y-1,y,y+1].map(yy=>{const start=new Date(new Date(yy,m-1,d).getTime()-7*day);const end=new Date(start);end.setMonth(end.getMonth()+1);return{start,end};});return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);};
-    const fmt=new Intl.DateTimeFormat('ko-KR-u-ca-dangi',{month:'numeric',day:'numeric'});
-    const chuseok=yy=>{for(let d=new Date(yy,7,25);d<=new Date(yy,9,20);d=new Date(d.getTime()+day)){const parts=Object.fromEntries(fmt.formatToParts(d).map(x=>[x.type,x.value]));if(parts.month==='8'&&parts.day==='15')return d;}return null;};
-    const wins=[y-1,y,y+1].map(yy=>{const c=chuseok(yy);if(!c)return null;const start=new Date(c.getTime()-7*day);const end=new Date(start);end.setMonth(end.getMonth()+1);return{start,end,chuseok:c};}).filter(Boolean);
-    return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
-  }
-  return null;
+  if(theme!=='christmas')return null;
+  const y=now.getFullYear();
+  const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
+  return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');if(t==='christmas')document.documentElement.classList.add('christmas-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
