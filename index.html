@@ -994,6 +994,16 @@
       </div>
       <div class="setting-row">
         <div>
+          <h3>미디어 로딩 순서</h3>
+          <p>켜면 용량이 큰 MP4부터 GIF, PNG 순서로 미리 로딩해요.</p>
+        </div>
+        <label class="switch" aria-label="미디어 로딩 순서">
+          <input id="mediaLoadPriorityToggle" type="checkbox" checked>
+          <span></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
           <h3>NMAX 메뉴 표시</h3>
           <p>상단 메뉴에 NMAX를 보여줘요.</p>
         </div>
@@ -2457,6 +2467,18 @@
     scheduleSync();
   });
   applyMoneyColors();
+  let mediaLoadPriority = localStorage.getItem('dohwa-note-media-load-priority') !== 'off';
+  const mediaLoadPriorityToggle = $('mediaLoadPriorityToggle');
+  function applyMediaLoadPriority(){ mediaLoadPriorityToggle.checked = mediaLoadPriority; }
+  mediaLoadPriorityToggle.addEventListener('change', () => {
+    mediaLoadPriority = mediaLoadPriorityToggle.checked;
+    localStorage.setItem('dohwa-note-media-load-priority', mediaLoadPriority ? 'on' : 'off');
+    markSettingChanged('mediaLoadPriority');
+    applyMediaLoadPriority();
+    if (mediaLoadPriority && typeof preloadLogoMedia === 'function') preloadLogoMedia();
+    scheduleSync();
+  });
+  applyMediaLoadPriority();
   let showNmaxMenu = localStorage.getItem('dohwa-note-show-nmax-menu') === 'on';
   const nmaxMenuToggle = $('nmaxMenuToggle');
   function applyNmaxMenu(){
@@ -2942,6 +2964,29 @@
     return !logoFilters.size ? filled : filled.filter(photo => matchesLogoFilter(photo));
   }
   function isLogoVideo(photo){ return !!photo?.blob && (photo.blob.type.startsWith('video/') || photo.blob.type === 'application/mp4'); }
+  function mediaLoadRank(photo){
+    if (isLogoVideo(photo)) return 0;
+    if (photo?.blob?.type === 'image/gif' || photo?.blob?.type === 'image/apng') return 1;
+    return 2;
+  }
+  function sortMediaLoadPriority(list){
+    const items = [...list];
+    if (!mediaLoadPriority) return items;
+    return items.sort((a,b) => mediaLoadRank(a) - mediaLoadRank(b) || (b?.blob?.size || 0) - (a?.blob?.size || 0));
+  }
+  function preloadLogoMedia(){
+    const photos = logoAlbums.flatMap(album => (logoCollections[album.id] || []).filter(Boolean).slice(0,25));
+    sortMediaLoadPriority(photos).forEach(photo => {
+      if (isLogoVideo(photo)) {
+        const video = document.createElement('video');
+        video.preload = 'auto'; video.muted = true; video.playsInline = true;
+        video.src = logoPhotoSrc(photo);
+        video.load();
+      } else {
+        logoThumbSrc(photo);
+      }
+    });
+  }
   function logoPhotoSrc(photo){
     if (photo.src) return photo.src;
     if (!photo.url) photo.url = URL.createObjectURL(photo.blob?.type === 'image/apng' ? new Blob([photo.blob], {type:'image/png'}) : photo.blob);
@@ -2968,8 +3013,9 @@
   const logoThumbQueue = [];
   function runLogoThumbQueue(){
     while (logoThumbActive < 4 && logoThumbQueue.length) {
+      if (mediaLoadPriority) logoThumbQueue.sort((a,b) => mediaLoadRank(a.photo) - mediaLoadRank(b.photo) || (b.photo?.blob?.size || 0) - (a.photo?.blob?.size || 0));
       logoThumbActive++;
-      logoThumbQueue.shift()().finally(() => { logoThumbActive--; runLogoThumbQueue(); });
+      logoThumbQueue.shift().run().finally(() => { logoThumbActive--; runLogoThumbQueue(); });
     }
   }
   let logoThumbRerenderTimer = null;
@@ -2978,7 +3024,7 @@
     if (logoThumbCache.has(photo.id)) return logoThumbCache.get(photo.id);
     if (!logoThumbPending.has(photo.id)) {
       logoThumbPending.add(photo.id);
-      logoThumbQueue.push(async () => {
+      logoThumbQueue.push({photo, run: async () => {
         try {
           const bitmap = await decodeLogoImage(photo.blob);
           const scale = Math.min(1, 360 / Math.max(bitmap.width, bitmap.height));
@@ -2994,7 +3040,7 @@
           }
         } catch {}
         logoThumbPending.delete(photo.id);
-      });
+      }});
       runLogoThumbQueue();
     }
     return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
@@ -3470,9 +3516,7 @@
         const db = await logoPhotoDb();
         await new Promise(resolve => { const tx = db.transaction('files','readwrite'); tx.objectStore('files').delete('logoThumbs'); tx.oncomplete = resolve; tx.onerror = resolve; });
       } catch {}
-      setTimeout(() => {
-        logoAlbums.forEach(album => (logoCollections[album.id] || []).filter(Boolean).slice(0,25).forEach(photo => logoThumbSrc(photo)));
-      }, 300);
+      setTimeout(preloadLogoMedia, 300);
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
   }
@@ -3606,7 +3650,7 @@
     const generation = ++logoRepairGeneration;
     try {
       const orderedCollections = [logoCollection];
-      const photos = orderedCollections.flatMap(name => logoCollections[name]).filter(photo => photo && photo.id !== 'default');
+      const photos = sortMediaLoadPriority(orderedCollections.flatMap(name => logoCollections[name]).filter(photo => photo && photo.id !== 'default'));
       let repaired = 0, checked = 0, nextIndex = 0;
       let validated = {};
       try { validated = JSON.parse(localStorage.getItem('dohwa-note-logo-validated') || '{}'); } catch {}
@@ -4353,6 +4397,8 @@
         showMoneyColorsUpdatedAt:localSettingTime('showMoneyColors'),
         showNmaxMenu,
         showNmaxMenuUpdatedAt:localSettingTime('showNmaxMenu'),
+        mediaLoadPriority,
+        mediaLoadPriorityUpdatedAt:localSettingTime('mediaLoadPriority'),
         nmaxPasswordHash,
         nmaxPasswordHashUpdatedAt:localSettingTime('nmaxPasswordHash'),
         categories,
@@ -4368,6 +4414,8 @@
         showMoneyColorsUpdatedAt:Number(remoteSettings.showMoneyColorsUpdatedAt || remoteSettings.updatedAt || 0),
         showNmaxMenu:remoteSettings.showNmaxMenu === true,
         showNmaxMenuUpdatedAt:Number(remoteSettings.showNmaxMenuUpdatedAt || 0),
+        mediaLoadPriority:remoteSettings.mediaLoadPriority !== false,
+        mediaLoadPriorityUpdatedAt:Number(remoteSettings.mediaLoadPriorityUpdatedAt || 0),
         nmaxPasswordHash:typeof remoteSettings.nmaxPasswordHash === 'string' && remoteSettings.nmaxPasswordHash ? remoteSettings.nmaxPasswordHash : DEFAULT_NMAX_MENU_PASSWORD_HASH,
         nmaxPasswordHashUpdatedAt:Number(remoteSettings.nmaxPasswordHashUpdatedAt || 0),
         categories:remoteSettings.categories && typeof remoteSettings.categories==='object' ? remoteSettings.categories : null,
@@ -4376,25 +4424,28 @@
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showNmaxMenu','nmaxPasswordHash','categories'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showNmaxMenu','mediaLoadPriority','nmaxPasswordHash','categories'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
             mergedSettings[timeKey] = normalizedRemoteSettings[timeKey];
           }
         });
-        mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt, mergedSettings.showNmaxMenuUpdatedAt, mergedSettings.nmaxPasswordHashUpdatedAt);
+        mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt, mergedSettings.showNmaxMenuUpdatedAt, mergedSettings.mediaLoadPriorityUpdatedAt, mergedSettings.nmaxPasswordHashUpdatedAt);
       }
-      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showNmaxMenu !== showNmaxMenu) {
+      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showNmaxMenu !== showNmaxMenu || mergedSettings.mediaLoadPriority !== mediaLoadPriority) {
         showLunar = mergedSettings.showLunar;
         currencyUnit = mergedSettings.currencyUnit;
         showMoneyColors = mergedSettings.showMoneyColors;
         showNmaxMenu = mergedSettings.showNmaxMenu;
+        mediaLoadPriority = mergedSettings.mediaLoadPriority;
         lunarToggle.checked = showLunar;
         localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
         localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
         localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
+        localStorage.setItem('dohwa-note-media-load-priority', mediaLoadPriority ? 'on' : 'off');
         applyMoneyColors();
+        applyMediaLoadPriority();
         applyNmaxMenu();
         applyCurrencyUnit();
       }
@@ -4402,6 +4453,7 @@
       localStorage.setItem('dohwa-note-setting-currencyUnit-updated-at', String(mergedSettings.currencyUnitUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showMoneyColors-updated-at', String(mergedSettings.showMoneyColorsUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showNmaxMenu-updated-at', String(mergedSettings.showNmaxMenuUpdatedAt));
+      localStorage.setItem('dohwa-note-setting-mediaLoadPriority-updated-at', String(mergedSettings.mediaLoadPriorityUpdatedAt));
       nmaxPasswordHash = mergedSettings.nmaxPasswordHash;
       localStorage.setItem('dohwa-note-nmax-password-hash', nmaxPasswordHash);
       localStorage.setItem('dohwa-note-setting-nmaxPasswordHash-updated-at', String(mergedSettings.nmaxPasswordHashUpdatedAt));
