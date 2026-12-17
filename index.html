@@ -1097,6 +1097,13 @@
   body.mobile-mode .memo-titles{margin-top:3px!important;gap:2px!important}
   body.mobile-mode .memo-title-chip{font-size:10.5px!important;line-height:1.2!important;padding:2px 5px!important}
   body.mobile-mode .mini-money{margin-top:3px!important;line-height:1.2!important}
+
+  /* Repeat items stay on one line */
+  .repeat-item>div:nth-child(2){flex:1 1 auto;min-width:0}
+  .repeat-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}
+  .repeat-meta{flex-wrap:nowrap;overflow:hidden}
+  .repeat-meta .chip{flex:0 0 auto;white-space:nowrap}
+  .dday span{white-space:nowrap}
 </style>
 </head>
 <body>
