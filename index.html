@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#7c5cff">
-<script>try{const t=localStorage.getItem('dohwa-note-theme');if(t==='christmas')document.documentElement.classList.add('christmas-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}</script>
+<script>try{const t=localStorage.getItem('dohwa-note-theme');if(t==='christmas'&&Date.now()<new Date(2027,0,10).getTime())document.documentElement.classList.add('christmas-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="도화가 NOTE">
@@ -1216,6 +1216,12 @@
 
   .theme-toggle::before,.theme-toggle::after{content:none!important;display:none!important}
   .theme-toggle{box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+  .theme-dday{margin-left:auto;margin-right:12px;padding:4px 9px;border-radius:999px;background:rgba(230,57,70,.16);color:#e63946;font-size:12px;font-weight:900;white-space:nowrap}
+  html.dark-mode .theme-dday{background:rgba(255,209,102,.16);color:#ffd166}
+  html.christmas-mode .theme-dday{background:rgba(255,209,102,.2);color:#ffd166}
+  .theme-choice button:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.55)}
+  .theme-choice button:disabled .theme-dday{background:rgba(120,120,120,.18);color:inherit}
 </style>
 </head>
 <body>
@@ -1282,7 +1288,7 @@
         <div class="currency-choice theme-choice" id="themeList" role="group" aria-label="테마 선택" hidden>
           <button id="themeLight" type="button" aria-pressed="true"><span>☀️ 밝은</span></button>
           <button id="themeDark" type="button" aria-pressed="false"><span>🌙 어두운</span></button>
-          <button id="themeChristmas" type="button" aria-pressed="false"><span>🎄 크리스마스</span></button>
+          <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
         </div>
       </div>
       <div class="setting-row">
@@ -2928,7 +2934,35 @@
   }
   applyViewMode(localStorage.getItem('dohwa-note-view') === 'mobile');
   viewToggle.addEventListener('click', () => applyViewMode(!document.body.classList.contains('mobile-mode')));
+  const CHRISTMAS_THEME_LOCK_AT = new Date(2027, 0, 10);
+  function christmasThemeLocked(){ return Date.now() >= CHRISTMAS_THEME_LOCK_AT.getTime(); }
+  function updateChristmasThemeAvailability(){
+    const locked = christmasThemeLocked();
+    const button = $('themeChristmas');
+    const name = $('themeChristmasName');
+    const dday = $('themeChristmasDday');
+    if (button) {
+      button.disabled = locked;
+      button.setAttribute('aria-disabled', String(locked));
+      button.title = locked ? '1월 10일부터 사용할 수 없어요.' : '1월 10일에 잠겨요.';
+    }
+    if (name) name.textContent = locked ? '🔒 크리스마스' : '🎄 크리스마스';
+    if (dday) {
+      if (locked) dday.textContent = '잠김';
+      else {
+        const today = new Date(); today.setHours(0,0,0,0);
+        const days = Math.ceil((CHRISTMAS_THEME_LOCK_AT - today) / 86400000);
+        dday.textContent = days === 0 ? 'D-DAY' : `D-${days}`;
+      }
+    }
+    if (locked && document.documentElement.classList.contains('christmas-mode')) {
+      document.documentElement.classList.remove('christmas-mode');
+      try { localStorage.setItem('dohwa-note-theme', 'light'); } catch {}
+    }
+    return locked;
+  }
   function applyTheme(){
+    updateChristmasThemeAvailability();
     const christmas = document.documentElement.classList.contains('christmas-mode');
     const dark = !christmas && document.documentElement.classList.contains('dark-mode');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', christmas ? '#071f18' : dark ? '#10121c' : '#7c5cff');
@@ -2941,6 +2975,7 @@
     const current=$('themeCurrent'); if(current) current.textContent=christmas?'🎄 크리스마스':dark?'🌙 어두운':'☀️ 밝은';
   }
   function setTheme(theme){
+    if (theme === 'christmas' && christmasThemeLocked()) { updateChristmasThemeAvailability(); return; }
     document.documentElement.classList.toggle('dark-mode', theme === 'dark');
     document.documentElement.classList.toggle('christmas-mode', theme === 'christmas');
     try { localStorage.setItem('dohwa-note-theme', theme); } catch {}
@@ -2956,6 +2991,7 @@
   $('themeDark').addEventListener('click', () => setTheme('dark'));
   $('themeChristmas').addEventListener('click', () => setTheme('christmas'));
   applyTheme();
+  setInterval(applyTheme, 60000);
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
   $('logoSyncStatus').addEventListener('click', () => {
