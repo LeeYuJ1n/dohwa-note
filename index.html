@@ -1087,6 +1087,16 @@
   html:not(.dark-mode) .memo-title-chip.done{background:#e3ddff!important;color:#4a369f!important;opacity:.9!important;text-decoration-thickness:1.5px}
   html:not(.dark-mode) .memo-more{color:#5b4bc4!important;font-weight:850}
   @media(max-width:640px){html:not(.dark-mode) .memo-title-chip{font-size:11.5px;line-height:1.35;padding:4px 5px}}
+
+  /* Compact calendar memo chips so money stays visible */
+  @media(max-width:640px){
+    .memo-titles{margin-top:3px!important;gap:2px!important}
+    .memo-title-chip{font-size:10.5px!important;line-height:1.2!important;padding:2px 5px!important}
+    .mini-money{margin-top:3px!important;line-height:1.2!important}
+  }
+  body.mobile-mode .memo-titles{margin-top:3px!important;gap:2px!important}
+  body.mobile-mode .memo-title-chip{font-size:10.5px!important;line-height:1.2!important;padding:2px 5px!important}
+  body.mobile-mode .mini-money{margin-top:3px!important;line-height:1.2!important}
 </style>
 </head>
 <body>
