@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#7c5cff">
+<script>try{const t=localStorage.getItem('dohwa-note-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="도화가 NOTE">
@@ -905,6 +906,101 @@
   body:not(.no-money-colors) .expense{color:#f04438!important}
   body:not(.no-money-colors) .chip.income{background:#eaf2ff!important;color:#1677ff!important}
   body:not(.no-money-colors) .chip.expense{background:#fff0ef!important;color:#f04438!important}
+
+  /* Dark mode */
+  .theme-toggle{order:2;margin-left:auto;width:44px;height:44px;flex:0 0 44px;border:1px solid rgba(120,125,150,.22);border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(238,235,255,.5));color:#4c5168;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 22px rgba(80,70,140,.14);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+  .theme-toggle svg{width:22px;height:22px;display:block}
+  .theme-toggle .icon-sun{display:none}
+  html.dark-mode .theme-toggle{background:linear-gradient(135deg,rgba(55,58,82,.88),rgba(35,37,58,.72));border-color:rgba(255,255,255,.16);color:#ffe9a8;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 22px rgba(0,0,0,.32)}
+  html.dark-mode .theme-toggle .icon-moon{display:none}
+  html.dark-mode .theme-toggle .icon-sun{display:block}
+  @media(max-width:640px){.theme-toggle{width:42px;height:42px;flex-basis:42px}header .tabs{order:3}}
+  body.mobile-mode .theme-toggle{width:42px;height:42px;flex-basis:42px}
+  body.mobile-mode header .tabs{order:3}
+  html.dark-mode{color-scheme:dark}
+  html.dark-mode body{--bg:#10121c;--card:#1a1d2b;--ink:#f2f3f8;--muted:#a7abc0;--line:#30344a;--border:#30344a;--accent:#9a7fff;--accent-soft:#302a52;--shadow:0 10px 30px rgba(0,0,0,.28);background:#10121c;color:#f2f3f8}
+  html.dark-mode body.mobile-mode{background:#080a12}
+  html.dark-mode body.mobile-mode .wrap{background:var(--bg);box-shadow:0 0 0 1px #2b2f45,0 18px 50px rgba(0,0,0,.5)}
+  html.dark-mode header,html.dark-mode .toolbar,html.dark-mode .sum,html.dark-mode .panel,html.dark-mode .notice{background:#1a1d2b;color:#f2f3f8;box-shadow:var(--shadow)}
+  html.dark-mode .btn,html.dark-mode .actions button,html.dark-mode #addTop{background:#24283c;border-color:#343951;color:#e8eaf4;box-shadow:0 2px 10px rgba(0,0,0,.22)}
+  html.dark-mode .btn:hover,html.dark-mode .actions button:hover,html.dark-mode #addTop:hover{background:#2d3150;border-color:#6d5bd0;color:#cbbcff}
+  html.dark-mode .tabs{background:linear-gradient(135deg,rgba(45,48,72,.72),rgba(30,32,52,.5))!important;border-color:rgba(255,255,255,.13)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 10px 30px rgba(0,0,0,.28)}
+  html.dark-mode .tabs .tab{color:#b9bdd0;text-shadow:none}
+  html.dark-mode .tabs .tab.active{color:#fff}
+  html.dark-mode .day{background:#1a1d2b;color:#f2f3f8;border-color:#292d42}
+  html.dark-mode .day:hover{background:#22263a}
+  html.dark-mode .day.other{background:#151824;color:#666d88}
+  html.dark-mode .day.selected{background:#262040}
+  html.dark-mode .calendar-preview{background:#1a1d2b}
+  html.dark-mode .mini{background:#322b57;color:#d8ccff}
+  html.dark-mode .mini[data-memo-id]:hover{background:#40366e}
+  html.dark-mode .memo{background:#1a1d2b}
+  html.dark-mode .memo-content{color:#c7cad8}
+  html.dark-mode .chip{background:#292d42;color:#c9ccdc}
+  html.dark-mode body:not(.no-money-colors) .chip.income{background:#17345c!important;color:#7db4ff!important}
+  html.dark-mode body:not(.no-money-colors) .chip.expense{background:#4a2028!important;color:#ff9a94!important}
+  html.dark-mode dialog{background:#1d2030;color:#f2f3f8;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  html.dark-mode dialog::backdrop{background:rgba(0,0,0,.68)}
+  html.dark-mode input,html.dark-mode textarea,html.dark-mode select{background:#151824;border-color:#343951;color:#f2f3f8}
+  html.dark-mode input::placeholder,html.dark-mode textarea::placeholder{color:#7f859e}
+  html.dark-mode .form-actions{background:#1d2030}
+  html.dark-mode body.mobile-mode .form-actions{background:#1d2030}
+  html.dark-mode #memoDialog{background:rgba(29,32,48,.9);border-color:rgba(255,255,255,.14)}
+  html.dark-mode #memoDialog .form-actions .btn{background:rgba(55,59,84,.55)!important;border-color:rgba(255,255,255,.16)!important;color:#e8eaf4!important}
+  html.dark-mode .detail-content,html.dark-mode .detail-item{background:#151824;color:#d7dae7}
+  html.dark-mode .danger{background:#2a1c28;border-color:#6b3540;color:#ff9a94}
+  html.dark-mode .date-picker-selects select{background:#151824;color:#f2f3f8}
+  html.dark-mode .date-picker-day{color:#f2f3f8}
+  html.dark-mode .date-picker-day:hover,html.dark-mode button.month-title:hover{background:#2d3150}
+  html.dark-mode .date-picker-day.other{color:#666d88}
+  html.dark-mode .settings-display,html.dark-mode .settings-backup{background:#151824;border-color:#30344a}
+  html.dark-mode .sync-box{background:linear-gradient(180deg,#1e2133,#191c2b);border-color:#373b58}
+  html.dark-mode .sync-row input{background:#121522;border-color:#3a3f5e}
+  html.dark-mode .settings-reset{background:#241a24;border-color:#56323e}
+  html.dark-mode .reset-row{border-color:#452c38}
+  html.dark-mode .reset-btn{background:#2d202c;border-color:#6b3540;color:#ff9a94}
+  html.dark-mode .reset-btn:hover{background:#3a2432}
+  html.dark-mode .currency-choice{background:linear-gradient(135deg,rgba(55,58,82,.72),rgba(35,37,58,.5));border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 8px 24px rgba(0,0,0,.28)}
+  html.dark-mode .currency-choice button{color:#c9ccdc}
+  html.dark-mode .switch span{background:linear-gradient(135deg,rgba(72,76,102,.72),rgba(45,48,72,.52));border-color:rgba(255,255,255,.14)}
+  html.dark-mode .expense-row{background:#1d2030;color:#f2f3f8}
+  html.dark-mode .expense-row:hover,html.dark-mode #incomeDialog .expense-row:hover{background:#262a40}
+  html.dark-mode .expense-top-row{background:#3a222d;color:#f2f3f8}
+  html.dark-mode .expense-top-row:hover{background:#482936}
+  html.dark-mode #incomeDialog .expense-top-row{background:#17352b}
+  html.dark-mode #incomeDialog .expense-top-row:hover{background:#1d4436}
+  html.dark-mode body.no-money-colors .chip.income,html.dark-mode body.no-money-colors .chip.expense{background:#292d42;color:#e8eaf4}
+  html.dark-mode body.no-money-colors #expenseDialog .expense-top-row,html.dark-mode body.no-money-colors #incomeDialog .expense-top-row{background:#292d42}
+  html.dark-mode .nmax-card,html.dark-mode .nmax-form{background:#151824;border-color:#30344a}
+  html.dark-mode .nmax-check-list span,html.dark-mode .nmax-maintenance-item{background:#322b57;color:#d8ccff}
+  html.dark-mode .nmax-maintenance-item.overdue{background:#4a2028;color:#ff9a94}
+  html.dark-mode .nmax-weekly-metric,html.dark-mode .nmax-maintenance-next{background:linear-gradient(135deg,#211d3d,#2b2450);border-color:#453b78}
+  html.dark-mode .nmax-maintenance-row{background:#151824;border-color:#30344a}
+  html.dark-mode .nmax-maintenance-bar{background:#3a3466}
+  html.dark-mode .nmax-maintenance-next.overdue{background:linear-gradient(135deg,#331d29,#47222d);border-color:#6b3540}
+  html.dark-mode .nmax-date-display,html.dark-mode .nmax-time-display,html.dark-mode .date-field-display{background:#151824;border-color:#343951;color:#f2f3f8}
+  html.dark-mode .nmax-order-item{background:#151824;border-color:#30344a}
+  html.dark-mode .nmax-order-item.dragging{background:#24283c}
+  html.dark-mode .category-btn{background:#151824;border-color:#343951;color:#f2f3f8}
+  html.dark-mode .repeat-end-wrap{background:#151824;border-color:#343951}
+  html.dark-mode #fieldRepeatEndText{color:#f2f3f8}
+  html.dark-mode .category-dialog,html.dark-mode .category-edit-dialog,html.dark-mode .category-children-dialog,html.dark-mode .category-add-child-dialog{background:#1d2030;color:#f2f3f8}
+  html.dark-mode .category-head button{background:#292d42;border-color:#3a3f5e;color:#f2f3f8}
+  html.dark-mode .category-row{background:#262a40;color:#f2f3f8}
+  html.dark-mode .category-row .name{color:#f2f3f8}
+  html.dark-mode .category-row.selected{background:#332b5c}
+  html.dark-mode .cat-edit-head button,html.dark-mode .cat-edit-row>button,html.dark-mode .cat-child-head button{color:#f2f3f8}
+  html.dark-mode .cat-edit-row small{color:#a7abc0}
+  html.dark-mode .cat-circle{border-color:#e8eaf4!important}
+  html.dark-mode .cat-circle.on{background:#e8eaf4}
+  html.dark-mode .cat-children-box{background:#151824;color:#c7cad8}
+  html.dark-mode #categoryEditCancel,html.dark-mode #categoryAddChildCancel{background:#343951;color:#f2f3f8}
+  html.dark-mode #categoryEditSave,html.dark-mode #categoryChildrenClose{background:#f2f3f8;color:#171a28}
+  html.dark-mode .cat-child-row{background:#262a40;color:#f2f3f8}
+  html.dark-mode #categoryAddChildSave{background:#343951;color:#a7abc0}
+  html.dark-mode #categoryAddChildSave:not(:disabled){background:#f2f3f8;color:#171a28}
+  html.dark-mode .logo-album-menu{background:rgba(35,38,58,.96)}
+  html.dark-mode .logo-filter-toggle{background:#292d42;color:#f2f3f8}
 </style>
 </head>
 <body>
@@ -918,6 +1014,7 @@
       </div>
     </div>
     <nav class="tabs" aria-label="메뉴"><span class="tab-liquid-wrap" aria-hidden="true"><span class="tab-liquid"></span><span class="tab-liquid-trail"></span></span><svg width="0" height="0" style="position:absolute"><defs><filter id="tabGoo"><feGaussianBlur stdDeviation="6" result="blur"/><feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></defs></svg><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button></nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="어두운 버전으로 전환" aria-pressed="false" title="어두운 버전"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></button>
   </header>
 
@@ -2605,6 +2702,20 @@
   }
   applyViewMode(localStorage.getItem('dohwa-note-view') === 'mobile');
   viewToggle.addEventListener('click', () => applyViewMode(!document.body.classList.contains('mobile-mode')));
+  const themeToggle = $('themeToggle');
+  function applyTheme(){
+    const dark = document.documentElement.classList.contains('dark-mode');
+    themeToggle.setAttribute('aria-pressed', String(dark));
+    themeToggle.setAttribute('aria-label', dark ? '밝은 버전으로 전환' : '어두운 버전으로 전환');
+    themeToggle.title = dark ? '밝은 버전' : '어두운 버전';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#10121c' : '#7c5cff');
+  }
+  themeToggle.addEventListener('click', () => {
+    const dark = document.documentElement.classList.toggle('dark-mode');
+    localStorage.setItem('dohwa-note-theme', dark ? 'dark' : 'light');
+    applyTheme();
+  });
+  applyTheme();
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
   $('logoSyncStatus').addEventListener('click', () => {
