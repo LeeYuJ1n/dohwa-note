@@ -3042,7 +3042,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     updateSeasonalThemeAvailability();
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
     const dark = !seasonal && document.documentElement.classList.contains('dark-mode');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', metaColor);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : dark ? '#10121c' : '#7c5cff');
     $('themeLight')?.classList.toggle('active', !dark && !seasonal);
     $('themeDark')?.classList.toggle('active', dark);
     $('themeLight')?.setAttribute('aria-pressed', String(!dark && !seasonal));
