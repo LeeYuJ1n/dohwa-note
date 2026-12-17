@@ -11,7 +11,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
   return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
-try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');if(t==='christmas')document.documentElement.classList.add('christmas-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add('christmas-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1275,7 +1275,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
 
   /* Samil and Hangul seasonal themes */
 
-  .theme-dday{display:none!important}
   /* ===== Theme redesign: each theme with its own mood ===== */
   /* 밝은: soft lavender glass */
   html:not(.dark-mode):not(.christmas-mode) body{background:radial-gradient(circle at 10% 0%,rgba(124,92,255,.20),transparent 36%),radial-gradient(circle at 95% 12%,rgba(255,183,3,.16),transparent 30%),linear-gradient(165deg,#f4f1ff,#eef4ff 55%,#fdf7ff)}
@@ -1352,7 +1351,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     <div class="settings-display">
       <div class="setting-row theme-setting-row">
         <button class="theme-toggle" id="themeToggle" type="button" aria-expanded="false" aria-controls="themeList">
-          <span class="theme-toggle-text"><strong>테마</strong><small>밝은·어두운·크리스마스 테마를 선택해요.</small></span>
+          <span class="theme-toggle-text"><strong>테마</strong><small>밝은·어두운 테마와 기간 한정 크리스마스 테마를 선택해요.</small></span>
           <span class="theme-current" id="themeCurrent">☀️ 밝은</span>
           <span class="theme-chevron" aria-hidden="true">⌄</span>
         </button>
@@ -3013,7 +3012,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     const now = new Date();
     const win = window.seasonalThemeWindow ? window.seasonalThemeWindow(id, now) : null;
     if (!win) return {locked:true, win:null, days:0};
-    const locked = false; // 모든 테마 잠금 해제
+    const locked = !(now >= win.start && now < win.end);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const target = locked ? win.start : win.end;
     return {locked, win, days:Math.max(0, Math.ceil((target - today) / 86400000))};
