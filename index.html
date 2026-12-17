@@ -259,7 +259,7 @@
   .logo-photo-viewport{position:relative;overflow:visible;border-radius:18px;margin:0 auto;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;line-height:0}
   .logo-photo-viewport[hidden]{display:none}
   .logo-photo-preview{position:absolute;z-index:0;pointer-events:none;opacity:0;border-radius:18px;overflow:hidden}
-  .logo-photo-dialog .logo-photo-preview img,.logo-photo-dialog .logo-photo-preview video{width:auto!important;height:auto!important;max-width:min(94vw,620px);max-height:calc(100dvh - 190px);object-fit:contain;display:block;border-radius:18px;margin:0}
+  .logo-photo-dialog .logo-photo-preview img,.logo-photo-dialog .logo-photo-preview video{width:auto!important;height:auto!important;max-width:min(94vw,620px);max-height:calc(100dvh - 210px);object-fit:contain;display:block;border-radius:18px;margin:0}
   #logoPhotoImg,#logoPhotoVideo{position:relative;z-index:1}
   #logoPhotoVideo{touch-action:pan-y}
   .logo-photo-dialog.zoomed{max-width:none;max-height:none;overflow:visible}
@@ -2766,7 +2766,9 @@
       el.style.cssText = 'opacity:0;transform:none;transition:none;top:50%;translate:0 -50%';
       if (!photo) return;
       const media = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
-      media.src = logoPhotoSrc(photo);
+      media.src = isLogoVideo(photo) ? logoPhotoSrc(photo) : (logoDisplayCache.get(photo.id) || logoThumbSrc(photo));
+      const ratio = logoRatioCache.get(photo.id);
+      if (ratio) { media.style.aspectRatio = String(ratio); media.style.width = `min(94vw, calc((100dvh - 210px) * ${ratio}), 620px)`; }
       if (isLogoVideo(photo)) { media.muted = true; media.loop = true; media.playsInline = true; media.autoplay = true; }
       el.appendChild(media);
       const place = () => {
@@ -2861,10 +2863,18 @@
   logoPhotoImg.addEventListener('pointercancel', finishLogoPointer);
   $('logoPhotoVideo').addEventListener('pointerup', finishLogoPointer);
   $('logoPhotoVideo').addEventListener('pointercancel', finishLogoPointer);
+  const logoRatioCache = new Map();
+  function applyLogoMainSize(ratio){
+    if (!ratio) return;
+    logoPhotoImg.style.aspectRatio = String(ratio);
+    logoPhotoImg.style.width = `min(94vw, calc((100dvh - 210px) * ${ratio}), 620px)`;
+  }
   function fitLogoPhoto(){
     if (!logoPhotoImg.naturalWidth) return;
     const ratio = logoPhotoImg.naturalWidth / logoPhotoImg.naturalHeight;
-    logoPhotoImg.style.width = `min(94vw, calc((100dvh - 190px) * ${ratio}), 620px)`;
+    const photo = visibleLogoPhotos()[logoPhotoIndex];
+    if (photo) logoRatioCache.set(photo.id,ratio);
+    applyLogoMainSize(ratio);
   }
   logoPhotoImg.addEventListener('load', fitLogoPhoto);
   let logoMainSwapToken = 0;
@@ -2878,7 +2888,8 @@
     if (token !== logoMainSwapToken || visibleLogoPhotos()[logoPhotoIndex]?.id !== photo.id || logoGridMode || logoSlotMode) return;
     if (preload.naturalWidth) {
       const ratio = preload.naturalWidth / preload.naturalHeight;
-      logoPhotoImg.style.width = `min(94vw, calc((100dvh - 190px) * ${ratio}), 620px)`;
+      logoRatioCache.set(photo.id,ratio);
+      applyLogoMainSize(ratio);
     }
     logoPhotoImg.dataset.src = src;
     logoPhotoImg.src = src;
@@ -3372,6 +3383,8 @@
       const video = $('logoPhotoVideo');
       const src = logoPhotoSrc(photo);
       video.poster = logoThumbSrc(photo);
+      const videoRatio = logoRatioCache.get(photo.id);
+      if (videoRatio) { video.style.aspectRatio = String(videoRatio); video.style.width = `min(94vw, calc((100dvh - 210px) * ${videoRatio}), 620px)`; }
       video.preload = 'auto';
       if (video.dataset.src !== src) { video.src = src; video.dataset.src = src; video.load(); }
       video.play().catch(() => {});
@@ -3384,8 +3397,16 @@
       const thumb = logoThumbSrc(photo);
       if (logoPhotoImg.dataset.photoId !== photo.id && thumb && !thumb.startsWith('data:image/gif')) {
         logoPhotoImg.dataset.photoId = photo.id;
-        logoPhotoImg.dataset.src = thumb;
-        logoPhotoImg.src = thumb;
+        const gridMedia = document.querySelector(`#logoPhotoGrid [data-photo-id="${CSS.escape(photo.id)}"]`);
+        const gridRatio = gridMedia?.naturalWidth ? gridMedia.naturalWidth / gridMedia.naturalHeight : logoRatioCache.get(photo.id);
+        if (gridRatio) {
+          logoRatioCache.set(photo.id,gridRatio);
+          applyLogoMainSize(gridRatio);
+          logoPhotoImg.dataset.src = thumb;
+          logoPhotoImg.src = thumb;
+        } else {
+          setLogoMainImage(photo,thumb);
+        }
       }
       const src = logoDisplaySrc(photo,true);
       if (src !== thumb) setLogoMainImage(photo,src);
