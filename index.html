@@ -1202,6 +1202,17 @@
   .theme-choice button::after{content:"";width:24px;height:24px;flex:0 0 auto;border:2px solid currentColor;border-radius:50%;opacity:.45}
   .theme-choice button.active::after{content:"✓";display:grid;place-items:center;border-color:rgba(255,255,255,.9);background:rgba(255,255,255,.22);color:#fff;font-size:15px;font-weight:900;opacity:1}
   html.christmas-mode .theme-choice{flex-wrap:nowrap;justify-content:flex-start}
+
+  .theme-setting-row{gap:0}
+  .theme-toggle{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+  .theme-toggle-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+  .theme-toggle-text strong{font-size:16px}
+  .theme-toggle-text small{font-size:13px;line-height:1.35;opacity:.72}
+  .theme-current{flex:0 0 auto;font-size:14px;font-weight:800;white-space:nowrap}
+  .theme-chevron{display:grid;place-items:center;width:30px;height:30px;flex:0 0 auto;border-radius:50%;background:rgba(124,92,255,.14);font-size:20px;line-height:1;transition:transform .25s ease}
+  .theme-toggle[aria-expanded="true"] .theme-chevron{transform:rotate(180deg)}
+  .theme-choice[hidden]{display:none!important}
+  .theme-choice{margin-top:14px}
 </style>
 </head>
 <body>
@@ -1260,11 +1271,12 @@
     <p class="settings-desc" id="latestGithubApplyTime">최근 업데이트 확인 중...</p>
     <div class="settings-display">
       <div class="setting-row theme-setting-row">
-        <div>
-          <h3>테마</h3>
-          <p>밝은 버전, 어두운 버전 또는 크리스마스 버전을 선택해요.</p>
-        </div>
-        <div class="currency-choice theme-choice" role="group" aria-label="테마 선택">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-expanded="false" aria-controls="themeList">
+          <span class="theme-toggle-text"><strong>테마</strong><small>밝은 버전, 어두운 버전 또는 크리스마스 버전을 선택해요.</small></span>
+          <span class="theme-current" id="themeCurrent">☀️ 밝은</span>
+          <span class="theme-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div class="currency-choice theme-choice" id="themeList" role="group" aria-label="테마 선택" hidden>
           <button id="themeLight" type="button" aria-pressed="true"><span>☀️ 밝은</span></button>
           <button id="themeDark" type="button" aria-pressed="false"><span>🌙 어두운</span></button>
           <button id="themeChristmas" type="button" aria-pressed="false"><span>🎄 크리스마스</span></button>
