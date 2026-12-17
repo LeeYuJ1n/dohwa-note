@@ -1253,6 +1253,11 @@
   html.christmas-mode .category-head button{background:#1d4a38;border-color:rgba(255,209,102,.42);color:#fff7e6}
   html.christmas-mode .calendar-preview{background:#0b3527}
   html.christmas-mode .date-picker-selects select{background:#0a2a20;color:#fff7e6;border-color:#356b52}
+
+  /* Theme option layout: list below, no legacy circular toggle styling */
+  .theme-setting-row .theme-toggle{order:0!important;width:100%!important;height:auto!important;flex:0 0 auto!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html.dark-mode .theme-setting-row .theme-toggle,html.christmas-mode .theme-setting-row .theme-toggle{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+  .theme-setting-row .theme-choice{order:1}
 </style>
 </head>
 <body>
@@ -3013,6 +3018,9 @@
     document.documentElement.classList.toggle('christmas-mode', theme === 'christmas');
     try { localStorage.setItem('dohwa-note-theme', theme); } catch {}
     applyTheme();
+    const list = $('themeList');
+    if (list) list.hidden = true;
+    $('themeToggle')?.setAttribute('aria-expanded', 'false');
   }
   $('themeToggle').addEventListener('click', () => {
     const list = $('themeList');
