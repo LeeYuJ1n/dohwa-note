@@ -1194,6 +1194,14 @@
   html.christmas-mode .scroll-top-btn{background:linear-gradient(145deg,#c1121f,#ffb703 140%)!important;border-color:rgba(255,209,102,.75)!important;color:#fff!important;box-shadow:0 14px 34px rgba(193,18,31,.45),0 0 22px rgba(255,183,3,.3)!important}
   @media(max-width:640px){html.christmas-mode .theme-choice{max-width:196px}html.christmas-mode .theme-choice button{min-width:0;padding:8px 10px}}
   body.mobile-mode .theme-choice{max-width:196px}
+
+  /* Theme selector as a list */
+  .theme-setting-row{flex-direction:column;align-items:stretch;gap:12px}
+  .theme-choice{display:flex;flex-direction:column;gap:6px;width:100%;max-width:none!important;padding:6px;border-radius:18px}
+  .theme-choice button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:12px 16px;border-radius:13px;text-align:left;font-size:15px}
+  .theme-choice button::after{content:"";width:24px;height:24px;flex:0 0 auto;border:2px solid currentColor;border-radius:50%;opacity:.45}
+  .theme-choice button.active::after{content:"✓";display:grid;place-items:center;border-color:rgba(255,255,255,.9);background:rgba(255,255,255,.22);color:#fff;font-size:15px;font-weight:900;opacity:1}
+  html.christmas-mode .theme-choice{flex-wrap:nowrap;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -1251,15 +1259,15 @@
     <h2>설정</h2>
     <p class="settings-desc" id="latestGithubApplyTime">최근 업데이트 확인 중...</p>
     <div class="settings-display">
-      <div class="setting-row">
+      <div class="setting-row theme-setting-row">
         <div>
           <h3>테마</h3>
           <p>밝은 버전, 어두운 버전 또는 크리스마스 버전을 선택해요.</p>
         </div>
         <div class="currency-choice theme-choice" role="group" aria-label="테마 선택">
-          <button id="themeLight" type="button" aria-pressed="true">밝은</button>
-          <button id="themeDark" type="button" aria-pressed="false">어두운</button>
-          <button id="themeChristmas" type="button" aria-pressed="false">🎄 크리스마스</button>
+          <button id="themeLight" type="button" aria-pressed="true"><span>☀️ 밝은</span></button>
+          <button id="themeDark" type="button" aria-pressed="false"><span>🌙 어두운</span></button>
+          <button id="themeChristmas" type="button" aria-pressed="false"><span>🎄 크리스마스</span></button>
         </div>
       </div>
       <div class="setting-row">
