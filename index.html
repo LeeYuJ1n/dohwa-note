@@ -994,16 +994,6 @@
       </div>
       <div class="setting-row">
         <div>
-          <h3>미디어 로딩 순서</h3>
-          <p>켜면 용량이 큰 MP4부터 GIF, PNG 순서로 미리 로딩해요.</p>
-        </div>
-        <label class="switch" aria-label="미디어 로딩 순서">
-          <input id="mediaLoadPriorityToggle" type="checkbox" checked>
-          <span></span>
-        </label>
-      </div>
-      <div class="setting-row">
-        <div>
           <h3>NMAX 메뉴 표시</h3>
           <p>상단 메뉴에 NMAX를 보여줘요.</p>
         </div>
@@ -1041,6 +1031,7 @@
         <div class="reset-row"><div><h4>수입 내역 초기화</h4><p>수입 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="income">초기화</button></div>
         <div class="reset-row"><div><h4>지출 내역 초기화</h4><p>지출 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="expense">초기화</button></div>
         <div class="reset-row"><div><h4>NMAX 기록 전체 초기화</h4><p>누적 주행거리, 주행 기록, 정비 기록 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="nmax">초기화</button></div>
+        <div class="reset-row"><div><h4>미디어 캐시 초기화</h4><p>썸네일·표시본·영상 첫 장면 캐시만 삭제</p></div><button class="reset-btn" type="button" data-reset="mediaCache">초기화</button></div>
       </div>
     </div>
   </section>
@@ -2384,13 +2375,22 @@
     general: { label:'일반 초기화', matches: memo => !memo.repeat || memo.repeat === 'none' },
     income: { label:'수입 내역 초기화', matches: memo => Number(memo.income || 0) > 0 },
     expense: { label:'지출 내역 초기화', matches: memo => Number(memo.expense || 0) > 0 },
-    nmax: { label:'NMAX 기록 전체 초기화', matches: () => false }
+    nmax: { label:'NMAX 기록 전체 초기화', matches: () => false },
+    mediaCache: { label:'미디어 캐시 초기화', matches: () => false }
   };
   document.querySelectorAll('[data-reset]').forEach(button => {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
       const rule = resetRules[button.dataset.reset];
       if (!rule) return;
       if (!confirm('정말 초기화 하시겠습니까?')) return;
+      if (button.dataset.reset === 'mediaCache') {
+        const cacheCount = await countMediaCache().catch(() => 0);
+        if (!cacheCount) { alert('삭제할 내용이 없습니다.'); return; }
+        if (!confirm('미디어 캐시 초기화를 할까요?\n원본 사진·영상은 삭제되지 않지만, 다시 볼 때 캐시를 새로 만드느라 잠시 렉이 있을 수 있어요.')) return;
+        await clearMediaCache();
+        alert('미디어 캐시 초기화가 완료됐어요.');
+        return;
+      }
       if (button.dataset.reset === 'nmax') {
         const hasNmaxData = nmaxData.odometer !== null || nmaxData.records.some(record=>!record.deletedAt) || nmaxData.maintenance.some(item=>item.lastKm !== null) || nmaxData.resetSchedule.enabled;
         if (!hasNmaxData) { alert('삭제할 내용이 없습니다.'); return; }
@@ -2467,18 +2467,6 @@
     scheduleSync();
   });
   applyMoneyColors();
-  let mediaLoadPriority = localStorage.getItem('dohwa-note-media-load-priority') !== 'off';
-  const mediaLoadPriorityToggle = $('mediaLoadPriorityToggle');
-  function applyMediaLoadPriority(){ mediaLoadPriorityToggle.checked = mediaLoadPriority; }
-  mediaLoadPriorityToggle.addEventListener('change', () => {
-    mediaLoadPriority = mediaLoadPriorityToggle.checked;
-    localStorage.setItem('dohwa-note-media-load-priority', mediaLoadPriority ? 'on' : 'off');
-    markSettingChanged('mediaLoadPriority');
-    applyMediaLoadPriority();
-    if (mediaLoadPriority && typeof preloadLogoMedia === 'function') preloadLogoMedia();
-    scheduleSync();
-  });
-  applyMediaLoadPriority();
   let showNmaxMenu = localStorage.getItem('dohwa-note-show-nmax-menu') === 'on';
   const nmaxMenuToggle = $('nmaxMenuToggle');
   function applyNmaxMenu(){
@@ -2997,9 +2985,7 @@
     return 2;
   }
   function sortMediaLoadPriority(list){
-    const items = [...list];
-    if (!mediaLoadPriority) return items;
-    return items.sort((a,b) => mediaLoadRank(a) - mediaLoadRank(b) || (b?.blob?.size || 0) - (a?.blob?.size || 0));
+    return [...list].sort((a,b) => mediaLoadRank(a) - mediaLoadRank(b) || (b?.blob?.size || 0) - (a?.blob?.size || 0));
   }
   function preloadLogoMedia(){
     const photos = logoAlbums.flatMap(album => (logoCollections[album.id] || []).filter(photo => photo && photo.id !== 'default')).slice(0,500);
@@ -3033,6 +3019,7 @@
   const logoDisplayCache = new Map();
   const logoDisplayPending = new Set();
   let logoThumbActive = 0;
+  let logoCacheGeneration = 0;
   const logoThumbQueue = [];
   function derivedCacheKey(photo,kind){ return `derived:v1:${photo.id}:${kind}`; }
   function derivedSignature(photo){ return photo?.blob ? `${photo.blob.size}:${photo.blob.type}` : ''; }
@@ -3084,7 +3071,7 @@
     const viewingLarge = $('logoPhotoDialog')?.open && !logoGridMode && !logoSlotMode;
     const concurrency = viewingLarge ? 1 : (document.body.classList.contains('actual-mobile') || document.body.classList.contains('mobile-mode') ? 3 : 4);
     while (logoThumbActive < concurrency && logoThumbQueue.length) {
-      logoThumbQueue.sort((a,b) => a.tier - b.tier || (mediaLoadPriority ? mediaLoadRank(a.photo) - mediaLoadRank(b.photo) || (b.photo?.blob?.size || 0) - (a.photo?.blob?.size || 0) : 0));
+      logoThumbQueue.sort((a,b) => a.tier - b.tier || mediaLoadRank(a.photo) - mediaLoadRank(b.photo) || (b.photo?.blob?.size || 0) - (a.photo?.blob?.size || 0));
       logoThumbActive++;
       logoThumbQueue.shift().run().finally(() => { logoThumbActive--; runLogoThumbQueue(); });
     }
@@ -3094,14 +3081,15 @@
     if (logoThumbCache.has(photo.id)) return logoThumbCache.get(photo.id);
     if (!logoThumbPending.has(photo.id)) {
       logoThumbPending.add(photo.id);
+      const generation = logoCacheGeneration;
       logoThumbQueue.push({photo, tier:0, run: async () => {
         try {
           let blob = await readDerivedCache(photo,'thumb');
           if (!blob) {
             blob = isLogoVideo(photo) ? await makeVideoPosterBlob(photo) : await makeScaledImageBlob(photo,360);
-            if (blob) await writeDerivedCache(photo,'thumb',blob);
+            if (blob && generation === logoCacheGeneration) await writeDerivedCache(photo,'thumb',blob);
           }
-          if (blob) {
+          if (blob && generation === logoCacheGeneration) {
             logoThumbCache.set(photo.id, URL.createObjectURL(blob));
             document.querySelectorAll(`#logoPhotoGrid [data-photo-id="${CSS.escape(photo.id)}"]`).forEach(el => {
               if (el.tagName === 'VIDEO') el.poster = logoThumbCache.get(photo.id);
@@ -3121,14 +3109,15 @@
     if (priority) logoThumbQueue.forEach(task => { if (task.photo.id === photo.id && task.tier > -1) task.tier = -1; });
     if (!logoDisplayPending.has(photo.id)) {
       logoDisplayPending.add(photo.id);
+      const generation = logoCacheGeneration;
       logoThumbQueue.push({photo, tier:priority ? -1 : 1, run: async () => {
         try {
           let blob = await readDerivedCache(photo,'display');
           if (!blob) {
             blob = await makeScaledImageBlob(photo,1440);
-            if (blob) await writeDerivedCache(photo,'display',blob);
+            if (blob && generation === logoCacheGeneration) await writeDerivedCache(photo,'display',blob);
           }
-          if (blob) {
+          if (blob && generation === logoCacheGeneration) {
             logoDisplayCache.set(photo.id, URL.createObjectURL(blob));
             const current = visibleLogoPhotos()[logoPhotoIndex];
             if (current?.id === photo.id && !logoGridMode && !logoSlotMode) {
@@ -3558,6 +3547,41 @@
       tx.objectStore('files').put(value,key);
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     });
+  }
+  async function mediaCacheKeys(){
+    const db = await logoPhotoDb();
+    return new Promise((resolve,reject) => {
+      const request = db.transaction('files').objectStore('files').getAllKeys();
+      request.onsuccess = () => resolve(request.result.filter(key => typeof key === 'string' && (key.startsWith('derived:v1:') || key === 'logoThumbs')));
+      request.onerror = () => reject(request.error);
+    });
+  }
+  async function countMediaCache(){
+    const keys = await mediaCacheKeys();
+    return keys.length + logoThumbCache.size + logoDisplayCache.size;
+  }
+  async function clearMediaCache(){
+    logoCacheGeneration++;
+    logoThumbQueue.length = 0;
+    logoThumbPending.clear();
+    logoDisplayPending.clear();
+    [...logoThumbCache.values(), ...logoDisplayCache.values()].forEach(url => URL.revokeObjectURL(url));
+    logoThumbCache.clear();
+    logoDisplayCache.clear();
+    logoRatioCache.clear();
+    localStorage.removeItem('dohwa-note-logo-validated');
+    logoPhotoImg.dataset.src = '';
+    delete logoPhotoImg.dataset.photoId;
+    const keys = await mediaCacheKeys();
+    if (keys.length) {
+      const db = await logoPhotoDb();
+      await new Promise((resolve,reject) => {
+        const tx = db.transaction('files','readwrite');
+        const store = tx.objectStore('files');
+        keys.forEach(key => store.delete(key));
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+      });
+    }
   }
   async function saveLogoPhotosLocal(updatedAt){
     const db = await logoPhotoDb();
@@ -4497,8 +4521,6 @@
         showMoneyColorsUpdatedAt:localSettingTime('showMoneyColors'),
         showNmaxMenu,
         showNmaxMenuUpdatedAt:localSettingTime('showNmaxMenu'),
-        mediaLoadPriority,
-        mediaLoadPriorityUpdatedAt:localSettingTime('mediaLoadPriority'),
         nmaxPasswordHash,
         nmaxPasswordHashUpdatedAt:localSettingTime('nmaxPasswordHash'),
         categories,
@@ -4514,8 +4536,6 @@
         showMoneyColorsUpdatedAt:Number(remoteSettings.showMoneyColorsUpdatedAt || remoteSettings.updatedAt || 0),
         showNmaxMenu:remoteSettings.showNmaxMenu === true,
         showNmaxMenuUpdatedAt:Number(remoteSettings.showNmaxMenuUpdatedAt || 0),
-        mediaLoadPriority:remoteSettings.mediaLoadPriority !== false,
-        mediaLoadPriorityUpdatedAt:Number(remoteSettings.mediaLoadPriorityUpdatedAt || 0),
         nmaxPasswordHash:typeof remoteSettings.nmaxPasswordHash === 'string' && remoteSettings.nmaxPasswordHash ? remoteSettings.nmaxPasswordHash : DEFAULT_NMAX_MENU_PASSWORD_HASH,
         nmaxPasswordHashUpdatedAt:Number(remoteSettings.nmaxPasswordHashUpdatedAt || 0),
         categories:remoteSettings.categories && typeof remoteSettings.categories==='object' ? remoteSettings.categories : null,
@@ -4524,28 +4544,25 @@
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showNmaxMenu','mediaLoadPriority','nmaxPasswordHash','categories'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showNmaxMenu','nmaxPasswordHash','categories'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
             mergedSettings[timeKey] = normalizedRemoteSettings[timeKey];
           }
         });
-        mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt, mergedSettings.showNmaxMenuUpdatedAt, mergedSettings.mediaLoadPriorityUpdatedAt, mergedSettings.nmaxPasswordHashUpdatedAt);
+        mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt, mergedSettings.showNmaxMenuUpdatedAt, mergedSettings.nmaxPasswordHashUpdatedAt);
       }
-      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showNmaxMenu !== showNmaxMenu || mergedSettings.mediaLoadPriority !== mediaLoadPriority) {
+      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showNmaxMenu !== showNmaxMenu) {
         showLunar = mergedSettings.showLunar;
         currencyUnit = mergedSettings.currencyUnit;
         showMoneyColors = mergedSettings.showMoneyColors;
         showNmaxMenu = mergedSettings.showNmaxMenu;
-        mediaLoadPriority = mergedSettings.mediaLoadPriority;
         lunarToggle.checked = showLunar;
         localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
         localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
         localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
-        localStorage.setItem('dohwa-note-media-load-priority', mediaLoadPriority ? 'on' : 'off');
         applyMoneyColors();
-        applyMediaLoadPriority();
         applyNmaxMenu();
         applyCurrencyUnit();
       }
@@ -4553,7 +4570,6 @@
       localStorage.setItem('dohwa-note-setting-currencyUnit-updated-at', String(mergedSettings.currencyUnitUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showMoneyColors-updated-at', String(mergedSettings.showMoneyColorsUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showNmaxMenu-updated-at', String(mergedSettings.showNmaxMenuUpdatedAt));
-      localStorage.setItem('dohwa-note-setting-mediaLoadPriority-updated-at', String(mergedSettings.mediaLoadPriorityUpdatedAt));
       nmaxPasswordHash = mergedSettings.nmaxPasswordHash;
       localStorage.setItem('dohwa-note-nmax-password-hash', nmaxPasswordHash);
       localStorage.setItem('dohwa-note-setting-nmaxPasswordHash-updated-at', String(mergedSettings.nmaxPasswordHashUpdatedAt));
