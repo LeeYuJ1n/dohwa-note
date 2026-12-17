@@ -2935,6 +2935,7 @@
     $('themeLight')?.setAttribute('aria-pressed', String(!dark && !christmas));
     $('themeDark')?.setAttribute('aria-pressed', String(dark));
     $('themeChristmas')?.setAttribute('aria-pressed', String(christmas));
+    const current=$('themeCurrent'); if(current) current.textContent=christmas?'🎄 크리스마스':dark?'🌙 어두운':'☀️ 밝은';
   }
   function setTheme(theme){
     document.documentElement.classList.toggle('dark-mode', theme === 'dark');
@@ -2942,6 +2943,12 @@
     try { localStorage.setItem('dohwa-note-theme', theme); } catch {}
     applyTheme();
   }
+  $('themeToggle').addEventListener('click', () => {
+    const list = $('themeList');
+    const open = list.hidden;
+    list.hidden = !open;
+    $('themeToggle').setAttribute('aria-expanded', String(open));
+  });
   $('themeLight').addEventListener('click', () => setTheme('light'));
   $('themeDark').addEventListener('click', () => setTheme('dark'));
   $('themeChristmas').addEventListener('click', () => setTheme('christmas'));
