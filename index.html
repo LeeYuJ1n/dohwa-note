@@ -21,7 +21,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   }
   return null;
 };
-try{const t=localStorage.getItem('dohwa-note-theme');const w=['christmas','seollal','hangawi'].includes(t)?window.seasonalThemeWindow(t):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add(t+'-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const w=['christmas','seollal','hangawi'].includes(t)?window.seasonalThemeWindow(t):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add(t+'-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1476,6 +1476,8 @@ try{const t=localStorage.getItem('dohwa-note-theme');const w=['christmas','seoll
   html.dark-mode .theme-setting-row .theme-toggle,html.hangawi-mode .theme-setting-row .theme-toggle{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
   html.seollal-mode .theme-dday{background:rgba(255,209,102,.2);color:#ffd166}
   html.hangawi-mode .theme-dday{background:rgba(255,183,3,.2);color:#ffd166}
+
+  html.nmax-menu-off .tab[data-view="nmax"]{display:none!important}
 </style>
 </head>
 <body>
@@ -3059,6 +3061,7 @@ try{const t=localStorage.getItem('dohwa-note-theme');const w=['christmas','seoll
     nmaxMenuToggle.checked = showNmaxMenu;
     const tab = document.querySelector('.tab[data-view="nmax"]');
     if (tab) tab.hidden = !showNmaxMenu;
+    document.documentElement.classList.toggle('nmax-menu-off', !showNmaxMenu);
     if (!showNmaxMenu && tab?.classList.contains('active')) switchView('settings');
     requestAnimationFrame(() => moveTabLiquid());
   }
@@ -5237,6 +5240,7 @@ try{const t=localStorage.getItem('dohwa-note-theme');const w=['christmas','seoll
         localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
         localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
         localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
+        localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
         applyMoneyColors();
         applyNmaxMenu();
         applyCurrencyUnit();
