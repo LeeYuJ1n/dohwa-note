@@ -1031,7 +1031,7 @@
         <div class="reset-row"><div><h4>수입 내역 초기화</h4><p>수입 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="income">초기화</button></div>
         <div class="reset-row"><div><h4>지출 내역 초기화</h4><p>지출 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="expense">초기화</button></div>
         <div class="reset-row"><div><h4>NMAX 기록 전체 초기화</h4><p>누적 주행거리, 주행 기록, 정비 기록 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="nmax">초기화</button></div>
-        <div class="reset-row"><div><h4>미디어 캐시 초기화</h4><p>썸네일·표시본·영상 첫 장면 캐시만 삭제</p></div><button class="reset-btn" type="button" data-reset="mediaCache">초기화</button></div>
+        <div class="reset-row"><div><h4>미디어 캐시 초기화</h4><p id="mediaCacheInfo">썸네일·표시본·영상 첫 장면 캐시만 삭제</p></div><button class="reset-btn" type="button" data-reset="mediaCache">초기화</button></div>
       </div>
     </div>
   </section>
@@ -2388,6 +2388,7 @@
         if (!cacheCount) { alert('삭제할 내용이 없습니다.'); return; }
         if (!confirm('미디어 캐시 초기화를 할까요?\n원본 사진·영상은 삭제되지 않지만, 다시 볼 때 캐시를 새로 만드느라 잠시 렉이 있을 수 있어요.')) return;
         await clearMediaCache();
+        await updateMediaCacheInfo();
         alert('미디어 캐시 초기화가 완료됐어요.');
         return;
       }
@@ -3040,7 +3041,8 @@
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     canvas.getContext('2d').drawImage(bitmap.source, 0, 0, canvas.width, canvas.height);
     bitmap.close?.();
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const keepAlpha = photo.blob?.type === 'image/png' || photo.blob?.type === 'image/apng';
+    return new Promise(resolve => canvas.toBlob(resolve, keepAlpha ? 'image/png' : 'image/jpeg', keepAlpha ? undefined : (maxDimension <= 360 ? 0.86 : 0.9)));
   }
   async function makeVideoPosterBlob(photo){
     const video = document.createElement('video');
@@ -3065,7 +3067,7 @@
     canvas.height = Math.max(1, Math.round((video.videoHeight || 360) * scale));
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
     video.removeAttribute('src'); video.load();
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));
   }
   function runLogoThumbQueue(){
     const viewingLarge = $('logoPhotoDialog')?.open && !logoGridMode && !logoSlotMode;
@@ -3236,7 +3238,7 @@
     const videos = grid.querySelectorAll('video[data-grid-video]');
     if (!videos.length) return;
     logoGridVideoObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => { if (entry.isIntersecting) entry.target.play().catch(() => {}); else entry.target.pause(); });
+      entries.forEach(entry => { if (entry.isIntersecting) { if (entry.target.readyState === 0) entry.target.load(); entry.target.play().catch(() => {}); } else entry.target.pause(); });
     }, {root:grid, rootMargin:'100px'});
     videos.forEach(video => logoGridVideoObserver.observe(video));
   }
@@ -3301,7 +3303,7 @@
           button.dataset.slot = slot;
           button.className = (logoSelectedSlots.has(slot) ? 'selected' : (photo === visibleLogoPhotos()[logoPhotoIndex] ? 'current' : '')) + (filteredOut ? ' filtered-out' : '');
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
-          if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
+          if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'none'; img.dataset.gridVideo = '1'; }
           img.dataset.photoId = photo.id; if (isLogoVideo(photo)) { img.poster = logoThumbSrc(photo); img.src = logoPhotoSrc(photo); } else img.src = logoThumbSrc(photo);
       attachLogoImgRecovery(img, photo);
           attachLogoImgRecovery(img, photo);
@@ -3332,7 +3334,7 @@
       button.dataset.index = index;
       button.className = index === logoPhotoIndex ? 'current' : '';
       const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
-      if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'metadata'; img.dataset.gridVideo = '1'; }
+      if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'none'; img.dataset.gridVideo = '1'; }
       img.dataset.photoId = photo.id; if (isLogoVideo(photo)) { img.poster = logoThumbSrc(photo); img.src = logoPhotoSrc(photo); } else img.src = logoThumbSrc(photo);
       img.alt = `${index + 1}번째 사진`;
       img.loading = 'lazy'; img.decoding = 'async';
@@ -3355,7 +3357,7 @@
     logoAlbumOpen = false;
     renderLogoPhoto();
     $('logoPhotoDialog').showModal();
-    repairAllLogoPhotos().catch(() => {});
+    setTimeout(() => repairAllLogoPhotos().catch(() => {}), 1200);
   }
   const LOGO_SLOT_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M16.5 20.5 21 16l-2.5-2.5L14 18l-.5 3z"/></svg>`;
   const LOGO_CHECK_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>`;
@@ -3465,7 +3467,7 @@
       setLogoPreviewDrag(0);
     }, 230);
   }
-  $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; logoSlotMode = false; logoSelectedSlots.clear(); renderLogoPhoto(); if (logoGridMode) repairAllLogoPhotos().catch(() => {}); });
+  $('logoPhotoGridToggle').addEventListener('click', () => { logoGridMode = !logoGridMode; logoSlotMode = false; logoSelectedSlots.clear(); renderLogoPhoto(); if (logoGridMode) setTimeout(() => repairAllLogoPhotos().catch(() => {}), 1200); });
   $('logoSlotCancel').addEventListener('click', () => { logoSlotMode = false; logoGridMode = true; logoSelectedSlots.clear(); renderLogoPhoto(); });
   const selectLogoAlbum = collection => {
     ensureLogoAlbum(collection);
@@ -3475,7 +3477,7 @@
     logoSelectedSlots.clear();
     logoAlbumOpen = false;
     renderLogoPhoto();
-    repairAllLogoPhotos().catch(() => {});
+    setTimeout(() => repairAllLogoPhotos().catch(() => {}), 1200);
   };
   (() => {
     const grid = $('logoPhotoGrid');
@@ -3524,13 +3526,17 @@
     renderLogoPhoto();
     uploadLogoPhotos(updatedAt).catch(() => {});
   });
+  let logoPhotoDbPromise = null;
   function logoPhotoDb(){
-    return new Promise((resolve,reject) => {
-      const request = indexedDB.open('dohwa-note',1);
-      request.onupgradeneeded = () => request.result.createObjectStore('files');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    if (!logoPhotoDbPromise) {
+      logoPhotoDbPromise = new Promise((resolve,reject) => {
+        const request = indexedDB.open('dohwa-note',1);
+        request.onupgradeneeded = () => request.result.createObjectStore('files');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => { logoPhotoDbPromise = null; reject(request.error); };
+      });
+    }
+    return logoPhotoDbPromise;
   }
   async function idbGet(key){
     const db = await logoPhotoDb();
@@ -3560,6 +3566,12 @@
     const keys = await mediaCacheKeys();
     return keys.length + logoThumbCache.size + logoDisplayCache.size;
   }
+  async function updateMediaCacheInfo(){
+    const el = $('mediaCacheInfo');
+    if (!el) return;
+    const count = await countMediaCache().catch(() => 0);
+    el.textContent = count ? `썸네일·표시본·영상 첫 장면 캐시 ${count}개 삭제` : '삭제할 미디어 캐시가 없어요';
+  }
   async function clearMediaCache(){
     logoCacheGeneration++;
     logoThumbQueue.length = 0;
@@ -3569,7 +3581,6 @@
     logoThumbCache.clear();
     logoDisplayCache.clear();
     logoRatioCache.clear();
-    localStorage.removeItem('dohwa-note-logo-validated');
     logoPhotoImg.dataset.src = '';
     delete logoPhotoImg.dataset.photoId;
     const keys = await mediaCacheKeys();
@@ -3640,6 +3651,7 @@
         await new Promise(resolve => { const tx = db.transaction('files','readwrite'); tx.objectStore('files').delete('logoThumbs'); tx.oncomplete = resolve; tx.onerror = resolve; });
       } catch {}
       setTimeout(preloadLogoMedia, 300);
+      updateMediaCacheInfo().catch(() => {});
       renderLogoPhoto();
     } catch { renderLogoPhoto(); }
   }
@@ -3773,10 +3785,11 @@
     const generation = ++logoRepairGeneration;
     try {
       const orderedCollections = [logoCollection];
-      const photos = sortMediaLoadPriority(orderedCollections.flatMap(name => logoCollections[name]).filter(photo => photo && photo.id !== 'default'));
-      let repaired = 0, checked = 0, nextIndex = 0;
       let validated = {};
       try { validated = JSON.parse(localStorage.getItem('dohwa-note-logo-validated') || '{}'); } catch {}
+      const photos = sortMediaLoadPriority(orderedCollections.flatMap(name => logoCollections[name]).filter(photo => photo && photo.id !== 'default' && validated[photo.id] !== (photo.blob ? `${photo.blob.size}:${photo.blob.type}` : '')));
+      if (!photos.length) return;
+      let repaired = 0, checked = 0, nextIndex = 0;
       const worker = async () => {
         while (nextIndex < photos.length) {
           if (generation !== logoRepairGeneration) return;
@@ -3810,7 +3823,7 @@
           }
         }
       };
-      const repairConcurrency = document.body.classList.contains('actual-mobile') || document.body.classList.contains('mobile-mode') ? 3 : 8;
+      const repairConcurrency = document.body.classList.contains('actual-mobile') || document.body.classList.contains('mobile-mode') ? 1 : 4;
       await Promise.all(Array.from({length:Math.min(repairConcurrency, photos.length)}, () => worker()));
       try { localStorage.setItem('dohwa-note-logo-validated', JSON.stringify(validated)); } catch {}
       if (repaired) {
