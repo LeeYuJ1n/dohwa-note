@@ -25,7 +25,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   }
   return null;
 };
-try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const w=['christmas','seollal','hangawi','children','samil','hangul'].includes(t)?window.seasonalThemeWindow(t):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add(t+'-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');if(['christmas','seollal','hangawi','children','samil','hangul'].includes(t))document.documentElement.classList.add(t+'-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1786,6 +1786,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   html.hangul-mode .theme-dday{background:rgba(227,192,74,.22);color:#e3c04a}
   html.samil-mode .day[data-date$="-03-01"]::after{content:"🇰🇷";position:absolute;right:4px;top:3px;font-size:16px}
   html.hangul-mode .day[data-date$="-10-09"]::after{content:"🖌️";position:absolute;right:4px;top:3px;font-size:16px}
+
+  .theme-dday{display:none!important}
 </style>
 </head>
 <body>
@@ -1845,7 +1847,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     <div class="settings-display">
       <div class="setting-row theme-setting-row">
         <button class="theme-toggle" id="themeToggle" type="button" aria-expanded="false" aria-controls="themeList">
-          <span class="theme-toggle-text"><strong>테마</strong><small>밝은·어두운 테마와 기간 한정 시즌 테마를 선택해요.</small></span>
+          <span class="theme-toggle-text"><strong>테마</strong><small>밝은·어두운 테마와 시즌 테마를 언제든 선택해요.</small></span>
           <span class="theme-current" id="themeCurrent">☀️ 밝은</span>
           <span class="theme-chevron" aria-hidden="true">⌄</span>
         </button>
@@ -3516,7 +3518,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     const now = new Date();
     const win = window.seasonalThemeWindow ? window.seasonalThemeWindow(id, now) : null;
     if (!win) return {locked:true, win:null, days:0};
-    const locked = !(now >= win.start && now < win.end);
+    const locked = false; // 모든 테마 잠금 해제
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const target = locked ? win.start : win.end;
     return {locked, win, days:Math.max(0, Math.ceil((target - today) / 86400000))};
