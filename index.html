@@ -3205,7 +3205,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         d.x+=d.speed; d.sway+=.01;
         if(d.x-d.r*2>w){d.x=-d.r*2;d.y=Math.random()*h;}
         const cy=d.y+Math.sin(d.sway)*3;
-        weatherCtx.fillStyle=dark?'rgba(190,200,230,.16)':'rgba(160,175,205,.28)';
+        weatherCtx.fillStyle=dark?'rgba(215,225,250,.13)':'rgba(255,255,255,.5)';
         for(const [ox,oy,or] of [[0,0,1],[-.9,.25,.7],[.9,.25,.75],[-.45,-.3,.65],[.45,-.3,.7]]){
           weatherCtx.beginPath();weatherCtx.arc(d.x+ox*d.r,cy+oy*d.r,d.r*or,0,Math.PI*2);weatherCtx.fill();
         }
