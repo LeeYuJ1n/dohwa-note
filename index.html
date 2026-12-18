@@ -1305,6 +1305,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   header{position:relative}
   #weatherCanvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:0}
   header>*:not(#weatherCanvas){position:relative;z-index:1}
+  .settings-group{margin-top:18px}
+  .settings-group-title{margin:0 2px 8px;font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--muted)}
+  html.dark-mode .settings-group-title,html.christmas-mode .settings-group-title{color:#d6d9ea}
+  .settings-group .sync-box{margin-top:0}
+  .settings-group .settings-backup,.settings-group .settings-reset{margin-top:0}
 </style>
 </head>
 <body>
@@ -1361,7 +1366,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   <section class="panel settings-view" id="settingsView" hidden>
     <h2>설정</h2>
     <p class="settings-desc" id="latestGithubApplyTime">최근 업데이트 확인 중...</p>
-    <div class="settings-display">
+    <div class="settings-group">
+      <h3 class="settings-group-title">🎨 화면</h3>
+      <div class="settings-display">
       <div class="setting-row theme-setting-row">
         <button class="theme-toggle" id="themeToggle" type="button" aria-expanded="false" aria-controls="themeList">
           <span class="theme-toggle-text"><strong>테마</strong><small>밝은·어두운 테마와 기간 한정 크리스마스 테마를 선택해요.</small></span>
@@ -1374,6 +1381,21 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
           <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
         </div>
       </div>
+      <div class="setting-row">
+        <div>
+          <h3>날씨 효과</h3>
+          <p>비가 오거나 눈이 오면 상단 메뉴에 효과를 보여줘요. (밝은·어두운 테마)</p>
+        </div>
+        <label class="switch" aria-label="날씨 효과">
+          <input id="weatherFxToggle" type="checkbox" checked>
+          <span></span>
+        </label>
+      </div>
+      </div>
+    </div>
+    <div class="settings-group">
+      <h3 class="settings-group-title">📅 달력 · 금액</h3>
+      <div class="settings-display">
       <div class="setting-row">
         <div>
           <h3>음력 날짜 표시</h3>
@@ -1404,16 +1426,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
           <span></span>
         </label>
       </div>
-      <div class="setting-row">
-        <div>
-          <h3>날씨 효과</h3>
-          <p>비가 오거나 눈이 오면 상단 메뉴에 효과를 보여줘요. (밝은·어두운 테마)</p>
-        </div>
-        <label class="switch" aria-label="날씨 효과">
-          <input id="weatherFxToggle" type="checkbox" checked>
-          <span></span>
-        </label>
       </div>
+    </div>
+    <div class="settings-group">
+      <h3 class="settings-group-title">🔧 관리</h3>
+      <div class="settings-display">
       <div class="setting-row">
         <div>
           <h3>관리자 모드</h3>
@@ -1424,7 +1441,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
           <span></span>
         </label>
       </div>
+      </div>
     </div>
+    <div class="settings-group">
+      <h3 class="settings-group-title">🔄 동기화</h3>
       <div class="sync-box">
         <h3>PC · 휴대폰 자동 동기화</h3>
         <div class="sync-status" id="syncStatus">동기화가 연결되지 않았어요.</div>
@@ -1434,6 +1454,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         </div>
         <button class="btn sync-disconnect" id="syncDisconnect" type="button" hidden>연결 해제</button>
       </div>
+    </div>
+    <div class="settings-group">
+      <h3 class="settings-group-title">💾 백업</h3>
     <div class="settings-backup">
       <h3>백업</h3>
       <p>메모를 파일로 내보내거나 백업 파일에서 불러올 수 있어요.</p>
@@ -1443,6 +1466,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         <input id="importFile" type="file" accept="application/json" hidden>
       </div>
     </div>
+    </div>
+    <div class="settings-group">
+      <h3 class="settings-group-title">🗑️ 초기화</h3>
     <div class="settings-reset">
       <h3>초기화</h3>
       <p>삭제한 내용은 되돌릴 수 없어요. 필요한 경우 먼저 백업해주세요.</p>
@@ -1455,6 +1481,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         <div class="reset-row"><div><h4>NMAX 기록 전체 초기화</h4><p>누적 주행거리, 주행 기록, 정비 기록 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="nmax">초기화</button></div>
         <div class="reset-row"><div><h4>미디어 캐시 초기화</h4><p id="mediaCacheInfo">썸네일·표시본·영상 첫 장면 캐시만 삭제</p></div><button class="reset-btn" type="button" data-reset="mediaCache">초기화</button></div>
       </div>
+    </div>
     </div>
   </section>
   <section class="panel nmax-view" id="nmaxView" hidden>
