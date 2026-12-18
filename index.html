@@ -16,6 +16,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="도화가 NOTE">
+<link rel="preconnect" href="https://api.github.com" crossorigin>
+<link rel="preload" as="image" href="logo.svg?v=transparent-20261217">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.svg" type="image/png">
 <link rel="apple-touch-icon" href="logo.svg">
@@ -721,8 +723,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   .add-small,#syncConnect,.scroll-top-btn{
     border:1px solid rgba(255,255,255,.62)!important;
     background:linear-gradient(135deg,rgba(164,132,255,.78),rgba(111,77,240,.62))!important;
-    -webkit-backdrop-filter:blur(18px) saturate(180%);
-    backdrop-filter:blur(18px) saturate(180%);
+    -webkit-backdrop-filter:blur(11px) saturate(160%);
+    backdrop-filter:blur(11px) saturate(160%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.72),inset 0 -1px 0 rgba(255,255,255,.18),0 10px 28px rgba(111,77,240,.28)!important;
     text-shadow:0 1px 2px rgba(64,35,150,.28);
   }
@@ -730,8 +732,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   .tabs{
     border:1px solid rgba(255,255,255,.72)!important;
     background:linear-gradient(135deg,rgba(255,255,255,.58),rgba(235,232,255,.34))!important;
-    -webkit-backdrop-filter:blur(20px) saturate(190%);
-    backdrop-filter:blur(20px) saturate(190%);
+    -webkit-backdrop-filter:blur(12px) saturate(165%);
+    backdrop-filter:blur(12px) saturate(165%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),0 10px 30px rgba(80,70,140,.14);
   }
   .tab-liquid,.tab-liquid-trail{
@@ -743,8 +745,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   #memoDialog .btn{
     border:1px solid rgba(255,255,255,.78)!important;
     background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(238,235,255,.42))!important;
-    -webkit-backdrop-filter:blur(18px) saturate(180%);
-    backdrop-filter:blur(18px) saturate(180%);
+    -webkit-backdrop-filter:blur(11px) saturate(160%);
+    backdrop-filter:blur(11px) saturate(160%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),0 8px 24px rgba(80,70,140,.14)!important;
   }
   #memoDialog .btn.primary{
@@ -754,18 +756,18 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     text-shadow:0 1px 2px rgba(64,35,150,.28);
   }
   #memoDialog .btn:active{transform:scale(.97);filter:brightness(1.06)}
-  #memoDialog{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.75)}
+  #memoDialog{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(9px) saturate(150%);backdrop-filter:blur(9px) saturate(150%);border:1px solid rgba(255,255,255,.75)}
   #memoDialog .btn.primary{background:linear-gradient(135deg,rgba(190,168,255,.72),rgba(111,77,240,.48))!important}
-  .currency-choice{border:1px solid rgba(255,255,255,.78);background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(238,235,255,.36));-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 24px rgba(80,70,140,.12)}
+  .currency-choice{border:1px solid rgba(255,255,255,.78);background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(238,235,255,.36));-webkit-backdrop-filter:blur(11px) saturate(160%);backdrop-filter:blur(11px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 24px rgba(80,70,140,.12)}
   .currency-choice button.active{border:1px solid rgba(255,255,255,.62);background:linear-gradient(135deg,rgba(190,168,255,.74),rgba(111,77,240,.5));box-shadow:inset 0 1px 0 rgba(255,255,255,.76),0 7px 20px rgba(111,77,240,.26);text-shadow:0 1px 2px rgba(64,35,150,.28)}
-  .switch span{border:1px solid rgba(255,255,255,.78);background:linear-gradient(135deg,rgba(226,229,242,.72),rgba(196,201,220,.48));-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.92),inset 0 -1px 0 rgba(255,255,255,.35),0 6px 18px rgba(80,70,140,.14)}
+  .switch span{border:1px solid rgba(255,255,255,.78);background:linear-gradient(135deg,rgba(226,229,242,.72),rgba(196,201,220,.48));-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.92),inset 0 -1px 0 rgba(255,255,255,.35),0 6px 18px rgba(80,70,140,.14)}
   .switch span:before{background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(238,240,250,.72));box-shadow:inset 0 1px 0 #fff,0 3px 10px rgba(60,55,100,.22)}
   .switch input:checked+span{background:linear-gradient(135deg,rgba(190,168,255,.78),rgba(111,77,240,.52));box-shadow:inset 0 1px 0 rgba(255,255,255,.76),0 7px 20px rgba(111,77,240,.26)}
   #memoDialog .form-actions .primary{
     border:1px solid rgba(255,255,255,.68)!important;
     background:linear-gradient(135deg,rgba(190,168,255,.72),rgba(111,77,240,.48))!important;
-    -webkit-backdrop-filter:blur(18px) saturate(190%);
-    backdrop-filter:blur(18px) saturate(190%);
+    -webkit-backdrop-filter:blur(11px) saturate(165%);
+    backdrop-filter:blur(11px) saturate(165%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.82),inset 0 -1px 0 rgba(255,255,255,.22),0 10px 28px rgba(111,77,240,.28)!important;
     text-shadow:0 1px 2px rgba(64,35,150,.3);
   }
@@ -855,7 +857,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   #logoPhotoPrev.icon-animating svg{animation:prevNudge .6s ease 1}
   #logoPhotoNext.icon-animating svg{animation:nextNudge .6s ease 1}
   #nmaxPasswordInput,#nmaxPasswordNew,#nmaxPasswordConfirm{-webkit-text-security:disc;text-security:disc}
-  body.mobile-mode #addTop{position:fixed;right:calc(50% - 202px);bottom:82px;z-index:60;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.78);background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(238,235,255,.42));-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 28px rgba(80,70,140,.18)}
+  body.mobile-mode #addTop{position:fixed;right:calc(50% - 202px);bottom:82px;z-index:60;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.78);background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(238,235,255,.42));-webkit-backdrop-filter:blur(11px) saturate(160%);backdrop-filter:blur(11px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 28px rgba(80,70,140,.18)}
   @media (max-width:640px){body.mobile-mode #addTop{right:16px;bottom:76px}}
   #fieldContent{min-height:190px!important}
   #memoDialog .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
@@ -869,7 +871,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   #memoDialog .form-actions .btn,#memoDialog .form-actions .primary{height:54px;border-radius:14px!important;box-shadow:none!important}
   #memoDialog .form-actions .btn{background:rgba(255,255,255,.72)!important;border:1px solid rgba(190,196,214,.65)!important;color:#4b5265!important}
   #memoDialog .form-actions .primary{background:linear-gradient(135deg,rgba(139,108,255,.92),rgba(111,77,240,.92))!important;border:1px solid rgba(255,255,255,.55)!important;color:#fff!important}
-  #memoDialog .form-actions .btn{background:rgba(255,255,255,.28)!important;-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+  #memoDialog .form-actions .btn{background:rgba(255,255,255,.28)!important;-webkit-backdrop-filter:blur(9px) saturate(150%);backdrop-filter:blur(9px) saturate(150%)}
   .category-btn{width:100%;height:54px;border:1px solid #dfe3ee;border-radius:12px;background:#fff;text-align:left;padding:0 14px;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .category-dialog{width:min(94vw,520px);max-height:88dvh;border:0;border-radius:24px;padding:20px}
   .category-head{display:flex;align-items:center;justify-content:space-between}.category-head button{width:42px;height:42px;border-radius:50%;border:1px solid #ddd;background:#fff;font-size:22px}
@@ -916,7 +918,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   body:not(.no-money-colors) .chip.expense{background:#fff0ef!important;color:#f04438!important}
 
   /* Dark mode */
-  .theme-toggle{order:2;margin-left:auto;width:44px;height:44px;flex:0 0 44px;border:1px solid rgba(120,125,150,.22);border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(238,235,255,.5));color:#4c5168;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 22px rgba(80,70,140,.14);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+  .theme-toggle{order:2;margin-left:auto;width:44px;height:44px;flex:0 0 44px;border:1px solid rgba(120,125,150,.22);border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(238,235,255,.5));color:#4c5168;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 22px rgba(80,70,140,.14);-webkit-backdrop-filter:blur(10px) saturate(155%);backdrop-filter:blur(10px) saturate(155%)}
   .theme-toggle svg{width:22px;height:22px;display:block}
   .theme-toggle .icon-sun{display:none}
   html.dark-mode .theme-toggle{background:linear-gradient(135deg,rgba(55,58,82,.88),rgba(35,37,58,.72));border-color:rgba(255,255,255,.16);color:#ffe9a8;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 22px rgba(0,0,0,.32)}
@@ -1299,6 +1301,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   html.christmas-mode header::after{content:"";position:absolute;left:10px;right:10px;top:-7px;height:14px;pointer-events:none;background-image:radial-gradient(circle,#ffe29a 0 3px,transparent 4.5px),radial-gradient(circle,#ff8fa3 0 3px,transparent 4.5px),radial-gradient(circle,#8ff5d2 0 3px,transparent 4.5px),radial-gradient(circle,#a5ddff 0 3px,transparent 4.5px);background-size:72px 14px;background-position:9px 0,27px 0,45px 0,63px 0;background-repeat:repeat-x;filter:drop-shadow(0 0 9px rgba(255,226,154,1));animation:christmasTwinkleB .9s ease-in-out infinite alternate}
   @keyframes christmasTwinkleA{from{opacity:.45;filter:brightness(.75) drop-shadow(0 0 3px rgba(255,209,102,.5))}to{opacity:1;filter:brightness(1.35) drop-shadow(0 0 11px rgba(255,209,102,1))}}
   @keyframes christmasTwinkleB{from{opacity:1;filter:brightness(1.35) drop-shadow(0 0 11px rgba(255,226,154,1))}to{opacity:.4;filter:brightness(.7) drop-shadow(0 0 3px rgba(255,226,154,.5))}}
+  /* speed optimization pass */
 </style>
 </head>
 <body>
@@ -3090,7 +3093,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   const snowCtx=snowCanvas.getContext('2d'); let snowFlakes=[], snowW=0, snowH=0, snowRunning=false;
   function snowResize(){
     snowW=innerWidth; snowH=innerHeight;
-    const dpr=Math.min(devicePixelRatio||1,2);
+    const dpr=Math.min(devicePixelRatio||1,1.5);
     snowCanvas.width=snowW*dpr; snowCanvas.height=snowH*dpr;
     snowCanvas.style.width=snowW+'px'; snowCanvas.style.height=snowH+'px';
     snowCtx.setTransform(dpr,0,0,dpr,0,0);
@@ -3103,8 +3106,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
       gold:Math.random()<.12
     }));
   }
-  function snowTick(){
+  let snowLastFrame=0;
+  function snowTick(now=0){
     if(!document.documentElement.classList.contains('christmas-mode')||document.hidden){snowRunning=false;return;}
+    if(now-snowLastFrame<33){requestAnimationFrame(snowTick);return;}
+    snowLastFrame=now;
     snowCtx.clearRect(0,0,snowW,snowH);
     for(const f of snowFlakes){
       f.y+=f.speed; f.sway+=f.swaySpeed;
@@ -4970,7 +4976,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   function encodeBase64(text){
     const bytes = new TextEncoder().encode(text);
     let binary = '';
-    bytes.forEach(b => binary += String.fromCharCode(b));
+    for (let i=0;i<bytes.length;i+=32768) binary += String.fromCharCode(...bytes.subarray(i,i+32768));
     return btoa(binary);
   }
   function decodeBase64(base64){
@@ -5111,15 +5117,19 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
       const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings, nmax:remoteNmax ? normalizeNmax(remoteNmax) : null, goals:remoteGoals};
       const mergedText = JSON.stringify(mergedPayload, null, 2);
       const remoteText = JSON.stringify(remotePayload, null, 2);
+      const payloadChanged = mergedText !== window.__lastSyncedPayloadText;
+      window.__lastSyncedPayloadText = mergedText;
       memos = merged;
       nmaxData = mergedNmax;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
-      localStorage.setItem(NMAX_STORAGE_KEY, JSON.stringify(nmaxData));
-      fillNmaxMaintenanceForm();
-      renderNmax();
-      rememberSnapshots();
-      render();
-      if ($('repeatView').hidden === false) renderRepeat();
+      if (payloadChanged) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+        localStorage.setItem(NMAX_STORAGE_KEY, JSON.stringify(nmaxData));
+        fillNmaxMaintenanceForm();
+        renderNmax();
+        rememberSnapshots();
+        render();
+        if ($('repeatView').hidden === false) renderRepeat();
+      }
       if (mergedText !== remoteText) {
         const putRes = await fetch(SYNC_API, {
           method:'PUT', headers:{...headers,'Content-Type':'application/json'}, signal:AbortSignal.timeout(15000),
