@@ -3228,7 +3228,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     }catch{}
   }
   window.__weatherFxRefresh=()=>{ if(weatherActive()) weatherStart(); };
-  weatherFetch(); setInterval(weatherFetch,30*60*1000); setInterval(weatherStart,1000);
+  const weatherPreview=new URLSearchParams(location.search).get('weather');
+  if(weatherPreview==='rain'||weatherPreview==='snow'){ weatherKind=weatherPreview; weatherStart(); }
+  else weatherFetch();
+  setInterval(()=>{ if(!weatherPreview) weatherFetch(); },30*60*1000); setInterval(weatherStart,1000);
   addEventListener('resize',()=>{ if(weatherActive()) weatherResize(); });
 
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
