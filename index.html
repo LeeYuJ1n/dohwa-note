@@ -1313,7 +1313,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
 
   html.bunny-mode body{--bg:#fff5f9;--card:#ffffff;--ink:#4a3542;--muted:#96707f;--line:#f3d3e0;--border:#f3d3e0;--accent:#e63950;--accent-soft:#ffe0ec;--green:#1f9d74;--red:#e63950;--blue:#2b8fd9;--shadow:0 14px 38px rgba(230,120,160,.18);background:radial-gradient(circle at 10% 0%,rgba(255,183,213,.5),transparent 36%),radial-gradient(circle at 90% 6%,rgba(168,224,255,.55),transparent 34%),radial-gradient(circle at 50% 110%,rgba(255,214,232,.5),transparent 44%),linear-gradient(160deg,#fff9fc,#ffeef6 55%,#eef7ff);color:#4a3542;min-height:100dvh}
   html.bunny-mode header{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,230,242,.94) 55%,rgba(224,242,255,.94));border:1px solid #f6c9dc;box-shadow:0 16px 42px rgba(230,120,160,.22),inset 0 1px 0 #fff}
-  html.bunny-mode header::before{content:"";position:absolute;right:88px;top:-26px;width:74px;height:34px;pointer-events:none;background:radial-gradient(ellipse 13px 30px at 18px 16px,#fff 62%,#f6c9dc 64%,transparent 72%),radial-gradient(ellipse 13px 30px at 54px 16px,#dff2ff 62%,#a8d8f5 64%,transparent 72%);transform:rotate(6deg);filter:drop-shadow(0 3px 5px rgba(230,120,160,.3))}
+  html.bunny-mode header::before{content:"";position:absolute;right:88px;top:-15px;width:74px;height:34px;pointer-events:none;background:radial-gradient(ellipse 13px 30px at 18px 16px,#fff 62%,#f6c9dc 64%,transparent 72%),radial-gradient(ellipse 13px 30px at 54px 16px,#dff2ff 62%,#a8d8f5 64%,transparent 72%);transform:rotate(6deg);filter:drop-shadow(0 3px 5px rgba(230,120,160,.3))}
   html.bunny-mode h1{color:#4a3542}
   html.bunny-mode h1 span{color:#e63950}
   html.bunny-mode .toolbar,html.bunny-mode .sum,html.bunny-mode .panel,html.bunny-mode .notice{background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(255,240,247,.96));border:1px solid #f6d7e4;color:#4a3542;box-shadow:var(--shadow)}
@@ -1330,6 +1330,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   html.bunny-mode .weekdays div{color:#b05a7c}
   html.bunny-mode .settings-group-title{color:#b05a7c}
   html.bunny-mode dialog{background:linear-gradient(160deg,#ffffff,#ffeef6 150%);color:#4a3542;border:1px solid #f6c9dc}
+  html.bunny-mode .tabs .tab.active{color:#fff!important;text-shadow:0 1px 6px rgba(160,20,50,.45)}
+  html.bunny-mode #scrollTop{background:linear-gradient(145deg,#ff8fb8,#e63950)!important;color:#fff!important;border-color:#ffb3cd!important}
 </style>
 </head>
 <body>
@@ -2958,7 +2960,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     document.documentElement.classList.toggle('nmax-menu-off', !showNmaxMenu);
     if (!showNmaxMenu && tab?.classList.contains('active')) switchView('settings');
     requestAnimationFrame(() => moveTabLiquid());
-    if (typeof applyTheme === 'function') applyTheme();
+    try { applyTheme(); } catch {}
   }
   const DEFAULT_NMAX_MENU_PASSWORD_HASH = '8f87edbf7e3fbfba22df722036c493b7b8f35321b7d147f22c4789a9d0a4cbc1';
   let nmaxPasswordHash = localStorage.getItem('dohwa-note-nmax-password-hash') || DEFAULT_NMAX_MENU_PASSWORD_HASH;
