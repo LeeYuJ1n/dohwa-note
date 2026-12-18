@@ -1332,7 +1332,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   html.bunny-mode dialog{background:linear-gradient(160deg,#ffffff,#ffeef6 150%);color:#4a3542;border:1px solid #f6c9dc}
   html.bunny-mode .tabs .tab.active{color:#fff!important;text-shadow:0 1px 6px rgba(160,20,50,.45)}
   html.bunny-mode #scrollTop{background:linear-gradient(145deg,#ff8fb8,#e63950)!important;color:#fff!important;border-color:#ffb3cd!important}
-  #weatherChoiceRow .currency-choice{flex-wrap:wrap;justify-content:flex-end}
+  #weatherChoiceRow{flex-direction:column;align-items:stretch;gap:10px}
+  #weatherChoiceRow .currency-choice{flex-wrap:wrap;justify-content:flex-start}
+  .admin-on-badge{flex:0 0 auto;padding:5px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:800}
 </style>
 </head>
 <body>
@@ -1415,19 +1417,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
           <span></span>
         </label>
       </div>
-      <div class="setting-row" id="weatherChoiceRow" hidden>
-        <div>
-          <h3>날씨 효과 선택</h3>
-          <p>관리자 모드에서 원하는 효과를 골라요.</p>
-        </div>
-        <div class="currency-choice" role="group" aria-label="날씨 효과 선택">
-          <button type="button" data-weather-choice="auto">자동</button>
-          <button type="button" data-weather-choice="none">없음</button>
-          <button type="button" data-weather-choice="rain">🌧️ 비</button>
-          <button type="button" data-weather-choice="snow">❄️ 눈</button>
-          <button type="button" data-weather-choice="cloud">☁️ 구름</button>
-        </div>
-      </div>
 
       </div>
     </div>
@@ -1478,6 +1467,38 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
           <input id="nmaxMenuToggle" type="checkbox">
           <span></span>
         </label>
+      </div>
+      </div>
+    </div>
+    <div class="settings-group" id="adminSettingsGroup" hidden>
+      <h3 class="settings-group-title">🔐 관리자 모드</h3>
+      <div class="settings-display">
+      <div class="setting-row" id="weatherChoiceRow" hidden>
+        <div>
+          <h3>날씨 효과 선택</h3>
+          <p>관리자 모드에서 원하는 효과를 골라요.</p>
+        </div>
+        <div class="currency-choice" role="group" aria-label="날씨 효과 선택">
+          <button type="button" data-weather-choice="auto">자동</button>
+          <button type="button" data-weather-choice="none">없음</button>
+          <button type="button" data-weather-choice="rain">🌧️ 비</button>
+          <button type="button" data-weather-choice="snow">❄️ 눈</button>
+          <button type="button" data-weather-choice="cloud">☁️ 구름</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <h3>테마 잠금 해제</h3>
+          <p>기간과 상관없이 모든 테마를 사용할 수 있어요.</p>
+        </div>
+        <span class="admin-on-badge">적용 중</span>
+      </div>
+      <div class="setting-row">
+        <div>
+          <h3>NMAX 메뉴</h3>
+          <p>상단 메뉴에 NMAX가 표시돼요.</p>
+        </div>
+        <span class="admin-on-badge">표시 중</span>
       </div>
       </div>
     </div>
@@ -2973,6 +2994,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     const tab = document.querySelector('.tab[data-view="nmax"]');
     if (tab) tab.hidden = !showNmaxMenu;
     document.documentElement.classList.toggle('nmax-menu-off', !showNmaxMenu);
+    const adminGroupEl=document.getElementById('adminSettingsGroup'); if(adminGroupEl) adminGroupEl.hidden=!showNmaxMenu;
     if (!showNmaxMenu && tab?.classList.contains('active')) switchView('settings');
     requestAnimationFrame(() => moveTabLiquid());
     try { applyTheme(); } catch {}
@@ -3236,6 +3258,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   function weatherManualKind(){ return showNmaxMenu && weatherChoice!=='auto' ? (weatherChoice==='none'?null:weatherChoice) : undefined; }
   function applyWeatherChoice(){
     const rowEl=$('weatherChoiceRow'); if(rowEl) rowEl.hidden=!showNmaxMenu;
+    const adminGroup=$('adminSettingsGroup'); if(adminGroup) adminGroup.hidden=!showNmaxMenu;
     document.querySelectorAll('[data-weather-choice]').forEach(b=>{
       const on=b.dataset.weatherChoice===weatherChoice;
       b.classList.toggle('active',on); b.setAttribute('aria-pressed',String(on));
