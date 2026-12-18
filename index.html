@@ -1292,6 +1292,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   /* 어린이날: bright sky, rainbow, bubbly */
   /* 삼일절: hanji white + taegeuk red/blue */
   /* 한글날: hanji cream + ink + red seal, serif */
+  html.christmas-mode body::before,html.christmas-mode body::after{display:none!important}
+  #snowCanvas{position:fixed;inset:0;z-index:1;pointer-events:none;display:none}
+  html.christmas-mode #snowCanvas{display:block}
 </style>
 </head>
 <body>
@@ -3077,6 +3080,42 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   applyTheme();
   setInterval(applyTheme, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
+
+  // 완전 무작위 눈: 눈송이마다 위치·크기·속도·흔들림을 매번 새로 뽑음
+  const snowCanvas=document.createElement('canvas'); snowCanvas.id='snowCanvas'; document.body.appendChild(snowCanvas);
+  const snowCtx=snowCanvas.getContext('2d'); let snowFlakes=[], snowW=0, snowH=0, snowRunning=false;
+  function snowResize(){
+    snowW=innerWidth; snowH=innerHeight;
+    const dpr=Math.min(devicePixelRatio||1,2);
+    snowCanvas.width=snowW*dpr; snowCanvas.height=snowH*dpr;
+    snowCanvas.style.width=snowW+'px'; snowCanvas.style.height=snowH+'px';
+    snowCtx.setTransform(dpr,0,0,dpr,0,0);
+    const count=Math.round(Math.min(140,Math.max(50,snowW*snowH/14000)));
+    snowFlakes=Array.from({length:count},()=>({
+      x:Math.random()*snowW, y:Math.random()*snowH,
+      r:.8+Math.random()*2.4, speed:.35+Math.random()*1.15,
+      sway:Math.random()*Math.PI*2, swaySpeed:.004+Math.random()*.012,
+      swayAmp:8+Math.random()*26, alpha:.35+Math.random()*.6,
+      gold:Math.random()<.12
+    }));
+  }
+  function snowTick(){
+    if(!document.documentElement.classList.contains('christmas-mode')||document.hidden){snowRunning=false;return;}
+    snowCtx.clearRect(0,0,snowW,snowH);
+    for(const f of snowFlakes){
+      f.y+=f.speed; f.sway+=f.swaySpeed;
+      if(f.y>snowH+6){f.y=-6;f.x=Math.random()*snowW;}
+      const x=f.x+Math.sin(f.sway)*f.swayAmp;
+      snowCtx.beginPath(); snowCtx.arc(x,f.y,f.r,0,Math.PI*2);
+      snowCtx.fillStyle=f.gold?`rgba(255,209,102,${f.alpha})`:`rgba(255,255,255,${f.alpha})`;
+      snowCtx.fill();
+    }
+    requestAnimationFrame(snowTick);
+  }
+  function snowStart(){ if(!snowRunning&&document.documentElement.classList.contains('christmas-mode')){snowRunning=true;requestAnimationFrame(snowTick);} }
+  snowResize(); addEventListener('resize',snowResize);
+  document.addEventListener('visibilitychange',snowStart);
+  setInterval(snowStart,1000); snowStart();
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
   $('logoSyncStatus').addEventListener('click', () => {
