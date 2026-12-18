@@ -11,7 +11,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
   return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
-try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add('christmas-mode');else if(t==='bunny')document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add('christmas-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1398,7 +1398,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         <div class="currency-choice theme-choice" id="themeList" role="group" aria-label="테마 선택" hidden>
           <button id="themeLight" type="button" aria-pressed="true"><span>☀️ 밝은</span></button>
           <button id="themeDark" type="button" aria-pressed="false"><span>🌙 어두운</span></button>
-          <button id="themeBunny" type="button" aria-pressed="false"><span>🐰 바니</span></button>
+          <button id="themeBunny" type="button" aria-pressed="false" disabled aria-disabled="true" title="아직 사용할 수 없어요."><span>🔒 바니</span></button>
           <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
         </div>
       </div>
@@ -3123,7 +3123,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   function applyTheme(){
     updateSeasonalThemeAvailability();
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
-    const bunny = !seasonal && document.documentElement.classList.contains('bunny-mode');
+    document.documentElement.classList.remove('bunny-mode');
+    const bunny = false;
     const dark = !seasonal && !bunny && document.documentElement.classList.contains('dark-mode');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : dark ? '#10121c' : bunny ? '#ffd9e8' : '#7c5cff');
     $('themeLight')?.classList.toggle('active', !dark && !seasonal && !bunny);
@@ -3141,6 +3142,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     if(current) current.textContent = seasonal ? `${seasonal.icon} ${seasonal.label}` : dark ? '🌙 어두운' : bunny ? '🐰 바니' : '☀️ 밝은';
   }
   function setTheme(theme){
+    if (theme === 'bunny') return; // 바니 테마 잠금 중
     if (SEASONAL_THEMES.some(item => item.id === theme) && seasonalThemeState(theme).locked) { updateSeasonalThemeAvailability(); return; }
     document.documentElement.classList.toggle('dark-mode', theme === 'dark');
     document.documentElement.classList.toggle('bunny-mode', theme === 'bunny');
