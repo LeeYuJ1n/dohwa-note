@@ -11,7 +11,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
   return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
-try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add('christmas-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on';const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(t==='christmas'&&(admin||(w&&Date.now()>=w.start&&Date.now()<w.end)))document.documentElement.classList.add('christmas-mode');else if(t==='bunny'&&admin)document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2958,6 +2958,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     document.documentElement.classList.toggle('nmax-menu-off', !showNmaxMenu);
     if (!showNmaxMenu && tab?.classList.contains('active')) switchView('settings');
     requestAnimationFrame(() => moveTabLiquid());
+    if (typeof applyTheme === 'function') applyTheme();
   }
   const DEFAULT_NMAX_MENU_PASSWORD_HASH = '8f87edbf7e3fbfba22df722036c493b7b8f35321b7d147f22c4789a9d0a4cbc1';
   let nmaxPasswordHash = localStorage.getItem('dohwa-note-nmax-password-hash') || DEFAULT_NMAX_MENU_PASSWORD_HASH;
@@ -3094,7 +3095,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     const now = new Date();
     const win = window.seasonalThemeWindow ? window.seasonalThemeWindow(id, now) : null;
     if (!win) return {locked:true, win:null, days:0};
-    const locked = !(now >= win.start && now < win.end);
+    const locked = !showNmaxMenu && !(now >= win.start && now < win.end);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const target = locked ? win.start : win.end;
     return {locked, win, days:Math.max(0, Math.ceil((target - today) / 86400000))};
@@ -3123,8 +3124,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   function applyTheme(){
     updateSeasonalThemeAvailability();
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
-    document.documentElement.classList.remove('bunny-mode');
-    const bunny = false;
+    if (!showNmaxMenu) document.documentElement.classList.remove('bunny-mode');
+    const bunny = !seasonal && showNmaxMenu && document.documentElement.classList.contains('bunny-mode');
+    const bunnyBtn=$('themeBunny'); if(bunnyBtn){bunnyBtn.disabled=!showNmaxMenu;bunnyBtn.setAttribute('aria-disabled',String(!showNmaxMenu));bunnyBtn.title=showNmaxMenu?'':'관리자 모드에서 사용할 수 있어요.';bunnyBtn.querySelector('span').textContent=showNmaxMenu?'🐰 바니':'🔒 바니';}
     const dark = !seasonal && !bunny && document.documentElement.classList.contains('dark-mode');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : dark ? '#10121c' : bunny ? '#ffd9e8' : '#7c5cff');
     $('themeLight')?.classList.toggle('active', !dark && !seasonal && !bunny);
@@ -3142,7 +3144,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     if(current) current.textContent = seasonal ? `${seasonal.icon} ${seasonal.label}` : dark ? '🌙 어두운' : bunny ? '🐰 바니' : '☀️ 밝은';
   }
   function setTheme(theme){
-    if (theme === 'bunny') return; // 바니 테마 잠금 중
+    if (theme === 'bunny' && !showNmaxMenu) return; // 바니 테마는 관리자 모드에서만
     if (SEASONAL_THEMES.some(item => item.id === theme) && seasonalThemeState(theme).locked) { updateSeasonalThemeAvailability(); return; }
     document.documentElement.classList.toggle('dark-mode', theme === 'dark');
     document.documentElement.classList.toggle('bunny-mode', theme === 'bunny');
