@@ -3262,12 +3262,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   function weatherStart(){ if(!weatherRunning&&weatherActive()){weatherResize();weatherRunning=true;requestAnimationFrame(weatherTick);} }
   async function weatherFetch(){
     try{
-      const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.7381&longitude=127.0337&current=weather_code,precipitation,rain,snowfall&timezone=Asia%2FSeoul');
+      const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.7381&longitude=127.0337&current=weather_code,precipitation,rain,snowfall,cloud_cover&timezone=Asia%2FSeoul');
       if(!res.ok) return;
       const cur=(await res.json()).current||{};
       const code=cur.weather_code;
       const snowCodes=[71,73,75,77,85,86], rainCodes=[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99];
-      weatherKind=snowCodes.includes(code)||cur.snowfall>0?'snow':(rainCodes.includes(code)||cur.rain>0?'rain':([2,3,45,48].includes(code)?'cloud':null));
+      weatherKind=snowCodes.includes(code)||cur.snowfall>0?'snow':(rainCodes.includes(code)||cur.rain>0?'rain':([2,3,45,48].includes(code)||cur.cloud_cover>=40?'cloud':null));
       weatherStart();
     }catch{}
   }
