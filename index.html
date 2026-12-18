@@ -3216,7 +3216,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   document.querySelector('header')?.prepend(weatherCanvas);
   const weatherCtx=weatherCanvas.getContext('2d');
   let weatherKind=null, weatherDrops=[], weatherRunning=false, weatherLast=0;
-  function weatherActive(){ return showWeatherFx && weatherKind && !document.documentElement.classList.contains('christmas-mode') && !document.hidden; }
+  function weatherActive(){ const c=document.documentElement.classList; return showWeatherFx && weatherKind && !c.contains('christmas-mode') && !c.contains('bunny-mode') && !document.hidden; }
   function weatherResize(){
     const r=weatherCanvas.getBoundingClientRect(); if(!r.width) return;
     const dpr=Math.min(devicePixelRatio||1,1.5);
