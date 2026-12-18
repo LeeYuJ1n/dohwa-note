@@ -3090,7 +3090,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     snowCanvas.width=snowW*dpr; snowCanvas.height=snowH*dpr;
     snowCanvas.style.width=snowW+'px'; snowCanvas.style.height=snowH+'px';
     snowCtx.setTransform(dpr,0,0,dpr,0,0);
-    const count=Math.round(Math.min(140,Math.max(50,snowW*snowH/14000)));
+    const count=Math.round(Math.min(320,Math.max(110,snowW*snowH/6000))); // 눈 많이
     snowFlakes=Array.from({length:count},()=>({
       x:Math.random()*snowW, y:Math.random()*snowH,
       r:.8+Math.random()*2.4, speed:.35+Math.random()*1.15,
