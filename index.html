@@ -11,7 +11,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
   return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
-try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add('christmas-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(w&&Date.now()>=w.start&&Date.now()<w.end)document.documentElement.classList.add('christmas-mode');else if(t==='bunny')document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1310,6 +1310,26 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   html.dark-mode .settings-group-title,html.christmas-mode .settings-group-title{color:#d6d9ea}
   .settings-group .sync-box{margin-top:0}
   .settings-group .settings-backup,.settings-group .settings-reset{margin-top:0}
+
+  html.bunny-mode body{--bg:#fff5f9;--card:#ffffff;--ink:#4a3542;--muted:#96707f;--line:#f3d3e0;--border:#f3d3e0;--accent:#e63950;--accent-soft:#ffe0ec;--green:#1f9d74;--red:#e63950;--blue:#2b8fd9;--shadow:0 14px 38px rgba(230,120,160,.18);background:radial-gradient(circle at 10% 0%,rgba(255,183,213,.5),transparent 36%),radial-gradient(circle at 90% 6%,rgba(168,224,255,.55),transparent 34%),radial-gradient(circle at 50% 110%,rgba(255,214,232,.5),transparent 44%),linear-gradient(160deg,#fff9fc,#ffeef6 55%,#eef7ff);color:#4a3542;min-height:100dvh}
+  html.bunny-mode header{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,230,242,.94) 55%,rgba(224,242,255,.94));border:1px solid #f6c9dc;box-shadow:0 16px 42px rgba(230,120,160,.22),inset 0 1px 0 #fff}
+  html.bunny-mode header::before{content:"";position:absolute;right:88px;top:-26px;width:74px;height:34px;pointer-events:none;background:radial-gradient(ellipse 13px 30px at 18px 16px,#fff 62%,#f6c9dc 64%,transparent 72%),radial-gradient(ellipse 13px 30px at 54px 16px,#dff2ff 62%,#a8d8f5 64%,transparent 72%);transform:rotate(6deg);filter:drop-shadow(0 3px 5px rgba(230,120,160,.3))}
+  html.bunny-mode h1{color:#4a3542}
+  html.bunny-mode h1 span{color:#e63950}
+  html.bunny-mode .toolbar,html.bunny-mode .sum,html.bunny-mode .panel,html.bunny-mode .notice{background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(255,240,247,.96));border:1px solid #f6d7e4;color:#4a3542;box-shadow:var(--shadow)}
+  html.bunny-mode .tabs{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,224,238,.8))!important;border-color:#f6c9dc!important}
+  html.bunny-mode .tabs .tab{color:#7a5566}
+  html.bunny-mode .tab-liquid,html.bunny-mode .tab-liquid-trail{background:linear-gradient(120deg,#ff8fb8,#e63950 55%,#7cc7f2 130%)!important;box-shadow:0 8px 24px rgba(230,57,80,.35)}
+  html.bunny-mode .primary,html.bunny-mode .add-small,html.bunny-mode #memoDialog .form-actions .primary{background:linear-gradient(120deg,#ff8fb8,#e63950 60%,#c9184a)!important;color:#fff!important;border:1px solid #ffb3cd!important;box-shadow:0 12px 30px rgba(230,57,80,.35)!important}
+  html.bunny-mode .day{background:linear-gradient(160deg,#ffffff,#fff3f8);color:#4a3542;border-color:#f6d7e4}
+  html.bunny-mode .day.other{background:#fdf0f5;color:#c49aab}
+  html.bunny-mode .day.selected{box-shadow:inset 0 0 0 2px #ff8fb8,0 0 18px rgba(255,143,184,.35)}
+  html.bunny-mode .day.today .day-num{background:radial-gradient(circle at 35% 30%,#ff8fb8,#e63950 65%);color:#fff;box-shadow:0 0 14px rgba(230,57,80,.5)}
+  html.bunny-mode .memo-title-chip{background:linear-gradient(120deg,#ffd9e8,#ffb3cd)!important;color:#8a1c3d!important;border-color:#ff8fb8!important}
+  html.bunny-mode .memo-title-chip.done{background:#e8f4ff!important;color:#5b7a94!important}
+  html.bunny-mode .weekdays div{color:#b05a7c}
+  html.bunny-mode .settings-group-title{color:#b05a7c}
+  html.bunny-mode dialog{background:linear-gradient(160deg,#ffffff,#ffeef6 150%);color:#4a3542;border:1px solid #f6c9dc}
 </style>
 </head>
 <body>
@@ -1378,6 +1398,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         <div class="currency-choice theme-choice" id="themeList" role="group" aria-label="테마 선택" hidden>
           <button id="themeLight" type="button" aria-pressed="true"><span>☀️ 밝은</span></button>
           <button id="themeDark" type="button" aria-pressed="false"><span>🌙 어두운</span></button>
+          <button id="themeBunny" type="button" aria-pressed="false"><span>🐰 바니</span></button>
           <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
         </div>
       </div>
@@ -3102,11 +3123,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   function applyTheme(){
     updateSeasonalThemeAvailability();
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
-    const dark = !seasonal && document.documentElement.classList.contains('dark-mode');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : dark ? '#10121c' : '#7c5cff');
-    $('themeLight')?.classList.toggle('active', !dark && !seasonal);
+    const bunny = !seasonal && document.documentElement.classList.contains('bunny-mode');
+    const dark = !seasonal && !bunny && document.documentElement.classList.contains('dark-mode');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : dark ? '#10121c' : bunny ? '#ffd9e8' : '#7c5cff');
+    $('themeLight')?.classList.toggle('active', !dark && !seasonal && !bunny);
+    $('themeBunny')?.classList.toggle('active', bunny);
+    $('themeBunny')?.setAttribute('aria-pressed', String(bunny));
     $('themeDark')?.classList.toggle('active', dark);
-    $('themeLight')?.setAttribute('aria-pressed', String(!dark && !seasonal));
+    $('themeLight')?.setAttribute('aria-pressed', String(!dark && !seasonal && !bunny));
     $('themeDark')?.setAttribute('aria-pressed', String(dark));
     for (const theme of SEASONAL_THEMES) {
       const active = seasonal?.id === theme.id;
@@ -3114,11 +3138,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
       $(theme.button)?.setAttribute('aria-pressed', String(active));
     }
     const current=$('themeCurrent');
-    if(current) current.textContent = seasonal ? `${seasonal.icon} ${seasonal.label}` : dark ? '🌙 어두운' : '☀️ 밝은';
+    if(current) current.textContent = seasonal ? `${seasonal.icon} ${seasonal.label}` : dark ? '🌙 어두운' : bunny ? '🐰 바니' : '☀️ 밝은';
   }
   function setTheme(theme){
     if (SEASONAL_THEMES.some(item => item.id === theme) && seasonalThemeState(theme).locked) { updateSeasonalThemeAvailability(); return; }
     document.documentElement.classList.toggle('dark-mode', theme === 'dark');
+    document.documentElement.classList.toggle('bunny-mode', theme === 'bunny');
     for (const item of SEASONAL_THEMES) document.documentElement.classList.toggle(item.id + '-mode', theme === item.id);
     try { localStorage.setItem('dohwa-note-theme', theme); } catch {}
     applyTheme();
@@ -3134,8 +3159,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   });
   $('themeLight').addEventListener('click', () => setTheme('light'));
   $('themeDark').addEventListener('click', () => setTheme('dark'));
+  $('themeBunny').addEventListener('click', () => setTheme('bunny'));
   $('themeChristmas').addEventListener('click', () => setTheme('christmas'));
   applyTheme();
+  const themePreview=new URLSearchParams(location.search).get('theme');
+  if(['light','dark','bunny','christmas'].includes(themePreview)) setTheme(themePreview);
   setInterval(applyTheme, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 
