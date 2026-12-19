@@ -11,7 +11,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
   return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
-try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on';const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(t==='christmas'&&(admin||(w&&Date.now()>=w.start&&Date.now()<w.end)))document.documentElement.classList.add('christmas-mode');else if(t==='bunny'&&admin)document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.getItem('dohwa-note-show-nmax-tab')==='off')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on';const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(t==='christmas'&&(admin||(w&&Date.now()>=w.start&&Date.now()<w.end)))document.documentElement.classList.add('christmas-mode');else if(t==='bunny'&&admin)document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1497,9 +1497,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
       <div class="setting-row">
         <div>
           <h3>NMAX 메뉴</h3>
-          <p>상단 메뉴에 NMAX가 표시돼요.</p>
+          <p>상단 메뉴에 NMAX를 표시해요.</p>
         </div>
-        <span class="admin-on-badge">표시 중</span>
+        <label class="switch" aria-label="NMAX 메뉴">
+          <input id="nmaxTabToggle" type="checkbox" checked>
+          <span></span>
+        </label>
       </div>
       </div>
     </div>
@@ -2989,18 +2992,27 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   });
   applyWeatherFx();
   let showNmaxMenu = localStorage.getItem('dohwa-note-show-nmax-menu') === 'on';
+  let showNmaxTab = localStorage.getItem('dohwa-note-show-nmax-tab') !== 'off';
   const nmaxMenuToggle = $('nmaxMenuToggle');
   function applyNmaxMenu(){
     nmaxMenuToggle.checked = showNmaxMenu;
+    const nmaxTabToggleEl = $('nmaxTabToggle'); if (nmaxTabToggleEl) nmaxTabToggleEl.checked = showNmaxTab;
     const tab = document.querySelector('.tab[data-view="nmax"]');
-    if (tab) tab.hidden = !showNmaxMenu;
-    document.documentElement.classList.toggle('nmax-menu-off', !showNmaxMenu);
+    if (tab) tab.hidden = !showNmaxMenu || !showNmaxTab;
+    document.documentElement.classList.toggle('nmax-menu-off', !showNmaxMenu || !showNmaxTab);
     const adminGroupEl=document.getElementById('adminSettingsGroup'); if(adminGroupEl) adminGroupEl.hidden=!showNmaxMenu;
-    if (!showNmaxMenu && tab?.classList.contains('active')) switchView('settings');
+    if ((!showNmaxMenu || !showNmaxTab) && tab?.classList.contains('active')) switchView('settings');
     requestAnimationFrame(() => moveTabLiquid());
     try { applyTheme(); } catch {}
     if (window.__weatherChoiceRefresh) window.__weatherChoiceRefresh();
   }
+  $('nmaxTabToggle')?.addEventListener('change', event => {
+    showNmaxTab = event.target.checked;
+    localStorage.setItem('dohwa-note-show-nmax-tab', showNmaxTab ? 'on' : 'off');
+    markSettingChanged('showNmaxTab');
+    applyNmaxMenu();
+    scheduleSync();
+  });
   const DEFAULT_NMAX_MENU_PASSWORD_HASH = '8f87edbf7e3fbfba22df722036c493b7b8f35321b7d147f22c4789a9d0a4cbc1';
   let nmaxPasswordHash = localStorage.getItem('dohwa-note-nmax-password-hash') || DEFAULT_NMAX_MENU_PASSWORD_HASH;
   let nmaxPasswordResetMode = false;
@@ -3010,6 +3022,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   }
   function saveNmaxMenuSetting(){
     localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
+        localStorage.setItem('dohwa-note-show-nmax-tab', showNmaxTab ? 'on' : 'off');
     markSettingChanged('showNmaxMenu');
     applyNmaxMenu();
     scheduleSync();
@@ -3340,7 +3353,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         d.x+=d.speed; d.sway+=.01;
         if(d.x-d.r*2>w){d.x=-d.r*2;d.y=Math.random()*h;}
         const cy=d.y+Math.sin(d.sway)*3;
-        weatherCtx.fillStyle=dark?'rgba(215,225,250,.13)':'rgba(255,255,255,.5)';
+        weatherCtx.fillStyle=dark?'rgba(155,163,185,.17)':'rgba(158,166,188,.48)';
         for(const [ox,oy,or] of [[0,0,1],[-.9,.25,.7],[.9,.25,.75],[-.45,-.3,.65],[.45,-.3,.7]]){
           weatherCtx.beginPath();weatherCtx.arc(d.x+ox*d.r,cy+oy*d.r,d.r*or,0,Math.PI*2);weatherCtx.fill();
         }
@@ -5312,6 +5325,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         showWeatherFxUpdatedAt:localSettingTime('showWeatherFx'),
         showNmaxMenu,
         showNmaxMenuUpdatedAt:localSettingTime('showNmaxMenu'),
+        showNmaxTab,
+        showNmaxTabUpdatedAt:localSettingTime('showNmaxTab'),
         nmaxPasswordHash,
         nmaxPasswordHashUpdatedAt:localSettingTime('nmaxPasswordHash'),
         categories,
@@ -5329,6 +5344,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         showWeatherFxUpdatedAt:Number(remoteSettings.showWeatherFxUpdatedAt || 0),
         showNmaxMenu:remoteSettings.showNmaxMenu === true,
         showNmaxMenuUpdatedAt:Number(remoteSettings.showNmaxMenuUpdatedAt || 0),
+        showNmaxTab:remoteSettings.showNmaxTab !== false,
+        showNmaxTabUpdatedAt:Number(remoteSettings.showNmaxTabUpdatedAt || 0),
         nmaxPasswordHash:typeof remoteSettings.nmaxPasswordHash === 'string' && remoteSettings.nmaxPasswordHash ? remoteSettings.nmaxPasswordHash : DEFAULT_NMAX_MENU_PASSWORD_HASH,
         nmaxPasswordHashUpdatedAt:Number(remoteSettings.nmaxPasswordHashUpdatedAt || 0),
         categories:remoteSettings.categories && typeof remoteSettings.categories==='object' ? remoteSettings.categories : null,
@@ -5337,7 +5354,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','showNmaxMenu','nmaxPasswordHash','categories'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','showNmaxMenu','showNmaxTab','nmaxPasswordHash','categories'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -5346,18 +5363,20 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         });
         mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt, mergedSettings.showNmaxMenuUpdatedAt, mergedSettings.nmaxPasswordHashUpdatedAt);
       }
-      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showWeatherFx !== showWeatherFx || mergedSettings.showNmaxMenu !== showNmaxMenu) {
+      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showWeatherFx !== showWeatherFx || mergedSettings.showNmaxMenu !== showNmaxMenu || mergedSettings.showNmaxTab !== showNmaxTab) {
         showLunar = mergedSettings.showLunar;
         currencyUnit = mergedSettings.currencyUnit;
         showMoneyColors = mergedSettings.showMoneyColors;
         showWeatherFx = mergedSettings.showWeatherFx;
         showNmaxMenu = mergedSettings.showNmaxMenu;
+        showNmaxTab = mergedSettings.showNmaxTab;
         lunarToggle.checked = showLunar;
         localStorage.setItem('dohwa-note-show-lunar', showLunar ? 'on' : 'off');
         localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
         localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
         localStorage.setItem('dohwa-note-weather-fx', showWeatherFx ? 'on' : 'off');
         localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
+        localStorage.setItem('dohwa-note-show-nmax-tab', showNmaxTab ? 'on' : 'off');
         applyMoneyColors();
         applyWeatherFx();
         applyNmaxMenu();
@@ -5368,6 +5387,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
       localStorage.setItem('dohwa-note-setting-showMoneyColors-updated-at', String(mergedSettings.showMoneyColorsUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showWeatherFx-updated-at', String(mergedSettings.showWeatherFxUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showNmaxMenu-updated-at', String(mergedSettings.showNmaxMenuUpdatedAt));
+      localStorage.setItem('dohwa-note-setting-showNmaxTab-updated-at', String(mergedSettings.showNmaxTabUpdatedAt));
       nmaxPasswordHash = mergedSettings.nmaxPasswordHash;
       localStorage.setItem('dohwa-note-nmax-password-hash', nmaxPasswordHash);
       localStorage.setItem('dohwa-note-setting-nmaxPasswordHash-updated-at', String(mergedSettings.nmaxPasswordHashUpdatedAt));
