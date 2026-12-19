@@ -3379,6 +3379,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function weatherResize(){
     const r=weatherCanvas.getBoundingClientRect(); if(!r.width) return;
+    if(Math.abs(r.width-weatherW)<.5&&Math.abs(r.height-weatherH)<.5&&weatherDrops.length===weatherDropCount()) return;
     const oldW=weatherW, oldH=weatherH;
     weatherW=r.width; weatherH=r.height;
     const dpr=Math.min(devicePixelRatio||1,1.5);
