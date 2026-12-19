@@ -33,7 +33,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   *{box-sizing:border-box}
   [hidden]{display:none!important}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  body{margin:0;font-family:var(--app-font,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif);background:var(--bg);color:var(--ink);font-size:15px}
   button,input,textarea,select{font:inherit}
   button{cursor:pointer}
   .wrap{max-width:1280px;margin:0 auto;padding:14px 14px 64px}
@@ -1449,6 +1449,20 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <button id="themeBunny" type="button" aria-pressed="false" disabled aria-disabled="true" title="아직 사용할 수 없어요."><span>🔒 바니</span></button>
           <button id="themeCyber" type="button" aria-pressed="false"><span>🤖 사이버틱</span></button>
           <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
+        </div>
+      </div>
+      <div class="setting-row theme-setting-row">
+        <button class="theme-toggle" id="fontToggle" type="button" aria-expanded="false" aria-controls="fontList">
+          <span class="theme-toggle-text"><strong>폰트</strong><small>사이트 전체 글꼴을 선택해요.</small></span>
+          <span class="theme-current" id="fontCurrent">기본</span>
+          <span class="theme-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div class="currency-choice theme-choice" id="fontList" role="group" aria-label="폰트 선택" hidden>
+          <button type="button" data-font-choice="default"><span>기본</span></button>
+          <button type="button" data-font-choice="pretendard"><span>프리텐다드</span></button>
+          <button type="button" data-font-choice="nanum"><span>나눔고딕</span></button>
+          <button type="button" data-font-choice="jua"><span>둥근 폰트</span></button>
+          <button type="button" data-font-choice="myeongjo"><span>명조체</span></button>
         </div>
       </div>
       <div class="setting-row">
@@ -3040,6 +3054,50 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     scheduleSync();
   });
   applyWeatherFx();
+  const FONT_OPTIONS={
+    default:{label:'기본',stack:'-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif',css:null},
+    pretendard:{label:'프리텐다드',stack:'"Pretendard Variable",Pretendard,-apple-system,sans-serif',css:'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'},
+    nanum:{label:'나눔고딕',stack:'"Nanum Gothic",-apple-system,sans-serif',css:'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap'},
+    jua:{label:'둥근 폰트',stack:'Jua,-apple-system,sans-serif',css:'https://fonts.googleapis.com/css2?family=Jua&display=swap'},
+    myeongjo:{label:'명조체',stack:'"Nanum Myeongjo",serif',css:'https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap'}
+  };
+  let fontChoice=localStorage.getItem('dohwa-note-font')||'default';
+  if(!FONT_OPTIONS[fontChoice]) fontChoice='default';
+  const loadedFontCss=new Set();
+  function loadFontCss(key){
+    const css=FONT_OPTIONS[key]?.css;
+    if(!css||loadedFontCss.has(css)) return;
+    loadedFontCss.add(css);
+    const link=document.createElement('link'); link.rel='stylesheet'; link.href=css; document.head.append(link);
+  }
+  function applyFont(){
+    loadFontCss(fontChoice);
+    document.documentElement.style.setProperty('--app-font',FONT_OPTIONS[fontChoice].stack);
+    const cur=$('fontCurrent'); if(cur) cur.textContent=FONT_OPTIONS[fontChoice].label;
+    document.querySelectorAll('[data-font-choice]').forEach(b=>{
+      const on=b.dataset.fontChoice===fontChoice;
+      b.classList.toggle('active',on); b.setAttribute('aria-pressed',String(on));
+      b.style.fontFamily=FONT_OPTIONS[b.dataset.fontChoice].stack;
+    });
+  }
+  $('fontToggle')?.addEventListener('click',()=>{
+    const list=$('fontList'), toggle=$('fontToggle');
+    if(!list||!toggle) return;
+    list.hidden=!list.hidden;
+    toggle.setAttribute('aria-expanded',String(!list.hidden));
+    if(!list.hidden) Object.keys(FONT_OPTIONS).forEach(loadFontCss);
+  });
+  document.querySelectorAll('[data-font-choice]').forEach(b=>b.addEventListener('click',()=>{
+    fontChoice=b.dataset.fontChoice;
+    localStorage.setItem('dohwa-note-font',fontChoice);
+    markSettingChanged('fontChoice');
+    const list=$('fontList'), toggle=$('fontToggle');
+    if(list) list.hidden=true;
+    if(toggle) toggle.setAttribute('aria-expanded','false');
+    applyFont();
+    scheduleSync();
+  }));
+  applyFont();
   let showNmaxMenu = localStorage.getItem('dohwa-note-show-nmax-menu') === 'on';
   let showNmaxTab = localStorage.getItem('dohwa-note-show-nmax-tab') !== 'off';
   let themeUnlock = localStorage.getItem('dohwa-note-theme-unlock') !== 'off';
@@ -5404,6 +5462,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         showMoneyColorsUpdatedAt:localSettingTime('showMoneyColors'),
         showWeatherFx,
         showWeatherFxUpdatedAt:localSettingTime('showWeatherFx'),
+        fontChoice,
+        fontChoiceUpdatedAt:localSettingTime('fontChoice'),
         showNmaxMenu,
         showNmaxMenuUpdatedAt:localSettingTime('showNmaxMenu'),
         showNmaxTab,
@@ -5425,6 +5485,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         showMoneyColorsUpdatedAt:Number(remoteSettings.showMoneyColorsUpdatedAt || remoteSettings.updatedAt || 0),
         showWeatherFx:remoteSettings.showWeatherFx !== false,
         showWeatherFxUpdatedAt:Number(remoteSettings.showWeatherFxUpdatedAt || 0),
+        fontChoice:['default','pretendard','nanum','jua','myeongjo'].includes(remoteSettings.fontChoice) ? remoteSettings.fontChoice : 'default',
+        fontChoiceUpdatedAt:Number(remoteSettings.fontChoiceUpdatedAt || 0),
         showNmaxMenu:remoteSettings.showNmaxMenu === true,
         showNmaxMenuUpdatedAt:Number(remoteSettings.showNmaxMenuUpdatedAt || 0),
         showNmaxTab:remoteSettings.showNmaxTab !== false,
@@ -5439,7 +5501,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -5448,11 +5510,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         });
         mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt, mergedSettings.showNmaxMenuUpdatedAt, mergedSettings.nmaxPasswordHashUpdatedAt);
       }
-      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showWeatherFx !== showWeatherFx || mergedSettings.showNmaxMenu !== showNmaxMenu || mergedSettings.showNmaxTab !== showNmaxTab || mergedSettings.themeUnlock !== themeUnlock) {
+      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showWeatherFx !== showWeatherFx || mergedSettings.fontChoice !== fontChoice || mergedSettings.showNmaxMenu !== showNmaxMenu || mergedSettings.showNmaxTab !== showNmaxTab || mergedSettings.themeUnlock !== themeUnlock) {
         showLunar = mergedSettings.showLunar;
         currencyUnit = mergedSettings.currencyUnit;
         showMoneyColors = mergedSettings.showMoneyColors;
         showWeatherFx = mergedSettings.showWeatherFx;
+        fontChoice = mergedSettings.fontChoice;
         showNmaxMenu = mergedSettings.showNmaxMenu;
         showNmaxTab = mergedSettings.showNmaxTab;
         themeUnlock = mergedSettings.themeUnlock;
@@ -5461,11 +5524,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         localStorage.setItem('dohwa-note-currency-unit', currencyUnit);
         localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
         localStorage.setItem('dohwa-note-weather-fx', showWeatherFx ? 'on' : 'off');
+        localStorage.setItem('dohwa-note-font', fontChoice);
         localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
         localStorage.setItem('dohwa-note-show-nmax-tab', showNmaxTab ? 'on' : 'off');
         localStorage.setItem('dohwa-note-theme-unlock', themeUnlock ? 'on' : 'off');
         applyMoneyColors();
         applyWeatherFx();
+        applyFont();
         applyNmaxMenu();
         applyCurrencyUnit();
       }
@@ -5473,6 +5538,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-setting-currencyUnit-updated-at', String(mergedSettings.currencyUnitUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showMoneyColors-updated-at', String(mergedSettings.showMoneyColorsUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showWeatherFx-updated-at', String(mergedSettings.showWeatherFxUpdatedAt));
+      localStorage.setItem('dohwa-note-setting-fontChoice-updated-at', String(mergedSettings.fontChoiceUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showNmaxMenu-updated-at', String(mergedSettings.showNmaxMenuUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showNmaxTab-updated-at', String(mergedSettings.showNmaxTabUpdatedAt));
       localStorage.setItem('dohwa-note-setting-themeUnlock-updated-at', String(mergedSettings.themeUnlockUpdatedAt));
