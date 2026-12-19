@@ -3335,7 +3335,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   document.querySelector('header')?.prepend(weatherCanvas);
   const weatherCtx=weatherCanvas.getContext('2d');
   let weatherKind=null, weatherDrops=[], weatherRunning=false, weatherLast=0, weatherW=0, weatherH=0;
-  let lightningNext=0, lightningUntil=0, lightningBolt=[];
+  let lightningNext=0, lightningUntil=0, lightningBolt=[], weatherScrollUntil=0;
+  addEventListener('scroll',()=>{ weatherScrollUntil=performance.now()+180; },{passive:true});
   let weatherChoice=localStorage.getItem('dohwa-note-weather-choice')||'auto';
   const weatherChoiceLabels={auto:'자동',none:'없음',rain:'🌧️ 비',snow:'❄️ 눈',sleet:'🌨️ 눈비',storm:'⛈️ 비+번개',cloud:'☁️ 구름'};
   if(!weatherChoiceLabels[weatherChoice]) weatherChoice='auto';
@@ -3383,6 +3384,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function weatherTick(now=0){
     if(!weatherActive()){weatherRunning=false;weatherCtx.clearRect(0,0,weatherCanvas.width,weatherCanvas.height);return;}
+    if(now<weatherScrollUntil){weatherLast=now;requestAnimationFrame(weatherTick);return;}
     if(weatherLast&&now-weatherLast<33){requestAnimationFrame(weatherTick);return;}
     const step=weatherLast?Math.min(2.5,(now-weatherLast)/33):1;
     weatherLast=now;
