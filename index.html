@@ -48,6 +48,31 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .notice strong{color:var(--ink)}
   .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:10px;box-shadow:var(--shadow);padding:10px 14px;margin-bottom:10px}
   .month-nav{display:flex;align-items:center;gap:6px}
+  .toolbar-actions{display:flex;align-items:center;gap:6px}
+  .forecast-wrap{padding:18px;max-height:min(94dvh,820px);overflow-y:auto;overscroll-behavior:contain}
+  .forecast-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .forecast-head h2{margin:2px 0 0;font-size:22px}
+  .forecast-now{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border-radius:14px;background:var(--accent-soft,#eeeaff)}
+  .forecast-now-icon{font-size:44px;line-height:1}
+  .forecast-now-temp{font-size:34px;font-weight:900;line-height:1.1}
+  .forecast-now-sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .forecast-section-title{margin:16px 0 8px;font-size:14px;font-weight:800}
+  .forecast-hours{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+  .forecast-hour{flex:0 0 auto;width:58px;text-align:center;padding:10px 4px;border:1px solid var(--line);border-radius:12px}
+  .forecast-hour small{display:block;color:var(--muted);font-size:12px}
+  .forecast-hour .fh-icon{font-size:22px;margin:4px 0}
+  .forecast-hour strong{font-size:15px}
+  .forecast-hour .fh-rain{display:block;color:#2b8fd9;font-size:11px;margin-top:2px;min-height:14px}
+  .forecast-day{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .forecast-day:last-child{border-bottom:0}
+  .forecast-day-date{width:86px;font-weight:700}
+  .forecast-day-icon{font-size:22px;width:34px;text-align:center}
+  .forecast-day-label{flex:1;color:var(--muted);font-size:13px}
+  .forecast-day-rain{color:#2b8fd9;font-size:12px;width:44px;text-align:right}
+  .forecast-day-temp{font-weight:800;white-space:nowrap}
+  .forecast-day-temp .low{color:#2b8fd9}
+  .forecast-day-temp .high{color:#e63950}
+  .forecast-loading{padding:28px 0;text-align:center;color:var(--muted)}
   .month-title{font-size:18px;font-weight:800;min-width:118px;text-align:center}
   .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:700;color:#555a6e}
   .btn:hover{border-color:var(--accent);color:var(--accent)}
@@ -1407,7 +1432,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <button class="month-title" id="monthTitle" type="button" title="날짜 선택 달력 열기"></button>
       <button class="btn" id="nextMonth" aria-label="다음 달">›</button>
     </div>
-    <button class="btn" id="todayBtn">오늘</button>
+    <div class="toolbar-actions">
+      <button class="btn" id="forecastBtn" type="button">🌤️ 일기예보</button>
+      <button class="btn" id="todayBtn">오늘</button>
+    </div>
   </div>
 
   <div class="layout" id="calendarLayout">
@@ -1844,6 +1872,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     <div class="expense-top" id="incomeTop"></div>
     <div class="expense-list" id="incomeList"></div>
     <div class="detail-actions"><button class="btn" id="incomeClose" type="button">닫기</button></div>
+  </div>
+</dialog>
+
+<dialog id="forecastDialog">
+  <div class="forecast-wrap">
+    <div class="forecast-head">
+      <div><div class="detail-date">의정부</div><h2>일기예보</h2></div>
+      <button class="btn" id="forecastClose" type="button">닫기</button>
+    </div>
+    <div id="forecastBody"><div class="forecast-loading">날씨를 불러오는 중…</div></div>
   </div>
 </dialog>
 
@@ -3533,6 +3571,46 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   addEventListener('resize',()=>{ if(weatherActive()) weatherResize(); });
   if(window.ResizeObserver){ const headerEl=document.querySelector('header'); if(headerEl) new ResizeObserver(()=>{ if(weatherActive()) weatherResize(); }).observe(headerEl); }
 
+  const WEATHER_LABELS={0:['☀️','맑음'],1:['🌤️','대체로 맑음'],2:['⛅','구름 많음'],3:['☁️','흐림'],45:['🌫️','안개'],48:['🌫️','안개'],51:['🌦️','약한 이슬비'],53:['🌦️','이슬비'],55:['🌦️','강한 이슬비'],56:['🌨️','어는 이슬비'],57:['🌨️','어는 이슬비'],61:['🌧️','약한 비'],63:['🌧️','비'],65:['🌧️','강한 비'],66:['🌨️','어는 비'],67:['🌨️','어는 비'],71:['🌨️','약한 눈'],73:['❄️','눈'],75:['❄️','강한 눈'],77:['❄️','눈'],80:['🌦️','소나기'],81:['🌧️','소나기'],82:['🌧️','강한 소나기'],85:['🌨️','눈 소나기'],86:['🌨️','눈 소나기'],95:['⛈️','천둥번개'],96:['⛈️','천둥번개·우박'],99:['⛈️','천둥번개·우박']};
+  const weatherLabel=code=>WEATHER_LABELS[code]||['🌡️','-'];
+  let forecastCache=null, forecastCacheAt=0;
+  async function openForecast(){
+    const dialog=$('forecastDialog'), body=$('forecastBody');
+    if(!dialog.open) dialog.showModal();
+    if(forecastCache&&Date.now()-forecastCacheAt<10*60*1000){ body.innerHTML=forecastCache; return; }
+    body.innerHTML='<div class="forecast-loading">날씨를 불러오는 중…</div>';
+    try{
+      const url='https://api.open-meteo.com/v1/forecast?latitude=37.7381&longitude=127.0337&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Asia%2FSeoul&forecast_days=7';
+      const res=await fetch(url);
+      if(!res.ok) throw new Error(res.status);
+      const data=await res.json();
+      const cur=data.current||{};
+      const [curIcon,curLabel]=weatherLabel(cur.weather_code);
+      const nowHour=new Date().getHours();
+      const hours=(data.hourly?.time||[]).map((t,i)=>({t,temp:data.hourly.temperature_2m[i],code:data.hourly.weather_code[i],rain:data.hourly.precipitation_probability?.[i]}))
+        .filter(h=>new Date(h.t)>=new Date(new Date().setMinutes(0,0,0))).slice(0,24);
+      const days=(data.daily?.time||[]).map((t,i)=>({t,code:data.daily.weather_code[i],max:data.daily.temperature_2m_max[i],min:data.daily.temperature_2m_min[i],rain:data.daily.precipitation_probability_max?.[i],wind:data.daily.wind_speed_10m_max?.[i]}));
+      const weekday=['일','월','화','수','목','금','토'];
+      const html=`
+        <div class="forecast-now">
+          <div class="forecast-now-icon">${curIcon}</div>
+          <div>
+            <div class="forecast-now-temp">${Math.round(cur.temperature_2m)}°C</div>
+            <div class="forecast-now-sub">${curLabel} · 체감 ${Math.round(cur.apparent_temperature)}°C · 습도 ${Math.round(cur.relative_humidity_2m)}% · 바람 ${Math.round(cur.wind_speed_10m)}km/h</div>
+          </div>
+        </div>
+        <h3 class="forecast-section-title">시간별 예보</h3>
+        <div class="forecast-hours">${hours.map(h=>{const [icon]=weatherLabel(h.code);const hh=new Date(h.t).getHours();return `<div class="forecast-hour"><small>${hh}시</small><div class="fh-icon">${icon}</div><strong>${Math.round(h.temp)}°</strong><span class="fh-rain">${h.rain>=10?'💧'+h.rain+'%':''}</span></div>`;}).join('')}</div>
+        <h3 class="forecast-section-title">주간 예보</h3>
+        <div>${days.map((d,i)=>{const [icon,label]=weatherLabel(d.code);const date=new Date(d.t+'T00:00:00');return `<div class="forecast-day"><span class="forecast-day-date">${i===0?'오늘':`${date.getMonth()+1}/${date.getDate()} (${weekday[date.getDay()]})`}</span><span class="forecast-day-icon">${icon}</span><span class="forecast-day-label">${label}</span><span class="forecast-day-rain">${d.rain>=10?'💧'+d.rain+'%':''}</span><span class="forecast-day-temp"><span class="low">${Math.round(d.min)}°</span> / <span class="high">${Math.round(d.max)}°</span></span></div>`;}).join('')}</div>`;
+      forecastCache=html; forecastCacheAt=Date.now();
+      body.innerHTML=html;
+    }catch{
+      body.innerHTML='<div class="forecast-loading">날씨를 불러오지 못했어요. 잠시 뒤 다시 눌러주세요.</div>';
+    }
+  }
+  $('forecastBtn')?.addEventListener('click',openForecast);
+  $('forecastClose')?.addEventListener('click',()=>$('forecastDialog').close());
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
   $('logoSyncStatus').addEventListener('click', () => {
