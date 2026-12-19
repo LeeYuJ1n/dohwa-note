@@ -3296,7 +3296,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
       const asRain=weatherKind==='rain'||(weatherKind==='sleet'&&Math.random()<.55);
       return {x:Math.random()*r.width,y:Math.random()*r.height,asRain,
       len:8+Math.random()*10,speed:asRain?5+Math.random()*5:(weatherKind==='cloud'?.15+Math.random()*.25:.4+Math.random()*.9),
-      r:weatherKind==='cloud'?18+Math.random()*26:.8+Math.random()*2,sway:Math.random()*Math.PI*2,alpha:.25+Math.random()*.5};
+      r:weatherKind==='cloud'?18+Math.random()*26:(asRain?.8+Math.random()*2:1.5+Math.random()*2.3),sway:Math.random()*Math.PI*2,alpha:asRain?.3+Math.random()*.5:.55+Math.random()*.45};
     });
   }
   function weatherTick(now=0){
@@ -3308,22 +3308,22 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     if(weatherKind==='rain'||weatherKind==='sleet'){
       if(!lightningNext) lightningNext=now+1200+Math.random()*2500;
       if(now>=lightningNext&&now>=lightningUntil){
-        lightningUntil=now+240;
+        lightningUntil=now+340;
         lightningNext=now+4500+Math.random()*6500;
         let bx=w*(.15+Math.random()*.7), by=0;
         lightningBolt=[[bx,by]];
         while(by<h*.92){ by+=h*(.12+Math.random()*.16); bx+=(Math.random()-.5)*26; lightningBolt.push([bx,Math.min(by,h)]); }
       }
       if(now<lightningUntil){
-        const phase=(lightningUntil-now)/240;
+        const phase=(lightningUntil-now)/340;
         const blink=phase>.55?1:(phase>.3?.25:1);
-        weatherCtx.fillStyle=`rgba(255,250,215,${.34*blink})`;
+        weatherCtx.fillStyle=`rgba(255,250,205,${.55*blink})`;
         weatherCtx.fillRect(0,0,w,h);
         weatherCtx.beginPath();
         lightningBolt.forEach(([x,y],i)=>i?weatherCtx.lineTo(x,y):weatherCtx.moveTo(x,y));
         weatherCtx.strokeStyle=`rgba(255,233,122,${.95*blink})`;
-        weatherCtx.lineWidth=2.4; weatherCtx.lineJoin='round';
-        weatherCtx.shadowColor='rgba(255,220,80,.9)'; weatherCtx.shadowBlur=12;
+        weatherCtx.lineWidth=3.8; weatherCtx.lineJoin='round';
+        weatherCtx.shadowColor='rgba(255,220,80,.9)'; weatherCtx.shadowBlur=22;
         weatherCtx.stroke(); weatherCtx.shadowBlur=0;
       }
     }
@@ -3347,7 +3347,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
         weatherCtx.lineWidth=1.2;weatherCtx.stroke();
       }else{
         weatherCtx.beginPath();weatherCtx.arc(d.x+Math.sin(d.sway)*10,d.y,d.r,0,Math.PI*2);
-        weatherCtx.fillStyle=dark?`rgba(255,255,255,${d.alpha+.2})`:`rgba(150,180,230,${d.alpha})`;
+        weatherCtx.fillStyle=dark?`rgba(255,255,255,${Math.min(1,d.alpha+.25)})`:`rgba(95,140,225,${d.alpha})`;
         weatherCtx.fill();
       }
     }
