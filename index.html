@@ -1483,6 +1483,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
           <button type="button" data-weather-choice="rain"><span>🌧️ 비</span></button>
           <button type="button" data-weather-choice="snow"><span>❄️ 눈</span></button>
           <button type="button" data-weather-choice="sleet"><span>🌨️ 눈비</span></button>
+          <button type="button" data-weather-choice="storm"><span>⛈️ 비+번개</span></button>
           <button type="button" data-weather-choice="cloud"><span>☁️ 구름</span></button>
         </div>
       </div>
@@ -3256,7 +3257,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   let weatherKind=null, weatherDrops=[], weatherRunning=false, weatherLast=0;
   let lightningNext=0, lightningUntil=0, lightningBolt=[];
   let weatherChoice=localStorage.getItem('dohwa-note-weather-choice')||'auto';
-  const weatherChoiceLabels={auto:'자동',none:'없음',rain:'🌧️ 비',snow:'❄️ 눈',sleet:'🌨️ 눈비',cloud:'☁️ 구름'};
+  const weatherChoiceLabels={auto:'자동',none:'없음',rain:'🌧️ 비',snow:'❄️ 눈',sleet:'🌨️ 눈비',storm:'⛈️ 비+번개',cloud:'☁️ 구름'};
   if(!weatherChoiceLabels[weatherChoice]) weatherChoice='auto';
   function weatherManualKind(){ return showNmaxMenu && weatherChoice!=='auto' ? (weatherChoice==='none'?null:weatherChoice) : undefined; }
   function applyWeatherChoice(){
@@ -3291,9 +3292,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     const dpr=Math.min(devicePixelRatio||1,1.5);
     weatherCanvas.width=r.width*dpr; weatherCanvas.height=r.height*dpr;
     weatherCtx.setTransform(dpr,0,0,dpr,0,0);
-    const count=weatherKind==='rain'?90:(weatherKind==='sleet'?110:(weatherKind==='cloud'?7:70));
+    const count=(weatherKind==='rain'||weatherKind==='storm')?90:(weatherKind==='sleet'?110:(weatherKind==='cloud'?7:70));
     weatherDrops=Array.from({length:count},()=>{
-      const asRain=weatherKind==='rain'||(weatherKind==='sleet'&&Math.random()<.55);
+      const asRain=weatherKind==='rain'||weatherKind==='storm'||(weatherKind==='sleet'&&Math.random()<.55);
       return {x:Math.random()*r.width,y:Math.random()*r.height,asRain,
       len:8+Math.random()*10,speed:asRain?5+Math.random()*5:(weatherKind==='cloud'?.15+Math.random()*.25:.4+Math.random()*.9),
       r:weatherKind==='cloud'?18+Math.random()*26:(asRain?.8+Math.random()*2:1.5+Math.random()*2.3),sway:Math.random()*Math.PI*2,alpha:asRain?.3+Math.random()*.5:.55+Math.random()*.45};
@@ -3305,7 +3306,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     weatherLast=now;
     const w=weatherCanvas.getBoundingClientRect().width,h=weatherCanvas.getBoundingClientRect().height;
     weatherCtx.clearRect(0,0,w,h);
-    if(weatherKind==='rain'||weatherKind==='sleet'){
+    if(weatherKind==='storm'){
       if(!lightningNext) lightningNext=now+1200+Math.random()*2500;
       if(now>=lightningNext&&now>=lightningUntil){
         lightningUntil=now+340;
@@ -3361,8 +3362,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
       if(!res.ok) return;
       const cur=(await res.json()).current||{};
       const code=cur.weather_code;
-      const snowCodes=[71,73,75,77,85,86], rainCodes=[51,53,55,61,63,65,80,81,82,95,96,99], sleetCodes=[56,57,66,67];
-      weatherKind=(sleetCodes.includes(code)||(cur.rain>0&&cur.snowfall>0))?'sleet':(snowCodes.includes(code)||cur.snowfall>0?'snow':(rainCodes.includes(code)||cur.rain>0?'rain':([2,3,45,48].includes(code)?'cloud':null)));
+      const snowCodes=[71,73,75,77,85,86], rainCodes=[51,53,55,61,63,65,80,81,82], stormCodes=[95,96,99], sleetCodes=[56,57,66,67];
+      weatherKind=stormCodes.includes(code)?'storm':((sleetCodes.includes(code)||(cur.rain>0&&cur.snowfall>0))?'sleet':(snowCodes.includes(code)||cur.snowfall>0?'snow':(rainCodes.includes(code)||cur.rain>0?'rain':([2,3,45,48].includes(code)?'cloud':null))));
       weatherStart();
     }catch{}
   }
@@ -3370,7 +3371,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
   window.__weatherFxRefresh=()=>{ if(weatherActive()) weatherStart(); };
   const weatherPreview=new URLSearchParams(location.search).get('weather');
   applyWeatherChoice();
-  if(['rain','snow','sleet','cloud'].includes(weatherPreview)){ weatherKind=weatherPreview; weatherStart(); }
+  if(['rain','snow','sleet','storm','cloud'].includes(weatherPreview)){ weatherKind=weatherPreview; weatherStart(); }
   setInterval(()=>{ if(!weatherPreview) weatherFetch(); },15*60*1000); setInterval(weatherStart,1000);
   addEventListener('resize',()=>{ if(weatherActive()) weatherResize(); });
 
