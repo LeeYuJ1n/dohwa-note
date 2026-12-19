@@ -3309,23 +3309,29 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on')document.documen
     if(weatherKind==='storm'){
       if(!lightningNext) lightningNext=now+1200+Math.random()*2500;
       if(now>=lightningNext&&now>=lightningUntil){
-        lightningUntil=now+340;
-        lightningNext=now+4500+Math.random()*6500;
+        lightningUntil=now+460;
+        lightningNext=now+3000+Math.random()*4500;
         let bx=w*(.15+Math.random()*.7), by=0;
         lightningBolt=[[bx,by]];
         while(by<h*.92){ by+=h*(.12+Math.random()*.16); bx+=(Math.random()-.5)*26; lightningBolt.push([bx,Math.min(by,h)]); }
       }
       if(now<lightningUntil){
-        const phase=(lightningUntil-now)/340;
+        const phase=(lightningUntil-now)/460;
         const blink=phase>.55?1:(phase>.3?.25:1);
-        weatherCtx.fillStyle=`rgba(255,250,205,${.55*blink})`;
+        weatherCtx.fillStyle=`rgba(255,248,190,${.78*blink})`;
         weatherCtx.fillRect(0,0,w,h);
-        weatherCtx.beginPath();
-        lightningBolt.forEach(([x,y],i)=>i?weatherCtx.lineTo(x,y):weatherCtx.moveTo(x,y));
-        weatherCtx.strokeStyle=`rgba(255,233,122,${.95*blink})`;
-        weatherCtx.lineWidth=3.8; weatherCtx.lineJoin='round';
-        weatherCtx.shadowColor='rgba(255,220,80,.9)'; weatherCtx.shadowBlur=22;
-        weatherCtx.stroke(); weatherCtx.shadowBlur=0;
+        const drawBolt=(width,style,blur)=>{
+          weatherCtx.beginPath();
+          lightningBolt.forEach(([x,y],i)=>i?weatherCtx.lineTo(x,y):weatherCtx.moveTo(x,y));
+          const mid=lightningBolt[Math.floor(lightningBolt.length/2)];
+          if(mid){ weatherCtx.moveTo(mid[0],mid[1]); weatherCtx.lineTo(mid[0]+(mid[0]<w/2?34:-34),mid[1]+h*.28); }
+          weatherCtx.strokeStyle=style; weatherCtx.lineWidth=width; weatherCtx.lineJoin='round'; weatherCtx.lineCap='round';
+          weatherCtx.shadowColor='rgba(255,205,40,.95)'; weatherCtx.shadowBlur=blur;
+          weatherCtx.stroke(); weatherCtx.shadowBlur=0;
+        };
+        drawBolt(9,`rgba(255,190,30,${.55*blink})`,30);
+        drawBolt(4.6,`rgba(255,225,90,${blink})`,22);
+        drawBolt(2,`rgba(255,255,255,${blink})`,10);
       }
     }
     const dark=document.documentElement.classList.contains('dark-mode');
