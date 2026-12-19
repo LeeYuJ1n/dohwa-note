@@ -11,7 +11,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
   return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
-try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.getItem('dohwa-note-show-nmax-tab')==='off')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on'&&localStorage.getItem('dohwa-note-theme-unlock')!=='off';const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(t==='christmas'&&(admin||(w&&Date.now()>=w.start&&Date.now()<w.end)))document.documentElement.classList.add('christmas-mode');else if(t==='cyber')document.documentElement.classList.add('cyber-mode','dark-mode');else if(t==='bunny'&&admin)document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.getItem('dohwa-note-show-nmax-tab')==='off')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on'&&localStorage.getItem('dohwa-note-theme-unlock')!=='off';const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(t==='christmas'&&(admin||(w&&Date.now()>=w.start&&Date.now()<w.end)))document.documentElement.classList.add('christmas-mode');else if(t==='cyber'&&admin)document.documentElement.classList.add('cyber-mode','dark-mode');else if(t==='bunny'&&admin)document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3239,10 +3239,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const unlockToggle=$('themeUnlockToggle'); if(unlockToggle) unlockToggle.checked=themeUnlock;
     updateSeasonalThemeAvailability();
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
-    if (!themeUnlockActive()) document.documentElement.classList.remove('bunny-mode');
+    if (!themeUnlockActive()) { document.documentElement.classList.remove('bunny-mode'); if (document.documentElement.classList.contains('cyber-mode')) { document.documentElement.classList.remove('cyber-mode','dark-mode'); try { localStorage.setItem('dohwa-note-theme','light'); } catch {} } }
     const bunny = !seasonal && themeUnlockActive() && document.documentElement.classList.contains('bunny-mode');
     const bunnyBtn=$('themeBunny'); if(bunnyBtn){bunnyBtn.disabled=!themeUnlockActive();bunnyBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));bunnyBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';bunnyBtn.querySelector('span').textContent=themeUnlockActive()?'🐰 바니':'🔒 바니';}
-    const cyber = !seasonal && !bunny && document.documentElement.classList.contains('cyber-mode');
+    const cyber = !seasonal && !bunny && themeUnlockActive() && document.documentElement.classList.contains('cyber-mode');
+    const cyberBtn=$('themeCyber'); if(cyberBtn){cyberBtn.disabled=!themeUnlockActive();cyberBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));cyberBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';cyberBtn.querySelector('span').textContent=themeUnlockActive()?'🤖 사이버틱':'🔒 사이버틱';}
     const dark = !seasonal && !bunny && !cyber && document.documentElement.classList.contains('dark-mode');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : cyber ? '#05070f' : dark ? '#10121c' : bunny ? '#ffd9e8' : '#7c5cff');
     $('themeLight')?.classList.toggle('active', !dark && !seasonal && !bunny && !cyber);
@@ -3262,7 +3263,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(current) current.textContent = seasonal ? `${seasonal.icon} ${seasonal.label}` : cyber ? '🤖 사이버틱' : dark ? '🌙 어두운' : bunny ? '🐰 바니' : '☀️ 밝은';
   }
   function setTheme(theme){
-    if (theme === 'bunny' && !themeUnlockActive()) return; // 바니 테마는 관리자 모드에서만
+    if ((theme === 'bunny' || theme === 'cyber') && !themeUnlockActive()) return; // 바니 테마는 관리자 모드에서만
     if (SEASONAL_THEMES.some(item => item.id === theme) && seasonalThemeState(theme).locked) { updateSeasonalThemeAvailability(); return; }
     document.documentElement.classList.toggle('dark-mode', theme === 'dark' || theme === 'cyber');
     document.documentElement.classList.toggle('cyber-mode', theme === 'cyber');
