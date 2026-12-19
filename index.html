@@ -3336,6 +3336,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const weatherCtx=weatherCanvas.getContext('2d');
   let weatherKind=null, weatherDrops=[], weatherRunning=false, weatherLast=0, weatherW=0, weatherH=0;
   let lightningNext=0, lightningUntil=0, lightningBolt=[], weatherLastScrollY=null;
+  const weatherPreview=new URLSearchParams(location.search).get('weather');
   let weatherChoice=localStorage.getItem('dohwa-note-weather-choice')||'auto';
   const weatherChoiceLabels={auto:'자동',none:'없음',rain:'🌧️ 비',snow:'❄️ 눈',sleet:'🌨️ 눈비',storm:'⛈️ 비+번개',cloud:'☁️ 구름'};
   if(!weatherChoiceLabels[weatherChoice]) weatherChoice='auto';
@@ -3349,7 +3350,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     });
     const curEl=$('weatherChoiceCurrent'); if(curEl) curEl.textContent=weatherChoiceLabels[weatherChoice];
     const manual=weatherManualKind();
-    if(manual!==undefined){ weatherKind=manual; weatherResize(); weatherStart(); }
+    if(manual!==undefined){ setWeatherKind(manual); weatherResize(); weatherStart(); }
     else weatherFetch();
   }
   document.querySelectorAll('[data-weather-choice]').forEach(b=>b.addEventListener('click',()=>{
@@ -3367,19 +3368,27 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     toggle.setAttribute('aria-expanded',String(!list.hidden));
   });
   function weatherActive(){ const c=document.documentElement.classList; return showWeatherFx && weatherKind && !c.contains('christmas-mode') && !c.contains('bunny-mode') && !c.contains('cyber-mode') && !document.hidden; }
+  function weatherDropCount(){ return (weatherKind==='rain'||weatherKind==='storm')?90:(weatherKind==='sleet'?110:(weatherKind==='cloud'?7:70)); }
+  function weatherMakeDrops(w,h){
+    weatherDrops=Array.from({length:weatherDropCount()},()=>{
+      const asRain=weatherKind==='rain'||weatherKind==='storm'||(weatherKind==='sleet'&&Math.random()<.55);
+      return {x:Math.random()*w,y:Math.random()*h,asRain,
+      len:8+Math.random()*10,speed:asRain?5+Math.random()*5:(weatherKind==='cloud'?.15+Math.random()*.25:.4+Math.random()*.9),
+      r:weatherKind==='cloud'?18+Math.random()*26:(asRain?.8+Math.random()*2:1.5+Math.random()*2.3),sway:Math.random()*Math.PI*2,alpha:asRain?.3+Math.random()*.5:.55+Math.random()*.45};
+    });
+  }
   function weatherResize(){
     const r=weatherCanvas.getBoundingClientRect(); if(!r.width) return;
+    const oldW=weatherW, oldH=weatherH;
     weatherW=r.width; weatherH=r.height;
     const dpr=Math.min(devicePixelRatio||1,1.5);
     weatherCanvas.width=r.width*dpr; weatherCanvas.height=r.height*dpr;
     weatherCtx.setTransform(dpr,0,0,dpr,0,0);
-    const count=(weatherKind==='rain'||weatherKind==='storm')?90:(weatherKind==='sleet'?110:(weatherKind==='cloud'?7:70));
-    weatherDrops=Array.from({length:count},()=>{
-      const asRain=weatherKind==='rain'||weatherKind==='storm'||(weatherKind==='sleet'&&Math.random()<.55);
-      return {x:Math.random()*r.width,y:Math.random()*r.height,asRain,
-      len:8+Math.random()*10,speed:asRain?5+Math.random()*5:(weatherKind==='cloud'?.15+Math.random()*.25:.4+Math.random()*.9),
-      r:weatherKind==='cloud'?18+Math.random()*26:(asRain?.8+Math.random()*2:1.5+Math.random()*2.3),sway:Math.random()*Math.PI*2,alpha:asRain?.3+Math.random()*.5:.55+Math.random()*.45};
-    });
+    if(weatherDrops.length!==weatherDropCount()||!oldW||!oldH) weatherMakeDrops(r.width,r.height);
+    else for(const d of weatherDrops){ d.x*=r.width/oldW; d.y*=r.height/oldH; }
+  }
+  function setWeatherKind(kind){
+    if(kind!==weatherKind){ weatherKind=kind; lightningNext=0; lightningUntil=0; weatherMakeDrops(weatherW||300,weatherH||80); }
   }
   function weatherTick(now=0){
     if(!weatherActive()){weatherRunning=false;weatherCtx.clearRect(0,0,weatherCanvas.width,weatherCanvas.height);return;}
@@ -3445,24 +3454,25 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function weatherStart(){ if(!weatherRunning&&weatherActive()){weatherResize();weatherLast=0;weatherLastScrollY=null;weatherRunning=true;requestAnimationFrame(weatherTick);} }
   async function weatherFetch(){
-    const manual=weatherManualKind(); if(manual!==undefined){weatherKind=manual;weatherStart();return;}
+    const manual=weatherManualKind(); if(manual!==undefined){setWeatherKind(manual);weatherStart();return;}
     try{
       const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.7381&longitude=127.0337&current=weather_code,precipitation,rain,snowfall&timezone=Asia%2FSeoul');
       if(!res.ok) return;
       const cur=(await res.json()).current||{};
       const code=cur.weather_code;
       const snowCodes=[71,73,75,77,85,86], rainCodes=[51,53,55,61,63,65,80,81,82], stormCodes=[95,96,99], sleetCodes=[56,57,66,67];
-      weatherKind=stormCodes.includes(code)?'storm':((sleetCodes.includes(code)||(cur.rain>0&&cur.snowfall>0))?'sleet':(snowCodes.includes(code)||cur.snowfall>0?'snow':(rainCodes.includes(code)||cur.rain>0?'rain':([2,3,45,48].includes(code)?'cloud':null))));
+      if(weatherPreview||weatherManualKind()!==undefined) return;
+      setWeatherKind(stormCodes.includes(code)?'storm':((sleetCodes.includes(code)||(cur.rain>0&&cur.snowfall>0))?'sleet':(snowCodes.includes(code)||cur.snowfall>0?'snow':(rainCodes.includes(code)||cur.rain>0?'rain':([2,3,45,48].includes(code)?'cloud':null)))));
       weatherStart();
     }catch{}
   }
   window.__weatherChoiceRefresh=applyWeatherChoice;
   window.__weatherFxRefresh=()=>{ if(weatherActive()) weatherStart(); };
-  const weatherPreview=new URLSearchParams(location.search).get('weather');
   applyWeatherChoice();
-  if(['rain','snow','sleet','storm','cloud'].includes(weatherPreview)){ weatherKind=weatherPreview; weatherStart(); }
+  if(['rain','snow','sleet','storm','cloud'].includes(weatherPreview)){ setWeatherKind(weatherPreview); weatherStart(); }
   setInterval(()=>{ if(!weatherPreview) weatherFetch(); },15*60*1000); setInterval(weatherStart,1000);
   addEventListener('resize',()=>{ if(weatherActive()) weatherResize(); });
+  if(window.ResizeObserver){ const headerEl=document.querySelector('header'); if(headerEl) new ResizeObserver(()=>{ if(weatherActive()) weatherResize(); }).observe(headerEl); }
 
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
