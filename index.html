@@ -3335,8 +3335,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   document.querySelector('header')?.prepend(weatherCanvas);
   const weatherCtx=weatherCanvas.getContext('2d');
   let weatherKind=null, weatherDrops=[], weatherRunning=false, weatherLast=0, weatherW=0, weatherH=0;
-  let lightningNext=0, lightningUntil=0, lightningBolt=[], weatherScrollUntil=0;
-  addEventListener('scroll',()=>{ weatherScrollUntil=performance.now()+180; },{passive:true});
+  let lightningNext=0, lightningUntil=0, lightningBolt=[], weatherLastScrollY=null;
   let weatherChoice=localStorage.getItem('dohwa-note-weather-choice')||'auto';
   const weatherChoiceLabels={auto:'자동',none:'없음',rain:'🌧️ 비',snow:'❄️ 눈',sleet:'🌨️ 눈비',storm:'⛈️ 비+번개',cloud:'☁️ 구름'};
   if(!weatherChoiceLabels[weatherChoice]) weatherChoice='auto';
@@ -3384,10 +3383,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function weatherTick(now=0){
     if(!weatherActive()){weatherRunning=false;weatherCtx.clearRect(0,0,weatherCanvas.width,weatherCanvas.height);return;}
-    if(now<weatherScrollUntil){weatherLast=now;requestAnimationFrame(weatherTick);return;}
     if(weatherLast&&now-weatherLast<33){requestAnimationFrame(weatherTick);return;}
     const step=weatherLast?Math.min(2.5,(now-weatherLast)/33):1;
     weatherLast=now;
+    const scrollDelta=weatherLastScrollY===null?0:(scrollY-weatherLastScrollY);
+    weatherLastScrollY=scrollY;
     const w=weatherW,h=weatherH; if(!w||!h){weatherResize();requestAnimationFrame(weatherTick);return;}
     weatherCtx.clearRect(0,0,w,h);
     if(weatherKind==='storm'){
@@ -3422,6 +3422,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     for(const d of weatherDrops){
       if(weatherKind==='cloud'){
         d.x+=d.speed*step; d.sway+=.01*step;
+        d.y+=scrollDelta;
+        const cloudSpan=h+140; d.y=((d.y+70)%cloudSpan+cloudSpan)%cloudSpan-70;
         if(d.x-d.r*2>w){d.x=-d.r*2;d.y=Math.random()*h;}
         const cy=d.y+Math.sin(d.sway)*3;
         weatherCtx.fillStyle=dark?'rgba(155,163,185,.17)':'rgba(158,166,188,.48)';
@@ -3430,8 +3432,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         }
         continue;
       }
-      d.y+=d.speed*step; d.sway+=.02*step;
-      if(d.y>h+12){d.y=-12;d.x=Math.random()*w;}
+      d.y+=d.speed*step+scrollDelta; d.sway+=.02*step;
+      const span=h+24;
+      if(d.y>h+12||d.y<-12){ d.y=((d.y+12)%span+span)%span-12; }
       if(d.asRain){
         weatherCtx.beginPath();weatherCtx.moveTo(d.x,d.y);weatherCtx.lineTo(d.x-2,d.y+d.len);
         weatherCtx.strokeStyle=dark?`rgba(165,221,255,${d.alpha})`:`rgba(70,130,220,${d.alpha})`;
@@ -3444,7 +3447,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }
     requestAnimationFrame(weatherTick);
   }
-  function weatherStart(){ if(!weatherRunning&&weatherActive()){weatherResize();weatherLast=0;weatherRunning=true;requestAnimationFrame(weatherTick);} }
+  function weatherStart(){ if(!weatherRunning&&weatherActive()){weatherResize();weatherLast=0;weatherLastScrollY=null;weatherRunning=true;requestAnimationFrame(weatherTick);} }
   async function weatherFetch(){
     const manual=weatherManualKind(); if(manual!==undefined){weatherKind=manual;weatherStart();return;}
     try{
