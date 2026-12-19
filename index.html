@@ -73,6 +73,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .forecast-day-temp .low{color:#2b8fd9}
   .forecast-day-temp .high{color:#e63950}
   .forecast-loading{padding:28px 0;text-align:center;color:var(--muted)}
+  .forecast-region-btn{border:0;background:transparent;padding:0;font:inherit;color:var(--accent,#6f4df0);font-weight:800;cursor:pointer}
+  .forecast-region-panel{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
+  .forecast-region-search{display:flex;gap:6px}
+  .forecast-region-search input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;background:transparent;color:inherit}
+  .forecast-region-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .forecast-region-chips button{border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+  .forecast-region-chips button.active{background:var(--accent,#6f4df0);color:#fff;border-color:transparent}
+  .forecast-region-results{margin-top:8px}
+  .forecast-region-results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 4px;font:inherit;color:inherit;cursor:pointer}
+  .forecast-region-results button:last-child{border-bottom:0}
+  .forecast-region-results small{color:var(--muted)}
   .month-title{font-size:18px;font-weight:800;min-width:118px;text-align:center}
   .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:700;color:#555a6e}
   .btn:hover{border-color:var(--accent);color:var(--accent)}
@@ -1878,8 +1889,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 <dialog id="forecastDialog">
   <div class="forecast-wrap">
     <div class="forecast-head">
-      <div><div class="detail-date">의정부</div><h2>일기예보</h2></div>
+      <div><button class="forecast-region-btn" id="forecastRegionBtn" type="button" aria-expanded="false">📍 <span id="forecastRegionName">의정부</span> ⌄</button><h2>일기예보</h2></div>
       <button class="btn" id="forecastClose" type="button">닫기</button>
+    </div>
+    <div class="forecast-region-panel" id="forecastRegionPanel" hidden>
+      <div class="forecast-region-search">
+        <input id="forecastRegionInput" type="search" placeholder="지역 검색 (예: 양주, 노원구)" aria-label="지역 검색">
+        <button class="btn" id="forecastRegionSearchBtn" type="button">검색</button>
+      </div>
+      <div class="forecast-region-results" id="forecastRegionResults"></div>
+      <div class="forecast-region-chips" id="forecastRegionChips"></div>
     </div>
     <div id="forecastBody"><div class="forecast-loading">날씨를 불러오는 중…</div></div>
   </div>
@@ -3432,6 +3451,22 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const weatherCtx=weatherCanvas.getContext('2d');
   let weatherKind=null, weatherDrops=[], weatherRunning=false, weatherLast=0, weatherW=0, weatherH=0;
   let lightningNext=0, lightningUntil=0, lightningBolt=[], weatherLastScrollY=null;
+  const DEFAULT_WEATHER_REGION={name:'의정부',lat:37.7381,lon:127.0337};
+  let weatherRegion=(()=>{ try{ const r=JSON.parse(localStorage.getItem('dohwa-note-weather-region')||'null'); return r&&r.name&&isFinite(r.lat)&&isFinite(r.lon)?r:DEFAULT_WEATHER_REGION; }catch{ return DEFAULT_WEATHER_REGION; } })();
+  function applyWeatherRegion(){
+    const el=document.getElementById('forecastRegionName'); if(el) el.textContent=weatherRegion.name;
+    document.querySelectorAll('#forecastRegionChips button').forEach(b=>b.classList.toggle('active',b.dataset.regionName===weatherRegion.name));
+  }
+  function setWeatherRegion(region){
+    weatherRegion=region;
+    localStorage.setItem('dohwa-note-weather-region',JSON.stringify(region));
+    markSettingChanged('weatherRegion');
+    applyWeatherRegion();
+    forecastCache=null;
+    scheduleSync();
+    weatherFetch();
+    if(document.getElementById('forecastDialog')?.open) openForecast(true);
+  }
   const weatherPreview=new URLSearchParams(location.search).get('weather');
   let weatherChoice=localStorage.getItem('dohwa-note-weather-choice')||'auto';
   const weatherChoiceLabels={auto:'자동',none:'없음',rain:'🌧️ 비',snow:'❄️ 눈',sleet:'🌨️ 눈비',storm:'⛈️ 비+번개',cloud:'☁️ 구름'};
@@ -3553,7 +3588,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   async function weatherFetch(){
     const manual=weatherManualKind(); if(manual!==undefined){setWeatherKind(manual);weatherStart();return;}
     try{
-      const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.7381&longitude=127.0337&current=weather_code,precipitation,rain,snowfall&timezone=Asia%2FSeoul');
+      const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${weatherRegion.lat}&longitude=${weatherRegion.lon}&current=weather_code,precipitation,rain,snowfall&timezone=Asia%2FSeoul`);
       if(!res.ok) return;
       const cur=(await res.json()).current||{};
       const code=cur.weather_code;
@@ -3574,13 +3609,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const WEATHER_LABELS={0:['☀️','맑음'],1:['🌤️','대체로 맑음'],2:['⛅','구름 많음'],3:['☁️','흐림'],45:['🌫️','안개'],48:['🌫️','안개'],51:['🌦️','약한 이슬비'],53:['🌦️','이슬비'],55:['🌦️','강한 이슬비'],56:['🌨️','어는 이슬비'],57:['🌨️','어는 이슬비'],61:['🌧️','약한 비'],63:['🌧️','비'],65:['🌧️','강한 비'],66:['🌨️','어는 비'],67:['🌨️','어는 비'],71:['🌨️','약한 눈'],73:['❄️','눈'],75:['❄️','강한 눈'],77:['❄️','눈'],80:['🌦️','소나기'],81:['🌧️','소나기'],82:['🌧️','강한 소나기'],85:['🌨️','눈 소나기'],86:['🌨️','눈 소나기'],95:['⛈️','천둥번개'],96:['⛈️','천둥번개·우박'],99:['⛈️','천둥번개·우박']};
   const weatherLabel=code=>WEATHER_LABELS[code]||['🌡️','-'];
   let forecastCache=null, forecastCacheAt=0;
-  async function openForecast(){
+  async function openForecast(force=false){
     const dialog=$('forecastDialog'), body=$('forecastBody');
     if(!dialog.open) dialog.showModal();
-    if(forecastCache&&Date.now()-forecastCacheAt<10*60*1000){ body.innerHTML=forecastCache; return; }
+    if(!force&&forecastCache&&Date.now()-forecastCacheAt<10*60*1000){ body.innerHTML=forecastCache; return; }
     body.innerHTML='<div class="forecast-loading">날씨를 불러오는 중…</div>';
     try{
-      const url='https://api.open-meteo.com/v1/forecast?latitude=37.7381&longitude=127.0337&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Asia%2FSeoul&forecast_days=7';
+      const url=`https://api.open-meteo.com/v1/forecast?latitude=${weatherRegion.lat}&longitude=${weatherRegion.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Asia%2FSeoul&forecast_days=7`;
       const res=await fetch(url);
       if(!res.ok) throw new Error(res.status);
       const data=await res.json();
@@ -3611,6 +3646,44 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   $('forecastBtn')?.addEventListener('click',openForecast);
   $('forecastClose')?.addEventListener('click',()=>$('forecastDialog').close());
+  const REGION_PRESETS=[['의정부',37.7381,127.0337],['서울',37.5665,126.978],['인천',37.4563,126.7052],['수원',37.2636,127.0286],['성남',37.4201,127.1265],['고양',37.6584,126.832],['용인',37.2411,127.1776],['양주',37.7853,127.0458],['남양주',37.636,127.2165],['파주',37.7599,126.78],['부산',35.1796,129.0756],['대구',35.8714,128.6014],['광주',35.1595,126.8526],['대전',36.3504,127.3845],['울산',35.5384,129.3114],['세종',36.48,127.289],['제주',33.4996,126.5312],['강릉',37.7519,128.8761],['전주',35.8242,127.148],['청주',36.6424,127.489],['천안',36.8151,127.1139],['포항',36.019,129.3435],['창원',35.228,128.6811]];
+  const regionChips=$('forecastRegionChips');
+  if(regionChips){
+    regionChips.innerHTML=REGION_PRESETS.map(([name])=>`<button type="button" data-region-name="${name}">${name}</button>`).join('');
+    regionChips.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{
+      const [name,lat,lon]=REGION_PRESETS[i];
+      $('forecastRegionPanel').hidden=true;
+      setWeatherRegion({name,lat,lon});
+    }));
+  }
+  $('forecastRegionBtn')?.addEventListener('click',()=>{
+    const panel=$('forecastRegionPanel');
+    panel.hidden=!panel.hidden;
+    $('forecastRegionBtn').setAttribute('aria-expanded',String(!panel.hidden));
+    applyWeatherRegion();
+  });
+  async function searchWeatherRegion(){
+    const q=$('forecastRegionInput').value.trim();
+    const results=$('forecastRegionResults');
+    if(!q){ results.innerHTML=''; return; }
+    results.innerHTML='<div class="forecast-loading">검색 중…</div>';
+    try{
+      const res=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=ko&format=json`);
+      const data=await res.json();
+      const list=(data.results||[]).filter(r=>r.country_code==='KR'||!r.country_code);
+      if(!list.length){ results.innerHTML='<div class="forecast-loading">검색 결과가 없어요.</div>'; return; }
+      results.innerHTML=list.map((r,i)=>`<button type="button" data-i="${i}">${r.name} <small>${[r.admin1,r.admin2].filter(Boolean).join(' ')}</small></button>`).join('');
+      results.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+        const r=list[Number(b.dataset.i)];
+        $('forecastRegionPanel').hidden=true;
+        results.innerHTML=''; $('forecastRegionInput').value='';
+        setWeatherRegion({name:r.name,lat:r.latitude,lon:r.longitude});
+      }));
+    }catch{ results.innerHTML='<div class="forecast-loading">검색에 실패했어요.</div>'; }
+  }
+  $('forecastRegionSearchBtn')?.addEventListener('click',searchWeatherRegion);
+  $('forecastRegionInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter') searchWeatherRegion(); });
+  applyWeatherRegion();
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
   $('logoSyncStatus').addEventListener('click', () => {
@@ -5542,6 +5615,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         showWeatherFxUpdatedAt:localSettingTime('showWeatherFx'),
         fontChoice,
         fontChoiceUpdatedAt:localSettingTime('fontChoice'),
+        weatherRegion,
+        weatherRegionUpdatedAt:localSettingTime('weatherRegion'),
         showNmaxMenu,
         showNmaxMenuUpdatedAt:localSettingTime('showNmaxMenu'),
         showNmaxTab,
@@ -5565,6 +5640,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         showWeatherFxUpdatedAt:Number(remoteSettings.showWeatherFxUpdatedAt || 0),
         fontChoice:['default','pretendard','nanum','jua','myeongjo'].includes(remoteSettings.fontChoice) ? remoteSettings.fontChoice : 'default',
         fontChoiceUpdatedAt:Number(remoteSettings.fontChoiceUpdatedAt || 0),
+        weatherRegion:remoteSettings.weatherRegion&&remoteSettings.weatherRegion.name&&isFinite(remoteSettings.weatherRegion.lat)&&isFinite(remoteSettings.weatherRegion.lon)?remoteSettings.weatherRegion:DEFAULT_WEATHER_REGION,
+        weatherRegionUpdatedAt:Number(remoteSettings.weatherRegionUpdatedAt || 0),
         showNmaxMenu:remoteSettings.showNmaxMenu === true,
         showNmaxMenuUpdatedAt:Number(remoteSettings.showNmaxMenuUpdatedAt || 0),
         showNmaxTab:remoteSettings.showNmaxTab !== false,
@@ -5579,7 +5656,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -5588,12 +5665,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         });
         mergedSettings.updatedAt = Math.max(localSettings.updatedAt, normalizedRemoteSettings.updatedAt, mergedSettings.showLunarUpdatedAt, mergedSettings.currencyUnitUpdatedAt, mergedSettings.showMoneyColorsUpdatedAt, mergedSettings.showNmaxMenuUpdatedAt, mergedSettings.nmaxPasswordHashUpdatedAt);
       }
-      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showWeatherFx !== showWeatherFx || mergedSettings.fontChoice !== fontChoice || mergedSettings.showNmaxMenu !== showNmaxMenu || mergedSettings.showNmaxTab !== showNmaxTab || mergedSettings.themeUnlock !== themeUnlock) {
+      if (mergedSettings.showLunar !== showLunar || mergedSettings.currencyUnit !== currencyUnit || mergedSettings.showMoneyColors !== showMoneyColors || mergedSettings.showWeatherFx !== showWeatherFx || mergedSettings.fontChoice !== fontChoice || JSON.stringify(mergedSettings.weatherRegion) !== JSON.stringify(weatherRegion) || mergedSettings.showNmaxMenu !== showNmaxMenu || mergedSettings.showNmaxTab !== showNmaxTab || mergedSettings.themeUnlock !== themeUnlock) {
         showLunar = mergedSettings.showLunar;
         currencyUnit = mergedSettings.currencyUnit;
         showMoneyColors = mergedSettings.showMoneyColors;
         showWeatherFx = mergedSettings.showWeatherFx;
         fontChoice = mergedSettings.fontChoice;
+        weatherRegion = mergedSettings.weatherRegion;
         showNmaxMenu = mergedSettings.showNmaxMenu;
         showNmaxTab = mergedSettings.showNmaxTab;
         themeUnlock = mergedSettings.themeUnlock;
@@ -5603,12 +5681,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         localStorage.setItem('dohwa-note-money-colors', showMoneyColors ? 'on' : 'off');
         localStorage.setItem('dohwa-note-weather-fx', showWeatherFx ? 'on' : 'off');
         localStorage.setItem('dohwa-note-font', fontChoice);
+        localStorage.setItem('dohwa-note-weather-region', JSON.stringify(weatherRegion));
         localStorage.setItem('dohwa-note-show-nmax-menu', showNmaxMenu ? 'on' : 'off');
         localStorage.setItem('dohwa-note-show-nmax-tab', showNmaxTab ? 'on' : 'off');
         localStorage.setItem('dohwa-note-theme-unlock', themeUnlock ? 'on' : 'off');
         applyMoneyColors();
         applyWeatherFx();
         applyFont();
+        applyWeatherRegion();
+        weatherFetch();
         applyNmaxMenu();
         applyCurrencyUnit();
       }
@@ -5617,6 +5698,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-setting-showMoneyColors-updated-at', String(mergedSettings.showMoneyColorsUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showWeatherFx-updated-at', String(mergedSettings.showWeatherFxUpdatedAt));
       localStorage.setItem('dohwa-note-setting-fontChoice-updated-at', String(mergedSettings.fontChoiceUpdatedAt));
+      localStorage.setItem('dohwa-note-setting-weatherRegion-updated-at', String(mergedSettings.weatherRegionUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showNmaxMenu-updated-at', String(mergedSettings.showNmaxMenuUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showNmaxTab-updated-at', String(mergedSettings.showNmaxTabUpdatedAt));
       localStorage.setItem('dohwa-note-setting-themeUnlock-updated-at', String(mergedSettings.themeUnlockUpdatedAt));
