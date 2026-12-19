@@ -73,9 +73,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .forecast-day-temp .low{color:#2b8fd9}
   .forecast-day-temp .high{color:#e63950}
   .forecast-loading{padding:28px 0;text-align:center;color:var(--muted)}
-  .notice-board{margin-bottom:10px;padding:14px 16px}
-  .notice-board-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .notice-board-head h2{margin:0;font-size:17px}
+  .notice-strip{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px 14px;border:0;border-radius:10px;background:var(--card);box-shadow:var(--shadow);font:inherit;color:inherit;cursor:pointer;text-align:left}
+  .notice-strip-label{flex:0 0 auto;font-weight:900;color:var(--accent,#6f4df0);white-space:nowrap}
+  .notice-strip-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .notice-strip-chevron{flex:0 0 auto;color:var(--muted)}
   .notice-badge{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#e63950;border:2px solid #fff}
   .notice-item{padding:14px 4px;border-bottom:1px solid var(--line)}
   .notice-item:last-child{border-bottom:0}
@@ -1446,21 +1447,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   </header>
 
 
-  <section class="panel notice-board" id="noticeBoard" aria-label="공지사항" hidden>
-    <div class="notice-board-head">
-      <h2>📢 공지사항</h2>
-      <button class="btn" id="noticeWriteToggle" type="button" hidden>공지 작성</button>
-    </div>
-    <div id="noticeBody"><div class="forecast-loading">공지를 불러오는 중…</div></div>
-    <div class="notice-form" id="noticeForm" hidden>
-      <h3>공지 작성 (관리자)</h3>
-      <input id="noticeTitleInput" type="text" placeholder="제목" maxlength="100">
-      <textarea id="noticeContentInput" placeholder="내용"></textarea>
-      <input id="noticeTokenInput" type="password" placeholder="공지용 GitHub 토큰 (이 기기에만 저장)" autocomplete="off">
-      <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
-      <div class="notice-status" id="noticeStatus"></div>
-    </div>
-  </section>
+  <button class="notice-strip" id="noticeStrip" type="button" hidden>
+    <span class="notice-strip-label">[ 📣 공지 ]</span>
+    <span class="notice-strip-text" id="noticeStripText"></span>
+    <span class="notice-strip-chevron" aria-hidden="true">›</span>
+  </button>
 
   <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
     <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong><span class="sum-diff" id="incomeDiff"></span></button>
@@ -1932,6 +1923,24 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="forecast-region-chips" id="forecastRegionChips"></div>
     </div>
     <div id="forecastBody"><div class="forecast-loading">날씨를 불러오는 중…</div></div>
+  </div>
+</dialog>
+
+<dialog id="noticeDialog">
+  <div class="forecast-wrap">
+    <div class="forecast-head">
+      <div><div class="detail-date">도화가 NOTE</div><h2 id="noticeDialogTitle">공지사항</h2></div>
+      <button class="btn" id="noticeClose" type="button">닫기</button>
+    </div>
+    <div id="noticeBody"><div class="forecast-loading">공지를 불러오는 중…</div></div>
+    <div class="notice-form" id="noticeForm" hidden>
+      <h3>공지 작성 (관리자)</h3>
+      <input id="noticeTitleInput" type="text" placeholder="제목" maxlength="100">
+      <textarea id="noticeContentInput" placeholder="내용"></textarea>
+      <input id="noticeTokenInput" type="password" placeholder="공지용 GitHub 토큰 (이 기기에만 저장)" autocomplete="off">
+      <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
+      <div class="notice-status" id="noticeStatus"></div>
+    </div>
   </div>
 </dialog>
 
@@ -3720,9 +3729,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let notices=[];
   function renderNotices(){
     const body=$('noticeBody'); if(!body) return;
-    const board=$('noticeBoard'); if(board) board.hidden=!notices.length&&!showNmaxMenu;
-    const writeBtn=$('noticeWriteToggle'); if(writeBtn) writeBtn.hidden=!showNmaxMenu;
-    if(!showNmaxMenu){ const f=$('noticeForm'); if(f) f.hidden=true; }
+    const strip=$('noticeStrip');
+    if(strip){
+      strip.hidden=!notices.length&&!showNmaxMenu;
+      const latest=notices[0];
+      $('noticeStripText').textContent=latest?`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`:'아직 공지가 없어요. 눌러서 작성하세요.';
+    }
+    const form=$('noticeForm'); if(form) form.hidden=!showNmaxMenu;
+    const title=$('noticeDialogTitle'); if(title) title.textContent=showNmaxMenu?'공지 작성 · 게시글 관리':'공지사항';
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
     body.innerHTML=notices.map(n=>`<article class="notice-item"><h3>${escapeHtml(n.title)}</h3><time>${new Date(n.createdAt).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</time><p>${escapeHtml(n.content)}</p>${showNmaxMenu?`<button class="btn notice-delete" type="button" data-notice-delete="${n.id}">삭제</button>`:''}</article>`).join('');
     body.querySelectorAll('[data-notice-delete]').forEach(b=>b.addEventListener('click',()=>deleteNotice(b.dataset.noticeDelete)));
@@ -3760,12 +3774,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     try{ status.textContent='삭제 중…'; await saveNotices(notices.filter(n=>String(n.id)!==String(id))); status.textContent='삭제했어요.'; }
     catch(e){ status.textContent=e.message; }
   }
-  $('noticeWriteToggle')?.addEventListener('click',()=>{
-    const form=$('noticeForm');
-    form.hidden=!form.hidden;
+  $('noticeStrip')?.addEventListener('click',async()=>{
     const tokenInput=$('noticeTokenInput');
     if(tokenInput&&localStorage.getItem('dohwa-note-notice-token')) tokenInput.placeholder='공지용 토큰 저장됨 (바꾸려면 새로 입력)';
+    const dialog=$('noticeDialog');
+    if(!dialog.open) dialog.showModal();
+    await fetchNotices();
+    localStorage.setItem('dohwa-note-notice-seen',String(Date.now()));
   });
+  $('noticeClose')?.addEventListener('click',()=>$('noticeDialog').close());
   window.__noticeRefresh=()=>{ renderNotices(); };
   $('noticeSubmit')?.addEventListener('click',async()=>{
     const title=$('noticeTitleInput').value.trim(), content=$('noticeContentInput').value.trim();
