@@ -73,6 +73,19 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .forecast-day-temp .low{color:#2b8fd9}
   .forecast-day-temp .high{color:#e63950}
   .forecast-loading{padding:28px 0;text-align:center;color:var(--muted)}
+  .notice-btn{position:relative}
+  .notice-badge{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#e63950;border:2px solid #fff}
+  .notice-item{padding:14px 4px;border-bottom:1px solid var(--line)}
+  .notice-item:last-child{border-bottom:0}
+  .notice-item h3{margin:0 0 4px;font-size:16px}
+  .notice-item time{color:var(--muted);font-size:12px}
+  .notice-item p{margin:8px 0 0;white-space:pre-wrap;line-height:1.55}
+  .notice-delete{margin-top:8px}
+  .notice-form{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px}
+  .notice-form h3{margin:0 0 10px;font-size:15px}
+  .notice-form input,.notice-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:transparent;color:inherit;margin-bottom:8px}
+  .notice-form textarea{min-height:90px;resize:vertical}
+  .notice-status{color:var(--muted);font-size:13px;margin-top:8px;min-height:18px}
   .forecast-region-btn{border:0;background:transparent;padding:0;font:inherit;color:var(--accent,#6f4df0);font-weight:800;cursor:pointer}
   .forecast-region-panel{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
   .forecast-region-search{display:flex;gap:6px}
@@ -1444,6 +1457,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <button class="btn" id="nextMonth" aria-label="다음 달">›</button>
     </div>
     <div class="toolbar-actions">
+      <button class="btn notice-btn" id="noticeBtn" type="button">📢 공지<span class="notice-badge" id="noticeBadge" hidden></span></button>
       <button class="btn" id="forecastBtn" type="button">🌤️ 일기예보</button>
       <button class="btn" id="todayBtn">오늘</button>
     </div>
@@ -1901,6 +1915,24 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="forecast-region-chips" id="forecastRegionChips"></div>
     </div>
     <div id="forecastBody"><div class="forecast-loading">날씨를 불러오는 중…</div></div>
+  </div>
+</dialog>
+
+<dialog id="noticeDialog">
+  <div class="forecast-wrap">
+    <div class="forecast-head">
+      <div><div class="detail-date">도화가 NOTE</div><h2>공지사항</h2></div>
+      <button class="btn" id="noticeClose" type="button">닫기</button>
+    </div>
+    <div id="noticeBody"><div class="forecast-loading">공지를 불러오는 중…</div></div>
+    <div class="notice-form" id="noticeForm" hidden>
+      <h3>공지 작성 (관리자)</h3>
+      <input id="noticeTitleInput" type="text" placeholder="제목" maxlength="100">
+      <textarea id="noticeContentInput" placeholder="내용"></textarea>
+      <input id="noticeTokenInput" type="password" placeholder="공지용 GitHub 토큰 (이 기기에만 저장)" autocomplete="off">
+      <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
+      <div class="notice-status" id="noticeStatus"></div>
+    </div>
   </div>
 </dialog>
 
@@ -3684,6 +3716,74 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('forecastRegionSearchBtn')?.addEventListener('click',searchWeatherRegion);
   $('forecastRegionInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter') searchWeatherRegion(); });
   applyWeatherRegion();
+  // 공지사항: 공개 저장소 notices.json, 관리자만 토큰으로 작성
+  let notices=[];
+  function renderNotices(){
+    const body=$('noticeBody'); if(!body) return;
+    if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
+    body.innerHTML=notices.map(n=>`<article class="notice-item"><h3>${escapeHtml(n.title)}</h3><time>${new Date(n.createdAt).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</time><p>${escapeHtml(n.content)}</p>${showNmaxMenu?`<button class="btn notice-delete" type="button" data-notice-delete="${n.id}">삭제</button>`:''}</article>`).join('');
+    body.querySelectorAll('[data-notice-delete]').forEach(b=>b.addEventListener('click',()=>deleteNotice(b.dataset.noticeDelete)));
+  }
+  function updateNoticeBadge(){
+    const seen=Number(localStorage.getItem('dohwa-note-notice-seen')||0);
+    const latest=notices.reduce((m,n)=>Math.max(m,n.createdAt||0),0);
+    const badge=$('noticeBadge'); if(badge) badge.hidden=!(latest>seen);
+  }
+  async function fetchNotices(){
+    try{
+      const res=await fetch(`https://raw.githubusercontent.com/LeeYuJ1n/dohwa-note/main/notices.json?t=${Math.floor(Date.now()/30000)}`,{cache:'no-store'});
+      if(!res.ok) return;
+      const data=await res.json();
+      if(Array.isArray(data)){ notices=data.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderNotices(); updateNoticeBadge(); }
+    }catch{}
+  }
+  async function saveNotices(next){
+    const token=localStorage.getItem('dohwa-note-notice-token')||'';
+    if(!token) throw new Error('공지용 토큰을 먼저 입력해주세요.');
+    const headers={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'};
+    const cur=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers});
+    const sha=cur.ok?(await cur.json()).sha:undefined;
+    const content=btoa(unescape(encodeURIComponent(JSON.stringify(next,null,2))));
+    const res=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json',{
+      method:'PUT',headers:{...headers,'Content-Type':'application/json'},
+      body:JSON.stringify({message:'공지사항 업데이트',content,branch:'main',...(sha?{sha}:{})})
+    });
+    if(!res.ok) throw new Error(res.status===401||res.status===403?'토큰 권한을 확인해주세요.':`GitHub 오류 ${res.status}`);
+    notices=next; renderNotices(); updateNoticeBadge();
+  }
+  async function deleteNotice(id){
+    if(!confirm('이 공지를 삭제할까요?')) return;
+    const status=$('noticeStatus');
+    try{ status.textContent='삭제 중…'; await saveNotices(notices.filter(n=>String(n.id)!==String(id))); status.textContent='삭제했어요.'; }
+    catch(e){ status.textContent=e.message; }
+  }
+  $('noticeBtn')?.addEventListener('click',async()=>{
+    const dialog=$('noticeDialog');
+    $('noticeForm').hidden=!showNmaxMenu;
+    const tokenInput=$('noticeTokenInput');
+    if(tokenInput&&localStorage.getItem('dohwa-note-notice-token')) tokenInput.placeholder='공지용 토큰 저장됨 (바꾸려면 새로 입력)';
+    if(!dialog.open) dialog.showModal();
+    await fetchNotices();
+    localStorage.setItem('dohwa-note-notice-seen',String(Date.now()));
+    updateNoticeBadge();
+  });
+  $('noticeClose')?.addEventListener('click',()=>$('noticeDialog').close());
+  $('noticeSubmit')?.addEventListener('click',async()=>{
+    const title=$('noticeTitleInput').value.trim(), content=$('noticeContentInput').value.trim();
+    const token=$('noticeTokenInput').value.trim(), status=$('noticeStatus');
+    if(token) localStorage.setItem('dohwa-note-notice-token',token);
+    if(!title||!content){ status.textContent='제목과 내용을 입력해주세요.'; return; }
+    status.textContent='등록 중…';
+    try{
+      await fetchNotices();
+      await saveNotices([{id:Date.now(),title,content,createdAt:Date.now()},...notices]);
+      $('noticeTitleInput').value=''; $('noticeContentInput').value=''; $('noticeTokenInput').value='';
+      localStorage.setItem('dohwa-note-notice-seen',String(Date.now())); updateNoticeBadge();
+      status.textContent='등록했어요. 다른 사람 화면에는 보통 30초 안에 떠요.';
+    }catch(e){ status.textContent=e.message; }
+  });
+  fetchNotices();
+  setInterval(()=>{ if(!document.hidden) fetchNotices(); },30000);
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
   $('brandLogo').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLogoPhoto(); } });
   $('logoSyncStatus').addEventListener('click', () => {
