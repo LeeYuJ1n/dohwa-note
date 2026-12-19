@@ -1930,7 +1930,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   <div class="forecast-wrap">
     <div class="forecast-head">
       <div><div class="detail-date">도화가 NOTE</div><h2 id="noticeDialogTitle">공지사항</h2></div>
-      <button class="btn" id="noticeClose" type="button">닫기</button>
+      <div style="display:flex;gap:6px">
+        <button class="btn" id="noticeWriteBtn" type="button" hidden>✏️ 작성</button>
+        <button class="btn" id="noticeClose" type="button">닫기</button>
+      </div>
     </div>
     <div id="noticeBody"><div class="forecast-loading">공지를 불러오는 중…</div></div>
     <div class="notice-form" id="noticeForm" hidden>
@@ -3735,8 +3738,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const latest=notices[0];
       $('noticeStripText').textContent=latest?`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`:'아직 공지가 없어요. 눌러서 작성하세요.';
     }
-    const form=$('noticeForm'); if(form) form.hidden=!showNmaxMenu;
-    const title=$('noticeDialogTitle'); if(title) title.textContent=showNmaxMenu?'공지 작성 · 게시글 관리':'공지사항';
+    const writeBtn=$('noticeWriteBtn'); if(writeBtn) writeBtn.hidden=!showNmaxMenu;
+    if(!showNmaxMenu){ const form=$('noticeForm'); if(form) form.hidden=true; }
+    const title=$('noticeDialogTitle'); if(title) title.textContent='공지사항';
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
     body.innerHTML=notices.map(n=>`<article class="notice-item"><h3>${escapeHtml(n.title)}</h3><time>${new Date(n.createdAt).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</time><p>${escapeHtml(n.content)}</p>${showNmaxMenu?`<button class="btn notice-delete" type="button" data-notice-delete="${n.id}">삭제</button>`:''}</article>`).join('');
     body.querySelectorAll('[data-notice-delete]').forEach(b=>b.addEventListener('click',()=>deleteNotice(b.dataset.noticeDelete)));
@@ -3783,6 +3787,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     localStorage.setItem('dohwa-note-notice-seen',String(Date.now()));
   });
   $('noticeClose')?.addEventListener('click',()=>$('noticeDialog').close());
+  $('noticeWriteBtn')?.addEventListener('click',()=>{
+    const form=$('noticeForm');
+    form.hidden=!form.hidden;
+    if(!form.hidden) $('noticeTitleInput')?.focus();
+  });
   window.__noticeRefresh=()=>{ renderNotices(); };
   $('noticeSubmit')?.addEventListener('click',async()=>{
     const title=$('noticeTitleInput').value.trim(), content=$('noticeContentInput').value.trim();
@@ -3796,6 +3805,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       $('noticeTitleInput').value=''; $('noticeContentInput').value=''; $('noticeTokenInput').value='';
       localStorage.setItem('dohwa-note-notice-seen',String(Date.now())); updateNoticeBadge();
       status.textContent='등록했어요. 다른 사람 화면에는 보통 30초 안에 떠요.';
+      setTimeout(()=>{ $('noticeForm').hidden=true; },800);
     }catch(e){ status.textContent=e.message; }
   });
   fetchNotices();
