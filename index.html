@@ -4031,7 +4031,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         $('noticeDetailTitle').textContent=cur.title;
         $('noticeDetailDate').textContent=noticeDateText(cur);
         $('noticeDetailContent').textContent=cur.content||'';
-        $('noticeMarqueeBtn').textContent=cur.marquee?'전광판 해제':'전광판 출력';
+        $('noticeMarqueeBtn').textContent=cur.marquee?'전광판 ON':'전광판 OFF';
       }
     }
     const listKey=JSON.stringify(notices)+'|'+canManageNotices();
@@ -4049,7 +4049,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('noticeDetailDate').textContent=noticeDateText(n);
     $('noticeDetailContent').textContent=n.content||'';
     $('noticeDetailBtns').hidden=!canManageNotices();
-    $('noticeMarqueeBtn').textContent=n.marquee?'전광판 해제':'전광판 출력';
+    $('noticeMarqueeBtn').textContent=n.marquee?'전광판 ON':'전광판 OFF';
     $('noticeDetailStatus').textContent='';
     showNoticeView('detail');
   }
