@@ -3966,11 +3966,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       $('noticeListStatus').textContent='삭제했어요.';
     }catch(e){ status.textContent=e.message; }
   }
-  let noticeCatRenderedAt=0;
+  let noticeCatRenderedAt=0, noticeCatPress=null;
+  $('noticeCatList')?.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('[data-cat-save],[data-cat-del]');
+    noticeCatPress=b?{el:b,at:Date.now()}:null;
+  },true);
   function renderNoticeCats(){
     noticeCatRenderedAt=Date.now();
     $('noticeCatList').innerHTML=noticeCategories.map((c,i)=>`<div class="notice-cat-row"><input type="text" value="${escapeHtml(c)}" maxlength="10" data-cat-input="${i}"><button class="btn" type="button" data-cat-save="${i}">수정</button><button class="btn" type="button" data-cat-del="${i}">삭제</button></div>`).join('');
     $('noticeCatList').querySelectorAll('[data-cat-save]').forEach(b=>b.addEventListener('click',async()=>{
+      if(!noticeCatPress||noticeCatPress.el!==b||Date.now()-noticeCatPress.at>1500) return;
+      noticeCatPress=null;
       const i=Number(b.dataset.catSave), old=noticeCategories[i];
       const name=$('noticeCatList').querySelector(`[data-cat-input="${i}"]`).value.trim();
       const status=$('noticeCatStatus');
@@ -3984,7 +3990,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       }catch(e){ status.textContent=e.message; }
     }));
     $('noticeCatList').querySelectorAll('[data-cat-del]').forEach(b=>b.addEventListener('click',async()=>{
-      if(Date.now()-noticeCatRenderedAt<350) return;
+      if(!noticeCatPress||noticeCatPress.el!==b||Date.now()-noticeCatPress.at>1500) return;
+      noticeCatPress=null;
       b.blur();
       const i=Number(b.dataset.catDel), old=noticeCategories[i], status=$('noticeCatStatus');
       if(noticeCategories.length<=1){ status.textContent='분류는 최소 1개가 필요해요.'; return; }
