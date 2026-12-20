@@ -82,11 +82,26 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .notice-strip-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .notice-strip-chevron{flex:0 0 auto;color:var(--muted)}
   .notice-badge{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#e63950;border:2px solid #fff}
-  .notice-item{padding:14px 4px;border-bottom:1px solid var(--line)}
+  .notice-item{display:flex;gap:12px;align-items:flex-start;width:100%;box-sizing:border-box;padding:16px 2px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
   .notice-item:last-child{border-bottom:0}
-  .notice-item h3{margin:0 0 4px;font-size:16px}
-  .notice-item time{color:var(--muted);font-size:12px}
-  .notice-item p{margin:8px 0 0;white-space:pre-wrap;line-height:1.55}
+  .notice-pill{flex:0 0 auto;margin-top:2px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);background:var(--card)}
+  .notice-item-main{flex:1;min-width:0}
+  .notice-item h3{margin:0 0 6px;font-size:16px;font-weight:600;line-height:1.45;word-break:keep-all}
+  .notice-item time{color:var(--muted);font-size:13px}
+  .notice-detail h3{margin:0 0 6px;font-size:19px;line-height:1.4}
+  .notice-detail time{color:var(--muted);font-size:13px}
+  .notice-detail p{margin:16px 0 0;white-space:pre-wrap;line-height:1.65}
+  .notice-back{margin-bottom:12px}
+  .notice-admin-btns{display:flex;gap:6px;margin-top:20px}
+  #noticeClose{min-height:48px;padding:12px 22px;font-size:16px;touch-action:manipulation}
+  #noticeWriteBtn{min-height:48px;padding:12px 18px;touch-action:manipulation}
+  .notice-n{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-left:5px;border-radius:50%;background:#e5484d;color:#fff;font-size:11px;font-weight:900;vertical-align:2px}
+  .notice-strip-text{overflow:hidden}
+  .notice-marquee{display:inline-block;white-space:nowrap;will-change:transform}
+  .notice-marquee.run{animation:noticeMarquee var(--marquee-dur,12s) linear infinite}
+  @keyframes noticeMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .token-tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .token-show-input{flex:1 1 100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:transparent;color:inherit}
   .notice-delete{margin-top:8px}
   .notice-form{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px}
   .notice-form h3{margin:0 0 10px;font-size:15px}
@@ -1452,7 +1467,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 
 
   <button class="notice-strip" id="noticeStrip" type="button" hidden>
-    <span class="notice-strip-label">[ 📣 공지 ]</span>
+    <span class="notice-strip-label">[ 📣 공지 ]<span class="notice-n" id="noticeN" hidden>N</span></span>
     <span class="notice-strip-text" id="noticeStripText"></span>
     <span class="notice-strip-chevron" aria-hidden="true">›</span>
   </button>
@@ -1635,6 +1650,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <span>🔑 토큰 등록됨</span>
           <button class="btn" id="noticeTokenChange" type="button">변경</button>
         </div>
+        <div class="token-tools" id="noticeTokenTools" hidden>
+          <button class="btn" id="noticeTokenShow" type="button">표시</button>
+          <button class="btn" id="noticeTokenCopy" type="button">복사</button>
+          <input class="token-show-input" id="noticeTokenShowInput" type="text" readonly hidden>
+        </div>
         <div class="notice-status" id="noticeTokenStatus"></div>
       </div>
       <div class="setting-row">
@@ -1657,6 +1677,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <div class="sync-row">
           <input id="syncToken" type="password" autocomplete="off" placeholder="GitHub 동기화 토큰">
           <button class="primary" id="syncConnect" type="button">연결</button>
+        </div>
+        <div class="token-tools" id="syncTokenTools" hidden>
+          <button class="btn" id="syncTokenShow" type="button">토큰 표시</button>
+          <button class="btn" id="syncTokenCopy" type="button">토큰 복사</button>
+          <input class="token-show-input" id="syncTokenShowInput" type="text" readonly hidden>
         </div>
         <button class="btn sync-disconnect" id="syncDisconnect" type="button" hidden>연결 해제</button>
       </div>
@@ -1946,20 +1971,34 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 </dialog>
 
 <dialog id="noticeDialog">
-  <div class="forecast-wrap">
+  <div class="forecast-wrap" id="noticeWrap">
     <div class="forecast-head">
       <div><div class="detail-date">도화가 NOTE</div><h2 id="noticeDialogTitle">공지사항</h2></div>
       <div style="display:flex;gap:6px">
-        <button class="btn" id="noticeWriteBtn" type="button" hidden>✏️ 작성</button>
+        <button class="btn" id="noticeWriteBtn" type="button" hidden>작성</button>
         <button class="btn" id="noticeClose" type="button">닫기</button>
       </div>
     </div>
-    <div id="noticeBody"><div class="forecast-loading">공지를 불러오는 중…</div></div>
+    <div id="noticeListView">
+      <div id="noticeBody"><div class="forecast-loading">공지를 불러오는 중…</div></div>
+      <div class="notice-status" id="noticeListStatus"></div>
+    </div>
+    <div id="noticeDetailView" class="notice-detail" hidden>
+      <button class="btn notice-back" id="noticeDetailBack" type="button">‹ 목록</button>
+      <h3 id="noticeDetailTitle"></h3>
+      <time id="noticeDetailDate"></time>
+      <p id="noticeDetailContent"></p>
+      <div class="notice-admin-btns" id="noticeDetailBtns" hidden>
+        <button class="btn" id="noticeDetailEdit" type="button">수정</button>
+        <button class="btn" id="noticeDetailDelete" type="button">삭제</button>
+      </div>
+      <div class="notice-status" id="noticeDetailStatus"></div>
+    </div>
     <div class="notice-form" id="noticeForm" hidden>
-      <h3>공지 작성 (관리자)</h3>
+      <button class="btn notice-back" id="noticeEditorBack" type="button">‹ 목록</button>
+      <h3>공지 작성</h3>
       <input id="noticeTitleInput" type="text" placeholder="제목" maxlength="100">
       <textarea id="noticeContentInput" placeholder="내용"></textarea>
-      <div class="notice-status" id="noticeTokenHint" hidden>공지 토큰이 없어요. 설정 → 🔐 관리자 모드 → 공지 토큰에서 한 번만 등록해주세요.</div>
       <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
       <div class="notice-status" id="noticeStatus"></div>
     </div>
@@ -3749,38 +3788,71 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   applyWeatherRegion();
   // 공지사항: 공개 저장소 notices.json, 관리자만 토큰으로 작성
   let notices=[];
+  const canManageNotices=()=>!!showNmaxMenu&&!!localStorage.getItem('dohwa-note-notice-token');
+  let noticeView='list', currentNoticeId=null, editingNoticeId=null;
+  function showNoticeView(view){
+    noticeView=view;
+    $('noticeListView').hidden=view!=='list';
+    $('noticeDetailView').hidden=view!=='detail';
+    $('noticeForm').hidden=view!=='editor';
+    $('noticeWriteBtn').hidden=!(view==='list'&&canManageNotices());
+    $('noticeDialogTitle').textContent=view==='editor'?(editingNoticeId?'공지 수정':'공지 작성'):'공지사항';
+    $('noticeWrap').scrollTop=0;
+  }
+  function noticeDateText(n){
+    const d=new Date(n.createdAt);
+    return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  }
   function renderNotices(){
     const body=$('noticeBody'); if(!body) return;
     const strip=$('noticeStrip');
     if(strip){
-      strip.hidden=!notices.length&&!showNmaxMenu;
+      strip.hidden=!notices.length&&!canManageNotices();
       const latest=notices[0];
-      $('noticeStripText').textContent=latest?`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`:'아직 공지가 없어요. 눌러서 작성하세요.';
+      const text=latest?`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`:'아직 공지가 없어요.';
+      const box=$('noticeStripText');
+      box.innerHTML=`<span class="notice-marquee">${escapeHtml(text)}</span>`;
+      requestAnimationFrame(()=>{
+        const inner=box.querySelector('.notice-marquee'); if(!inner) return;
+        if(inner.scrollWidth>box.clientWidth+4){
+          inner.innerHTML=`${escapeHtml(text)}&nbsp;&nbsp;&nbsp;&nbsp;${escapeHtml(text)}&nbsp;&nbsp;&nbsp;&nbsp;`;
+          inner.style.setProperty('--marquee-dur',Math.max(8,inner.scrollWidth/2/45)+'s');
+          inner.classList.add('run');
+        }
+      });
     }
-    const writeBtn=$('noticeWriteBtn'); if(writeBtn) writeBtn.hidden=!showNmaxMenu;
-    if(!showNmaxMenu){ const form=$('noticeForm'); if(form) form.hidden=true; }
-    const title=$('noticeDialogTitle'); if(title) title.textContent='공지사항';
+    updateNoticeBadge();
+    if(noticeView==='list') showNoticeView('list');
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
-    body.innerHTML=notices.map(n=>`<article class="notice-item"><h3>${escapeHtml(n.title)}</h3><time>${new Date(n.createdAt).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</time><p>${escapeHtml(n.content)}</p>${showNmaxMenu?`<div style="display:flex;gap:6px"><button class="btn notice-delete" type="button" data-notice-edit="${n.id}">✏️ 수정</button><button class="btn notice-delete" type="button" data-notice-delete="${n.id}">삭제</button></div>`:''}</article>`).join('');
-    body.querySelectorAll('[data-notice-delete]').forEach(b=>b.addEventListener('click',()=>deleteNotice(b.dataset.noticeDelete)));
-    body.querySelectorAll('[data-notice-edit]').forEach(b=>b.addEventListener('click',()=>startEditNotice(b.dataset.noticeEdit)));
+    body.innerHTML=notices.map(n=>`<button class="notice-item" type="button" data-notice-open="${n.id}"><span class="notice-pill">공지</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
+    body.querySelectorAll('[data-notice-open]').forEach(b=>b.addEventListener('click',()=>openNoticeDetail(b.dataset.noticeOpen)));
+  }
+  function openNoticeDetail(id){
+    const n=notices.find(x=>String(x.id)===String(id)); if(!n) return;
+    currentNoticeId=n.id;
+    $('noticeDetailTitle').textContent=n.title;
+    $('noticeDetailDate').textContent=noticeDateText(n);
+    $('noticeDetailContent').textContent=n.content||'';
+    $('noticeDetailBtns').hidden=!canManageNotices();
+    $('noticeDetailStatus').textContent='';
+    showNoticeView('detail');
   }
   function updateNoticeBadge(){
     const seen=Number(localStorage.getItem('dohwa-note-notice-seen')||0);
-    const latest=notices.reduce((m,n)=>Math.max(m,n.createdAt||0),0);
-    const badge=$('noticeBadge'); if(badge) badge.hidden=!(latest>seen);
+    const latest=notices.reduce((m,n)=>Math.max(m,n.updatedAt||0,n.createdAt||0),0);
+    const badge=$('noticeN'); if(badge) badge.hidden=!(latest>seen);
   }
   async function fetchNotices(){
     try{
       const res=await fetch(`https://raw.githubusercontent.com/LeeYuJ1n/dohwa-note/main/notices.json?t=${Math.floor(Date.now()/30000)}`,{cache:'no-store'});
       if(!res.ok) return;
       const data=await res.json();
-      if(Array.isArray(data)){ notices=data.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderNotices(); updateNoticeBadge(); }
+      if(Array.isArray(data)){ notices=data.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderNotices(); }
     }catch{}
   }
   async function saveNotices(next){
     const token=localStorage.getItem('dohwa-note-notice-token')||'';
-    if(!token) throw new Error('공지용 토큰을 먼저 입력해주세요.');
+    if(!token) throw new Error('공지 토큰이 등록되어 있지 않아요. 설정 → 🔐 관리자 모드 → 공지 토큰에서 등록해주세요.');
     const headers={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'};
     const cur=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers});
     const sha=cur.ok?(await cur.json()).sha:undefined;
@@ -3790,52 +3862,94 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       body:JSON.stringify({message:'공지사항 업데이트',content,branch:'main',...(sha?{sha}:{})})
     });
     if(!res.ok) throw new Error(res.status===401||res.status===403?'토큰 권한을 확인해주세요.':`GitHub 오류 ${res.status}`);
-    notices=next; renderNotices(); updateNoticeBadge();
+    notices=next; renderNotices();
   }
-  let editingNoticeId=null;
   function startEditNotice(id){
     const n=notices.find(x=>String(x.id)===String(id)); if(!n) return;
     editingNoticeId=n.id;
-    $('noticeTitleInput').value=n.title; $('noticeContentInput').value=n.content;
-    $('noticeForm').hidden=false;
+    $('noticeTitleInput').value=n.title; $('noticeContentInput').value=n.content||'';
     $('noticeSubmit').textContent='수정 완료';
-    document.querySelector('#noticeForm h3').textContent='공지 수정 (관리자)';
-    $('noticeStatus').textContent='수정할 내용을 바꾸고 수정 완료를 눌러주세요.';
-    $('noticeForm').scrollIntoView({behavior:'smooth',block:'nearest'});
-    $('noticeTitleInput')?.focus();
+    $('noticeStatus').textContent='';
+    showNoticeView('editor');
   }
   function resetNoticeForm(){
     editingNoticeId=null;
     $('noticeSubmit').textContent='공지 등록';
-    document.querySelector('#noticeForm h3').textContent='공지 작성 (관리자)';
   }
   async function deleteNotice(id){
     if(!confirm('이 공지를 삭제할까요?')) return;
-    const status=$('noticeStatus');
-    try{ status.textContent='삭제 중…'; await saveNotices(notices.filter(n=>String(n.id)!==String(id))); status.textContent='삭제했어요.'; }
-    catch(e){ status.textContent=e.message; }
+    const status=$('noticeDetailStatus');
+    try{
+      status.textContent='삭제 중…';
+      await fetchNotices();
+      await saveNotices(notices.filter(n=>String(n.id)!==String(id)));
+      showNoticeView('list');
+      $('noticeListStatus').textContent='삭제했어요.';
+    }catch(e){ status.textContent=e.message; }
   }
   $('noticeStrip')?.addEventListener('click',async()=>{
     refreshNoticeTokenUI();
-    $('noticeForm').hidden=true; resetNoticeForm();
+    resetNoticeForm();
+    showNoticeView('list');
     const dialog=$('noticeDialog');
     if(!dialog.open) dialog.showModal();
     await fetchNotices();
     localStorage.setItem('dohwa-note-notice-seen',String(Date.now()));
+    updateNoticeBadge();
   });
   $('noticeClose')?.addEventListener('click',()=>$('noticeDialog').close());
   $('noticeWriteBtn')?.addEventListener('click',()=>{
-    const form=$('noticeForm');
-    form.hidden=!form.hidden;
-    if(!form.hidden){ resetNoticeForm(); $('noticeTitleInput').value=''; $('noticeContentInput').value=''; $('noticeTitleInput')?.focus(); }
+    resetNoticeForm();
+    $('noticeTitleInput').value=''; $('noticeContentInput').value=''; $('noticeStatus').textContent='';
+    showNoticeView('editor');
+    $('noticeTitleInput')?.focus();
   });
+  $('noticeDetailBack')?.addEventListener('click',()=>showNoticeView('list'));
+  $('noticeEditorBack')?.addEventListener('click',()=>{ resetNoticeForm(); showNoticeView('list'); });
+  $('noticeDetailEdit')?.addEventListener('click',()=>startEditNotice(currentNoticeId));
+  $('noticeDetailDelete')?.addEventListener('click',()=>deleteNotice(currentNoticeId));
+  (()=>{
+    const wrap=$('noticeWrap'); let startY=null;
+    wrap?.addEventListener('touchstart',e=>{ startY=e.touches[0].clientY; },{passive:true});
+    wrap?.addEventListener('touchmove',e=>{
+      if(startY===null) return;
+      const dy=e.touches[0].clientY-startY;
+      if(dy>80&&wrap.scrollTop<=0&&!['INPUT','TEXTAREA'].includes(e.target.tagName)){
+        startY=null; $('noticeDialog').close();
+      }
+    },{passive:true});
+    wrap?.addEventListener('touchend',()=>{ startY=null; },{passive:true});
+  })();
   function refreshNoticeTokenUI(){
     const saved=!!localStorage.getItem('dohwa-note-notice-token');
     $('noticeTokenRow').hidden=saved;
     $('noticeTokenSaved').hidden=!saved;
     $('noticeTokenSaved').style.display=saved?'flex':'none';
-    const hint=$('noticeTokenHint'); if(hint) hint.hidden=saved;
+    const tools=$('noticeTokenTools'); if(tools) tools.hidden=!saved;
+    if(!saved){ const inp=$('noticeTokenShowInput'); if(inp){ inp.hidden=true; inp.value=''; } }
+    renderNotices();
   }
+  async function copyTokenText(text,statusEl){
+    try{ await navigator.clipboard.writeText(text); statusEl.textContent='복사했어요.'; }
+    catch{
+      const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove(); statusEl.textContent='복사했어요.';
+    }
+  }
+  $('noticeTokenShow')?.addEventListener('click',()=>{
+    const inp=$('noticeTokenShowInput');
+    inp.hidden=!inp.hidden;
+    inp.value=inp.hidden?'':(localStorage.getItem('dohwa-note-notice-token')||'');
+    $('noticeTokenShow').textContent=inp.hidden?'표시':'숨기기';
+  });
+  $('noticeTokenCopy')?.addEventListener('click',()=>copyTokenText(localStorage.getItem('dohwa-note-notice-token')||'',$('noticeTokenStatus')));
+  $('syncTokenShow')?.addEventListener('click',()=>{
+    const inp=$('syncTokenShowInput');
+    inp.hidden=!inp.hidden;
+    inp.value=inp.hidden?'':(localStorage.getItem('dohwa-note-github-token')||'');
+    $('syncTokenShow').textContent=inp.hidden?'토큰 표시':'토큰 숨기기';
+  });
+  $('syncTokenCopy')?.addEventListener('click',()=>copyTokenText(localStorage.getItem('dohwa-note-github-token')||'',$('syncStatus')));
   $('noticeTokenSave')?.addEventListener('click',()=>{
     const token=$('noticeTokenInput').value.trim(), status=$('noticeTokenStatus');
     if(!token){ status.textContent='토큰을 붙여넣어주세요.'; return; }
@@ -3853,8 +3967,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   window.__noticeRefresh=()=>{ renderNotices(); };
   $('noticeSubmit')?.addEventListener('click',async()=>{
     const title=$('noticeTitleInput').value.trim(), content=$('noticeContentInput').value.trim();
-    const token=$('noticeTokenInput').value.trim(), status=$('noticeTokenStatus');
-    if(token) localStorage.setItem('dohwa-note-notice-token',token);
+    const status=$('noticeStatus');
     if(!title||!content){ status.textContent='제목과 내용을 입력해주세요.'; return; }
     status.textContent=editingNoticeId?'수정 중…':'등록 중…';
     try{
@@ -3866,9 +3979,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       }
       $('noticeTitleInput').value=''; $('noticeContentInput').value='';
       localStorage.setItem('dohwa-note-notice-seen',String(Date.now())); updateNoticeBadge();
-      status.textContent=(editingNoticeId?'수정했어요.':'등록했어요.')+' 다른 사람 화면에는 보통 30초 안에 떠요.';
-      resetNoticeForm(); refreshNoticeTokenUI();
-      setTimeout(()=>{ $('noticeForm').hidden=true; },800);
+      const wasEdit=!!editingNoticeId;
+      resetNoticeForm();
+      showNoticeView('list');
+      $('noticeListStatus').textContent=(wasEdit?'수정했어요.':'등록했어요.')+' 다른 사람 화면에는 보통 30초 안에 떠요.';
     }catch(e){ status.textContent=e.message; }
   });
   refreshNoticeTokenUI();
@@ -5706,6 +5820,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('syncStatus').textContent = text;
     const connected = !!syncToken();
     $('syncDisconnect').hidden = !connected;
+    const stt=$('syncTokenTools'); if(stt) stt.hidden=!connected;
     $('syncToken').hidden = connected;
     document.querySelector('.sync-box').classList.toggle('connected', connected);
     $('syncConnect').textContent = connected ? '지금 동기화' : '연결';
