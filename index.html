@@ -2016,6 +2016,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <time id="noticeDetailDate"></time>
       <p id="noticeDetailContent"></p>
       <div class="notice-admin-btns" id="noticeDetailBtns" hidden>
+        <button class="btn" id="noticeMarqueeBtn" type="button">전광판 출력</button>
         <button class="btn" id="noticeDetailEdit" type="button">수정</button>
         <button class="btn" id="noticeDetailDelete" type="button">삭제</button>
       </div>
@@ -3901,6 +3902,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('noticeDetailDate').textContent=noticeDateText(n);
     $('noticeDetailContent').textContent=n.content||'';
     $('noticeDetailBtns').hidden=!canManageNotices();
+    $('noticeMarqueeBtn').textContent=n.marquee?'전광판 해제':'전광판 출력';
     $('noticeDetailStatus').textContent='';
     showNoticeView('detail');
   }
@@ -4038,6 +4040,18 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   });
   $('noticeDetailBack')?.addEventListener('click',()=>showNoticeView('list'));
   $('noticeEditorBack')?.addEventListener('click',()=>{ resetNoticeForm(); showNoticeView('list'); });
+  $('noticeMarqueeBtn')?.addEventListener('click',async()=>{
+    const id=currentNoticeId; if(id==null) return;
+    const status=$('noticeDetailStatus');
+    try{
+      status.textContent='전광판 지정 중…';
+      const target=notices.find(n=>String(n.id)===String(id));
+      const turnOn=!target?.marquee;
+      await saveNotices(notices.map(n=>({...n,marquee:turnOn&&String(n.id)===String(id)})));
+      openNoticeDetail(id);
+      status.textContent=turnOn?'전광판에 출력해요.':'전광판 출력을 해제했어요.';
+    }catch(e){ status.textContent=e.message; }
+  });
   $('noticeDetailEdit')?.addEventListener('click',()=>startEditNotice(currentNoticeId));
   $('noticeDetailDelete')?.addEventListener('click',()=>deleteNotice(currentNoticeId));
   (()=>{
