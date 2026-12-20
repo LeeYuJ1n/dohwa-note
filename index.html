@@ -4002,9 +4002,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const body=$('noticeBody'); if(!body) return;
     const strip=$('noticeStrip');
     if(strip){
-      strip.hidden=!notices.length&&!canManageNotices();
-      const latest=notices.find(n=>n.marquee)||notices[0];
-      const text=latest?`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`:'아직 공지가 없어요.';
+      strip.hidden=false;
+      const latest=notices.find(n=>n.marquee);
+      const text=latest?`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`:'공지사항이 없습니다';
       const box=$('noticeStripText');
       const stripKey=text+'|'+box.clientWidth;
       if(box.dataset.noticeStripKey!==stripKey){
@@ -4039,7 +4039,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     body.dataset.noticeListKey=listKey;
     if(noticeView==='list') showNoticeView('list');
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
-    body.innerHTML=notices.map(n=>`<button class="notice-item" type="button" data-notice-open="${escapeHtml(n.id)}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
+    body.innerHTML=notices.map(n=>`<button class="notice-item" type="button" data-notice-open="${escapeHtml(n.id)}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}${n.marquee?' <span class="notice-marquee-badge">📣 전광판</span>':''}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
     body.querySelectorAll('[data-notice-open]').forEach(b=>b.addEventListener('click',()=>openNoticeDetail(b.dataset.noticeOpen)));
   }
   function openNoticeDetail(id){
@@ -4365,8 +4365,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const files = [];
     for (const {photo, number} of targets) {
       const type = logoPhotoType(photo);
-      const ext = type === 'mp4' ? 'mp4' : type === 'gif' ? 'gif' : type === 'apng' ? 'apng' : (photo.blob?.type === 'image/png' ? 'png' : 'jpg');
       const blob = photo.blob || await (await fetch(logoPhotoSrc(photo))).blob();
+      const extByType = {'image/webp':'webp','image/png':'png','image/jpeg':'jpg','image/svg+xml':'svg','image/avif':'avif','image/heic':'heic','video/webm':'webm','video/mp4':'mp4'};
+      const ext = type === 'gif' ? 'gif' : type === 'apng' ? 'apng' : (extByType[blob.type] || 'jpg');
       files.push({name:`dohwa-note-${number}.${ext}`, blob});
     }
     const isMobile = document.body.classList.contains('actual-mobile') || matchMedia('(pointer:coarse)').matches;
@@ -4675,6 +4676,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let logoSelectedSlots = new Set();
   let logoSyncStatus = '';
   let logoPhotoUploading = false;
+  let logoUploadQueued = false;
+  let logoUploadQueuedAt = 0;
+  let logoRenderedPhotoKey = '';
   let logoFilters = new Set();
   let logoFilterOpen = false;
   let logoAlbumOpen = false;
@@ -4814,6 +4818,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
               if (el.tagName === 'VIDEO') el.poster = logoThumbCache.get(photo.id);
               else el.src = logoThumbCache.get(photo.id);
             });
+            const currentMain = visibleLogoPhotos()[logoPhotoIndex];
+            if (currentMain?.id === photo.id && !logoGridMode && !logoSlotMode && (logoPhotoImg.dataset.src || '').startsWith('data:image/gif')) setLogoMainImage(photo, logoThumbCache.get(photo.id));
           }
         } catch {}
         logoThumbPending.delete(photo.id);
@@ -4823,7 +4829,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
   }
   function logoDisplaySrc(photo,priority = false){
-    if (!photo?.blob || isLogoVideo(photo)) return logoPhotoSrc(photo);
+    if (!photo?.blob || isLogoVideo(photo) || photo.blob.type === 'image/gif' || photo.blob.type === 'image/apng') return logoPhotoSrc(photo);
     if (logoDisplayCache.has(photo.id)) return logoDisplayCache.get(photo.id);
     if (priority) logoThumbQueue.forEach(task => { if (task.photo.id === photo.id && task.tier > -1) task.tier = -1; });
     if (!logoDisplayPending.has(photo.id)) {
@@ -4919,6 +4925,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         navigator.vibrate?.(10);
       }
       event.preventDefault();
+      logoLongPressSuppressUntil = Date.now() + 600;
       drag.ghost.style.left = event.clientX + 'px';
       drag.ghost.style.top = event.clientY + 'px';
       const under = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('#logoPhotoGrid button[data-slot]');
@@ -4962,8 +4969,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function attachLogoImgRecovery(img, photo){
     if (img.tagName !== 'IMG') return;
     img.addEventListener('error', async () => {
-      if (img.dataset.recovering) return;
+      if (img.dataset.recovering || Number(img.dataset.recoveryAttempts || 0) >= 3) return;
       img.dataset.recovering = '1';
+      img.dataset.recoveryAttempts = String(Number(img.dataset.recoveryAttempts || 0) + 1);
       try {
         if (photo.id === 'default') { photo.src = 'logo-photo.svg?v=' + Date.now(); img.src = photo.src; return; }
         const token = localStorage.getItem('dohwa-note-github-token') || '';
@@ -4974,6 +4982,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         img.src = photo.url;
         saveLogoPhotosLocal(Date.now()).catch(() => {});
       } catch (error) { logoSyncStatus = `사진 복구 실패 (${error.message || error})`; const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus; }
+      finally { delete img.dataset.recovering; }
     });
   }
   function renderLogoGrid(){
@@ -4996,6 +5005,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           button.textContent = '+';
           button.setAttribute('aria-label', `${slot + 1}번 슬롯에 사진 추가`);
           button.addEventListener('click', async () => {
+            if (Date.now() < logoLongPressSuppressUntil) return;
             if (logoSelectedSlots.size) {
               const moving = [...logoSelectedSlots].sort((a,b) => a-b).map(index => logoSlots[index]);
               logoSelectedSlots.forEach(index => { logoSlots[index] = null; });
@@ -5022,7 +5032,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           const img = document.createElement(isLogoVideo(photo) ? 'video' : 'img');
           if (isLogoVideo(photo)) { img.loop = true; img.muted = true; img.playsInline = true; img.preload = 'none'; img.dataset.gridVideo = '1'; }
           img.dataset.photoId = photo.id; if (isLogoVideo(photo)) { img.poster = logoThumbSrc(photo); img.src = logoPhotoSrc(photo); } else img.src = logoThumbSrc(photo);
-      attachLogoImgRecovery(img, photo);
           attachLogoImgRecovery(img, photo);
           img.alt = `${slot + 1}번 슬롯 사진`;
           img.loading = 'lazy'; img.decoding = 'async';
@@ -5055,6 +5064,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       img.dataset.photoId = photo.id; if (isLogoVideo(photo)) { img.poster = logoThumbSrc(photo); img.src = logoPhotoSrc(photo); } else img.src = logoThumbSrc(photo);
       img.alt = `${index + 1}번째 사진`;
       img.loading = 'lazy'; img.decoding = 'async';
+      attachLogoImgRecovery(img, photo);
       button.appendChild(img);
       button.addEventListener('click', () => { if (Date.now() < logoLongPressSuppressUntil) return; logoPhotoIndex = index; logoGridMode = false; renderLogoPhoto(); });
       grid.appendChild(button);
@@ -5116,6 +5126,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           setLogoMainImage(photo,thumb);
         }
       }
+      if (logoPhotoImg.dataset.photoId !== photo.id) {
+        logoPhotoImg.dataset.photoId = photo.id;
+        logoPhotoImg.dataset.src = thumb;
+        logoPhotoImg.src = thumb;
+      }
       const src = logoDisplaySrc(photo,true);
       if (src !== thumb) setLogoMainImage(photo,src);
     }
@@ -5151,7 +5166,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('logoSyncStatus').textContent = logoSyncStatus;
     $('logoPhotoDelete').hidden = logoSlotMode ? !logoSelectedSlots.size : (!photo || logoGridMode);
     $('logoPhotoDeleteCount').textContent = logoSlotMode && logoSelectedSlots.size > 1 ? logoSelectedSlots.size : '';
-    resetLogoPhotoZoom();
+    const renderedKey = `${logoCollection}:${photo?.id || ''}:${logoGridMode}:${logoSlotMode}`;
+    if (renderedKey !== logoRenderedPhotoKey) { logoRenderedPhotoKey = renderedKey; resetLogoPhotoZoom(); }
   }
   function moveLogoPhoto(direction){
     const next = logoPhotoIndex + direction;
@@ -5237,7 +5253,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     logoCollection = logoAlbums[0].id;
     ensureLogoAlbum(logoCollection, logoAlbums[0].name);
     logoSlots = logoCollections[logoCollection];
-    logoPhotoIndex = 0; logoAlbumOpen = false;
+    logoPhotoIndex = 0; logoAlbumOpen = false; logoSelectedSlots.clear();
     const updatedAt = Date.now();
     await saveLogoPhotosLocal(updatedAt);
     renderLogoPhoto();
@@ -5281,7 +5297,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   async function countMediaCache(){
     const keys = await mediaCacheKeys();
-    return keys.length + logoThumbCache.size + logoDisplayCache.size;
+    const ids = new Set(keys.filter(key => key.startsWith('derived:v1:')));
+    logoThumbCache.forEach((url,id) => ids.add(`derived:v1:${id}:thumb`));
+    logoDisplayCache.forEach((url,id) => ids.add(`derived:v1:${id}:display`));
+    return ids.size + (keys.includes('logoThumbs') ? 1 : 0);
   }
   async function updateMediaCacheInfo(){
     const el = $('mediaCacheInfo');
@@ -5552,11 +5571,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   async function uploadLogoPhotos(updatedAt){
     const token = localStorage.getItem('dohwa-note-github-token') || '';
-    if (!token || logoPhotoUploading) return false;
+    if (!token) return false;
+    if (logoPhotoUploading) { logoUploadQueued = true; logoUploadQueuedAt = Math.max(logoUploadQueuedAt, updatedAt); return false; }
     logoPhotoUploading = true;
     try {
+      const serializeIds = slots => slots.map(photo => !photo ? null : {id:photo.id});
+      const snapshotAlbums = JSON.parse(JSON.stringify(logoAlbums));
+      const snapshotCollections = Object.fromEntries(Object.entries(logoCollections).map(([id,slots]) => [id, serializeIds(slots)]));
+      const snapshotPhotos = allLogoPhotos();
       const entries = [];
-      for (const photo of allLogoPhotos()) {
+      for (const photo of snapshotPhotos) {
         if (!photo || photo.id === 'default') continue;
         const path = `logo-photos/${photo.id}.json`;
         const exists = await fetch(`https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/${path}`,{
@@ -5575,19 +5599,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           entries.push({path, payload:JSON.stringify({dataUrl})});
         }
       }
-      const serializeIds = slots => slots.map(photo => !photo ? null : {id:photo.id});
-      const photos = serializeIds(logoCollections.main||[]);
-      const isegyePhotos = serializeIds(logoCollections.isegye||[]);
-      const extraPhotos = serializeIds(logoCollections.extra||[]);
-      const collections = Object.fromEntries(Object.entries(logoCollections).map(([id,slots]) => [id, serializeIds(slots)]));
-      entries.push({path:'logo-photo.json', payload:JSON.stringify({updatedAt, sparse:true, albums:logoAlbums, collections, photos, isegyePhotos, extraPhotos})});
+      entries.push({path:'logo-photo.json', payload:JSON.stringify({updatedAt, sparse:true, albums:snapshotAlbums, collections:snapshotCollections, photos:snapshotCollections.main||[], isegyePhotos:snapshotCollections.isegye||[], extraPhotos:snapshotCollections.extra||[]})});
       logoSyncStatus = `사진 동기화 업로드 중 · 0 / ${entries.length}`;
       renderLogoPhoto();
       const response = await putSyncFiles(entries, token, (done, total) => {
         logoSyncStatus = `사진 동기화 업로드 중 · ${done} / ${total}`;
         const el = $('logoSyncStatus'); if (el) el.textContent = logoSyncStatus;
       });
-      if (response.ok) { logoSyncStatus = `사진 동기화 업로드 완료 · ${allLogoPhotos().length}장`; }
+      if (response.ok) { logoSyncStatus = `사진 동기화 업로드 완료 · ${snapshotPhotos.length}장`; }
       else {
         const detail = await response.clone().json().catch(() => ({}));
         logoSyncStatus = `사진 동기화 업로드 실패 (${response.status} ${response.syncStep || ''} ${detail.message || ''}) · 눌러서 재시도`;
@@ -5600,13 +5619,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       return false;
     } finally {
       logoPhotoUploading = false;
+      if (logoUploadQueued) { const queuedAt = logoUploadQueuedAt; logoUploadQueued = false; logoUploadQueuedAt = 0; setTimeout(() => uploadLogoPhotos(queuedAt).catch(() => {}), 300); }
       if (typeof syncNow === 'function') setTimeout(() => syncNow(true), 300);
     }
   }
   let logoPhotoCheckedAt = 0;
   async function downloadLogoPhoto(){
     const token = localStorage.getItem('dohwa-note-github-token') || '';
-    if (!token || Date.now() - logoPhotoCheckedAt < 2000) return;
+    if (!token || logoPhotoUploading || Date.now() - logoPhotoCheckedAt < 2000) return;
     logoPhotoCheckedAt = Date.now();
     try {
       const response = await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note-data/contents/logo-photo.json',{
@@ -5726,11 +5746,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     context.drawImage(bitmap,0,0,canvas.width,canvas.height);
     return new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',0.92));
   }
-  $('logoPhotoChange').addEventListener('click', () => $('logoPhotoFile').click());
+  $('logoPhotoChange').addEventListener('click', () => { logoAddSlotIndex = null; $('logoPhotoFile').click(); });
   $('logoPhotoFile').addEventListener('change', async event => {
     let files = [...event.target.files];
     event.target.value = '';
-    if (!files.length) return;
+    if (!files.length) { logoAddSlotIndex = null; return; }
     const remaining = logoSlots.filter(slot => !slot).length;
     if (remaining <= 0) { alert(`사진은 최대 ${LOGO_PHOTO_MAX}장까지 등록할 수 있어요.`); return; }
     if (files.length > remaining) {
@@ -5738,17 +5758,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       files = files.slice(0, remaining);
     }
     try {
+      const prepared = [];
+      for (const file of files) prepared.push(await prepareLogoPhoto(file));
       let targetSlot = logoAddSlotIndex;
       let firstAddedSlot = -1;
-      for (const file of files) {
+      for (const blob of prepared) {
         if (targetSlot === null || logoSlots[targetSlot]) targetSlot = logoSlots.findIndex(slot => !slot);
         if (targetSlot < 0) break;
-        const blob = await prepareLogoPhoto(file);
         logoSlots[targetSlot] = {id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`, blob};
         if (firstAddedSlot < 0) firstAddedSlot = targetSlot;
         targetSlot = null;
       }
-      logoAddSlotIndex = null;
       const firstAddedIndex = filledLogoPhotos().indexOf(logoSlots[firstAddedSlot]);
       logoPhotoIndex = firstAddedIndex;
       const updatedAt = Date.now();
@@ -5757,6 +5777,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       preloadLogoMedia();
       uploadLogoPhotos(updatedAt).catch(() => {});
     } catch { alert('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해주세요.'); }
+    finally { logoAddSlotIndex = null; }
   });
   $('logoPhotoDelete').addEventListener('click', async () => {
     if (!filledLogoPhotos().length) return;
@@ -5795,11 +5816,23 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     return {
       odometer:Number.isFinite(Number(source.odometer)) && source.odometer !== null && source.odometer !== '' ? Number(source.odometer) : null,
       odometerUpdatedAt:Number(source.odometerUpdatedAt || 0),
-      records:(Array.isArray(source.records) ? source.records : []).filter(record => record && record.id && record.date).map(record => ({
-        id:String(record.id), date:String(record.date), distanceKm:Number(record.distanceKm || 0),
-        efficiencyKmL:Number(record.efficiencyKmL || 0), updatedAt:Number(record.updatedAt || 0),
-        deletedAt:record.deletedAt ? Number(record.deletedAt) : null
-      })).sort((a,b)=>a.date.localeCompare(b.date) || a.id.localeCompare(b.id)),
+      records:(() => {
+        const list = (Array.isArray(source.records) ? source.records : []).filter(record => record && record.id && record.date).map(record => ({
+          id:String(record.id), date:String(record.date), distanceKm:Number(record.distanceKm || 0),
+          efficiencyKmL:Number(record.efficiencyKmL || 0), updatedAt:Number(record.updatedAt || 0),
+          deletedAt:record.deletedAt ? Number(record.deletedAt) : null
+        })).sort((a,b)=>a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+        const winnerByDate = new Map();
+        list.filter(record => !record.deletedAt).forEach(record => {
+          const winner = winnerByDate.get(record.date);
+          if (!winner || record.updatedAt >= winner.updatedAt) winnerByDate.set(record.date, record);
+        });
+        list.forEach(record => {
+          const winner = winnerByDate.get(record.date);
+          if (!record.deletedAt && winner && winner !== record) { record.deletedAt = Math.max(winner.updatedAt, record.updatedAt); record.updatedAt = record.deletedAt; }
+        });
+        return list;
+      })(),
       resetSchedule:{
         enabled:!!source.resetSchedule?.enabled,
         weekday:Number.isInteger(Number(source.resetSchedule?.weekday)) ? Math.min(6,Math.max(0,Number(source.resetSchedule.weekday))) : 2,
@@ -6021,11 +6054,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
             item.style.transform = shift ? `translateY(${shift}px)` : '';
           });
         };
-        const finish = () => {
+        const finish = event => {
           handle.removeEventListener('pointermove', move);
           handle.removeEventListener('pointerup', finish);
           handle.removeEventListener('pointercancel', finish);
-          if (targetIndex !== startIndex) {
+          if (event.type === 'pointerup' && targetIndex !== startIndex) {
             const [moved] = nmaxOrderDraft.splice(startIndex,1);
             nmaxOrderDraft.splice(targetIndex,0,moved);
           }
