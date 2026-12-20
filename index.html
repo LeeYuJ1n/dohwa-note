@@ -86,6 +86,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .notice-item:last-child{border-bottom:0}
   .notice-pill{flex:0 0 auto;margin-top:2px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);background:var(--card)}
   .notice-item-main{flex:1;min-width:0}
+  .notice-marquee-badge{display:inline-block;vertical-align:middle;font-size:11px;font-weight:800;color:#fff;background:#7c5cff;border-radius:999px;padding:2px 8px;margin-left:4px}
   .notice-item h3{margin:0 0 6px;font-size:16px;font-weight:600;line-height:1.45;word-break:keep-all}
   .notice-item time{color:var(--muted);font-size:13px}
   .notice-detail h3{margin:0 0 6px;font-size:19px;line-height:1.4}
@@ -3879,25 +3880,33 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const body=$('noticeBody'); if(!body) return;
     const strip=$('noticeStrip');
     if(strip){
-      strip.hidden=!notices.length&&!canManageNotices();
-      const latest=notices[0];
-      const text=latest?`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`:'아직 공지가 없어요.';
+      const latest=notices.find(n=>n.marquee);
+      strip.hidden=!latest;
       const box=$('noticeStripText');
-      box.innerHTML=`<span class="notice-marquee">${escapeHtml(text)}</span>`;
-      requestAnimationFrame(()=>{
-        const inner=box.querySelector('.notice-marquee'); if(!inner) return;
-        if(inner.scrollWidth>box.clientWidth+4){
-          const shift=box.clientWidth-inner.scrollWidth-2;
-          inner.style.setProperty('--marquee-shift',shift+'px');
-          inner.style.setProperty('--marquee-dur',Math.max(7,Math.abs(shift)/42+3)+'s');
-          inner.classList.add('run');
+      if(latest){
+        const text=`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`;
+        if(box.dataset.marqueeText!==text){
+          box.dataset.marqueeText=text;
+          box.innerHTML=`<span class="notice-marquee">${escapeHtml(text)}</span>`;
+          requestAnimationFrame(()=>{
+            const inner=box.querySelector('.notice-marquee'); if(!inner) return;
+            if(inner.scrollWidth>box.clientWidth+4){
+              const shift=box.clientWidth-inner.scrollWidth-2;
+              inner.style.setProperty('--marquee-shift',shift+'px');
+              inner.style.setProperty('--marquee-dur',Math.max(7,Math.abs(shift)/42+3)+'s');
+              inner.classList.add('run');
+            }
+          });
         }
-      });
+      } else {
+        box.dataset.marqueeText='';
+        box.innerHTML='<span class="notice-marquee"></span>';
+      }
     }
     updateNoticeBadge();
     if(noticeView==='list') showNoticeView('list');
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
-    body.innerHTML=notices.map(n=>`<button class="notice-item" type="button" data-notice-open="${n.id}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
+    body.innerHTML=notices.map(n=>`<button class="notice-item" type="button" data-notice-open="${n.id}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}${n.marquee?' <span class="notice-marquee-badge">📣 전광판</span>':''}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
     body.querySelectorAll('[data-notice-open]').forEach(b=>b.addEventListener('click',()=>openNoticeDetail(b.dataset.noticeOpen)));
   }
   function openNoticeDetail(id){
