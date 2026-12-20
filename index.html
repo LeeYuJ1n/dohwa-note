@@ -3978,21 +3978,19 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(name!==old&&noticeCategories.includes(name)){ status.textContent='이미 있는 분류예요.'; return; }
       try{
         status.textContent='수정 중…';
-        await fetchNotices();
         const cats=noticeCategories.map((c,j)=>j===i?name:c);
         await saveNotices(notices.map(n=>(n.category||'공지')===old?{...n,category:name}:n),cats);
         renderNoticeCats(); status.textContent='수정했어요.';
       }catch(e){ status.textContent=e.message; }
     }));
     $('noticeCatList').querySelectorAll('[data-cat-del]').forEach(b=>b.addEventListener('click',async()=>{
-      if(Date.now()-noticeCatRenderedAt<900) return;
+      if(Date.now()-noticeCatRenderedAt<350) return;
       b.blur();
       const i=Number(b.dataset.catDel), old=noticeCategories[i], status=$('noticeCatStatus');
       if(noticeCategories.length<=1){ status.textContent='분류는 최소 1개가 필요해요.'; return; }
       if(!confirm(`'${old}' 분류를 삭제할까요? 이 분류의 공지는 다른 분류로 옮겨져요.`)) return;
       try{
         status.textContent='삭제 중…';
-        await fetchNotices();
         const cats=noticeCategories.filter((c,j)=>j!==i);
         await saveNotices(notices.map(n=>(n.category||'공지')===old?{...n,category:cats[0]}:n),cats);
         renderNoticeCats(); status.textContent='삭제했어요.';
@@ -4007,7 +4005,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(noticeCategories.includes(name)){ status.textContent='이미 있는 분류예요.'; return; }
     try{
       status.textContent='추가 중…';
-      await fetchNotices();
       await saveNotices(notices,[...noticeCategories,name]);
       $('noticeCatNewInput').value='';
       renderNoticeCats(); status.textContent='추가했어요.';
