@@ -3923,14 +3923,19 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const token=localStorage.getItem('dohwa-note-notice-token')||'';
     if(!token) throw new Error('공지 토큰이 등록되어 있지 않아요. 설정 → 🔐 관리자 모드 → 공지 토큰에서 등록해주세요.');
     const headers={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'};
-    const cur=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers});
-    const sha=cur.ok?(await cur.json()).sha:undefined;
     const content=btoa(unescape(encodeURIComponent(JSON.stringify({categories:cats||noticeCategories,notices:next},null,2))));
-    const res=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json',{
-      method:'PUT',headers:{...headers,'Content-Type':'application/json'},
-      body:JSON.stringify({message:'공지사항 업데이트',content,branch:'main',...(sha?{sha}:{})})
-    });
-    if(!res.ok) throw new Error(res.status===401||res.status===403?'토큰 권한을 확인해주세요.':`GitHub 오류 ${res.status}`);
+    let res;
+    for(let attempt=0;attempt<4;attempt++){
+      const cur=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers,cache:'no-store'});
+      const sha=cur.ok?(await cur.json()).sha:undefined;
+      res=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json',{
+        method:'PUT',headers:{...headers,'Content-Type':'application/json'},
+        body:JSON.stringify({message:'공지사항 업데이트',content,branch:'main',...(sha?{sha}:{})})
+      });
+      if(res.ok||res.status!==409) break;
+      await new Promise(r=>setTimeout(r,600*(attempt+1)));
+    }
+    if(!res.ok) throw new Error(res.status===401||res.status===403?'토큰 권한을 확인해주세요.':res.status===409?'다른 변경과 겹쳤어요. 잠시 뒤 다시 눌러주세요.':`GitHub 오류 ${res.status}`);
     notices=next; if(cats) noticeCategories=cats; renderNotices();
   }
   function fillNoticeCategories(selected){
