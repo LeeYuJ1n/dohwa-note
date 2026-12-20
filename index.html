@@ -1622,6 +1622,21 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <span></span>
         </label>
       </div>
+      <div class="setting-row" style="display:block">
+        <div>
+          <h3>공지 토큰</h3>
+          <p>공지사항 작성·수정·삭제용 토큰이에요. 한 번만 등록하면 돼요.</p>
+        </div>
+        <div class="sync-row" id="noticeTokenRow">
+          <input id="noticeTokenInput" type="password" autocomplete="off" placeholder="공지용 GitHub 토큰">
+          <button class="primary" id="noticeTokenSave" type="button">등록</button>
+        </div>
+        <div id="noticeTokenSaved" hidden style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <span>🔑 토큰 등록됨</span>
+          <button class="btn" id="noticeTokenChange" type="button">변경</button>
+        </div>
+        <div class="notice-status" id="noticeTokenStatus"></div>
+      </div>
       <div class="setting-row">
         <div>
           <h3>NMAX 메뉴</h3>
@@ -1944,14 +1959,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <h3>공지 작성 (관리자)</h3>
       <input id="noticeTitleInput" type="text" placeholder="제목" maxlength="100">
       <textarea id="noticeContentInput" placeholder="내용"></textarea>
-      <div id="noticeTokenRow">
-        <input id="noticeTokenInput" type="password" placeholder="공지용 GitHub 토큰 (한 번만 등록하면 돼요)" autocomplete="off">
-        <button class="btn" id="noticeTokenSave" type="button">토큰 등록</button>
-      </div>
-      <div id="noticeTokenSaved" hidden style="display:flex;align-items:center;gap:8px">
-        <span>🔑 토큰 등록됨</span>
-        <button class="btn" id="noticeTokenChange" type="button">변경</button>
-      </div>
+      <div class="notice-status" id="noticeTokenHint" hidden>공지 토큰이 없어요. 설정 → 🔐 관리자 모드 → 공지 토큰에서 한 번만 등록해주세요.</div>
       <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
       <div class="notice-status" id="noticeStatus"></div>
     </div>
@@ -3809,6 +3817,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   $('noticeStrip')?.addEventListener('click',async()=>{
     refreshNoticeTokenUI();
+    $('noticeForm').hidden=true; resetNoticeForm();
     const dialog=$('noticeDialog');
     if(!dialog.open) dialog.showModal();
     await fetchNotices();
@@ -3825,9 +3834,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('noticeTokenRow').hidden=saved;
     $('noticeTokenSaved').hidden=!saved;
     $('noticeTokenSaved').style.display=saved?'flex':'none';
+    const hint=$('noticeTokenHint'); if(hint) hint.hidden=saved;
   }
   $('noticeTokenSave')?.addEventListener('click',()=>{
-    const token=$('noticeTokenInput').value.trim(), status=$('noticeStatus');
+    const token=$('noticeTokenInput').value.trim(), status=$('noticeTokenStatus');
     if(!token){ status.textContent='토큰을 붙여넣어주세요.'; return; }
     localStorage.setItem('dohwa-note-notice-token',token);
     $('noticeTokenInput').value='';
@@ -3843,7 +3853,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   window.__noticeRefresh=()=>{ renderNotices(); };
   $('noticeSubmit')?.addEventListener('click',async()=>{
     const title=$('noticeTitleInput').value.trim(), content=$('noticeContentInput').value.trim();
-    const token=$('noticeTokenInput').value.trim(), status=$('noticeStatus');
+    const token=$('noticeTokenInput').value.trim(), status=$('noticeTokenStatus');
     if(token) localStorage.setItem('dohwa-note-notice-token',token);
     if(!title||!content){ status.textContent='제목과 내용을 입력해주세요.'; return; }
     status.textContent=editingNoticeId?'수정 중…':'등록 중…';
@@ -3854,13 +3864,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       }else{
         await saveNotices([{id:Date.now(),title,content,createdAt:Date.now()},...notices]);
       }
-      $('noticeTitleInput').value=''; $('noticeContentInput').value=''; $('noticeTokenInput').value='';
+      $('noticeTitleInput').value=''; $('noticeContentInput').value='';
       localStorage.setItem('dohwa-note-notice-seen',String(Date.now())); updateNoticeBadge();
       status.textContent=(editingNoticeId?'수정했어요.':'등록했어요.')+' 다른 사람 화면에는 보통 30초 안에 떠요.';
       resetNoticeForm(); refreshNoticeTokenUI();
       setTimeout(()=>{ $('noticeForm').hidden=true; },800);
     }catch(e){ status.textContent=e.message; }
   });
+  refreshNoticeTokenUI();
   fetchNotices();
   setInterval(()=>{ if(!document.hidden) fetchNotices(); },30000);
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
