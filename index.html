@@ -3966,7 +3966,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       $('noticeListStatus').textContent='삭제했어요.';
     }catch(e){ status.textContent=e.message; }
   }
+  let noticeCatRenderedAt=0;
   function renderNoticeCats(){
+    noticeCatRenderedAt=Date.now();
     $('noticeCatList').innerHTML=noticeCategories.map((c,i)=>`<div class="notice-cat-row"><input type="text" value="${escapeHtml(c)}" maxlength="10" data-cat-input="${i}"><button class="btn" type="button" data-cat-save="${i}">수정</button><button class="btn" type="button" data-cat-del="${i}">삭제</button></div>`).join('');
     $('noticeCatList').querySelectorAll('[data-cat-save]').forEach(b=>b.addEventListener('click',async()=>{
       const i=Number(b.dataset.catSave), old=noticeCategories[i];
@@ -3983,6 +3985,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       }catch(e){ status.textContent=e.message; }
     }));
     $('noticeCatList').querySelectorAll('[data-cat-del]').forEach(b=>b.addEventListener('click',async()=>{
+      if(Date.now()-noticeCatRenderedAt<900) return;
+      b.blur();
       const i=Number(b.dataset.catDel), old=noticeCategories[i], status=$('noticeCatStatus');
       if(noticeCategories.length<=1){ status.textContent='분류는 최소 1개가 필요해요.'; return; }
       if(!confirm(`'${old}' 분류를 삭제할까요? 이 분류의 공지는 다른 분류로 옮겨져요.`)) return;
@@ -4019,7 +4023,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     localStorage.setItem('dohwa-note-notice-seen',String(Date.now()));
     updateNoticeBadge();
   });
-  $('noticeClose')?.addEventListener('click',()=>$('noticeDialog').close());
+  $('noticeClose')?.addEventListener('click',e=>{ e.stopPropagation(); $('noticeDialog').close(); });
   $('noticeWriteBtn')?.addEventListener('click',()=>{
     resetNoticeForm();
     fillNoticeCategories('공지');
