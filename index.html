@@ -1730,7 +1730,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <h3>초기화</h3>
       <p>삭제한 내용은 되돌릴 수 없어요. 필요한 경우 먼저 백업해주세요.</p>
       <div class="reset-list">
-        <div class="reset-row"><div><h4>전체 초기화</h4><p>모든 내용 삭제</p></div><button class="reset-btn" type="button" data-reset="all">초기화</button></div>
+        <div class="reset-row"><div><h4>전체 초기화</h4><p>모든 메모 삭제</p></div><button class="reset-btn" type="button" data-reset="all">초기화</button></div>
         <div class="reset-row"><div><h4>반복 일정 초기화</h4><p>반복 일정만 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="repeat">초기화</button></div>
         <div class="reset-row"><div><h4>일반 초기화</h4><p>반복 일정만 남기고 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="general">초기화</button></div>
         <div class="reset-row"><div><h4>수입 내역 초기화</h4><p>수입 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="income">초기화</button></div>
@@ -2104,6 +2104,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const memoSnapshot = memo => JSON.stringify({...memo, updatedAt:0});
   let lastMemoSnapshots = new Map();
   function rememberSnapshots(){ lastMemoSnapshots = new Map(memos.map(m => [m.id, memoSnapshot(m)])); }
+  rememberSnapshots();
   function save(){
     const now = Date.now();
     memos.forEach(memo => {
@@ -2902,8 +2903,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('fieldIncome').value = memo?.income ? Number(memo.income).toLocaleString('ko-KR') : '';
     $('fieldExpense').value = memo?.expense ? Number(memo.expense).toLocaleString('ko-KR') : '';
     updateMoneyLabels();
-    $('fieldIncomeCategory').value = memo?.incomeCategory || '';
-    $('fieldExpenseCategory').value = memo?.expenseCategory || '';
+    const defaultCategoryPath=kind=>{ for(const parent of categories[kind]||[]){ if(parent.isDefault) return parent.name; for(const child of parent.children||[]) if(child.isDefault) return `${parent.name} > ${child.name}`; } return ''; };
+    $('fieldIncomeCategory').value = memo?.incomeCategory || (memo?'':defaultCategoryPath('income'));
+    $('fieldExpenseCategory').value = memo?.expenseCategory || (memo?'':defaultCategoryPath('expense'));
     updateCategoryButtons();
     $('fieldRepeat').value = memo?.repeat || 'none';
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
@@ -2961,6 +2963,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const previousDate = existing?.date;
     const repeat = $('fieldRepeat').value;
     const date = $('fieldDate').value;
+    if (!$('fieldTitle').value.trim()) { alert('제목을 입력해주세요.'); return; }
+    if (repeat !== 'none' && $('fieldRepeatEnd').value && $('fieldRepeatEnd').value < date) { alert('반복 종료일이 시작일보다 빠를 수 없어요.'); return; }
     const doneChecked = $('fieldDone').checked;
     const memo = {
       id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
@@ -3203,7 +3207,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data)) throw new Error('형식 오류');
       if (!confirm('현재 메모를 백업 파일 내용으로 바꿀까요?')) return;
-      memos = data.map(m=>({...m,deletedAt:null,updatedAt:Date.now()})); rememberSnapshots(); save(); render(); alert('백업을 불러왔어요.');
+      memos = data.filter(m=>m&&m.id&&m.date&&typeof m.title==='string').map(m=>({...m,updatedAt:Date.now()})); rememberSnapshots(); save(); render(); alert('백업을 불러왔어요.');
     } catch { alert('백업 파일을 읽을 수 없어요.'); }
     e.target.value = '';
   });
@@ -3494,7 +3498,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const unlockToggle=$('themeUnlockToggle'); if(unlockToggle) unlockToggle.checked=themeUnlock;
     updateSeasonalThemeAvailability();
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
-    if (!themeUnlockActive()) { document.documentElement.classList.remove('bunny-mode'); if (document.documentElement.classList.contains('cyber-mode')) { document.documentElement.classList.remove('cyber-mode','dark-mode'); try { localStorage.setItem('dohwa-note-theme','light'); } catch {} } }
+    if (!themeUnlockActive()) { if(document.documentElement.classList.contains('bunny-mode')){ document.documentElement.classList.remove('bunny-mode'); try { localStorage.setItem('dohwa-note-theme','light'); } catch {} } if (document.documentElement.classList.contains('cyber-mode')) { document.documentElement.classList.remove('cyber-mode','dark-mode'); try { localStorage.setItem('dohwa-note-theme','light'); } catch {} } }
     const bunny = !seasonal && themeUnlockActive() && document.documentElement.classList.contains('bunny-mode');
     const bunnyBtn=$('themeBunny'); if(bunnyBtn){bunnyBtn.disabled=!themeUnlockActive();bunnyBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));bunnyBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';bunnyBtn.querySelector('span').textContent=themeUnlockActive()?'🐰 바니':'🔒 바니';}
     const cyber = !seasonal && !bunny && themeUnlockActive() && document.documentElement.classList.contains('cyber-mode');
@@ -3517,14 +3521,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const current=$('themeCurrent');
     if(current) current.textContent = seasonal ? `${seasonal.icon} ${seasonal.label}` : cyber ? '🤖 사이버틱' : dark ? '🌙 어두운' : bunny ? '🐰 바니' : '☀️ 밝은';
   }
-  function setTheme(theme){
+  function setTheme(theme,save=true){
     if ((theme === 'bunny' || theme === 'cyber') && !themeUnlockActive()) return; // 바니 테마는 관리자 모드에서만
     if (SEASONAL_THEMES.some(item => item.id === theme) && seasonalThemeState(theme).locked) { updateSeasonalThemeAvailability(); return; }
     document.documentElement.classList.toggle('dark-mode', theme === 'dark' || theme === 'cyber');
     document.documentElement.classList.toggle('cyber-mode', theme === 'cyber');
     document.documentElement.classList.toggle('bunny-mode', theme === 'bunny');
     for (const item of SEASONAL_THEMES) document.documentElement.classList.toggle(item.id + '-mode', theme === item.id);
-    try { localStorage.setItem('dohwa-note-theme', theme); } catch {}
+    if(save) try { localStorage.setItem('dohwa-note-theme', theme); } catch {}
     applyTheme();
     const list = $('themeList');
     if (list) list.hidden = true;
@@ -3543,7 +3547,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('themeChristmas').addEventListener('click', () => setTheme('christmas'));
   applyTheme();
   const themePreview=new URLSearchParams(location.search).get('theme');
-  if(['light','dark','bunny','cyber','christmas'].includes(themePreview)) setTheme(themePreview);
+  if(['light','dark','bunny','cyber','christmas'].includes(themePreview)) setTheme(themePreview,false);
   setInterval(applyTheme, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 
@@ -3810,7 +3814,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       body.innerHTML='<div class="forecast-loading">날씨를 불러오지 못했어요. 잠시 뒤 다시 눌러주세요.</div>';
     }
   }
-  $('forecastBtn')?.addEventListener('click',openForecast);
+  $('forecastBtn')?.addEventListener('click',()=>openForecast());
   $('forecastClose')?.addEventListener('click',()=>$('forecastDialog').close());
   const REGION_PRESETS=[['의정부',37.7381,127.0337],['서울',37.5665,126.978],['인천',37.4563,126.7052],['수원',37.2636,127.0286],['성남',37.4201,127.1265],['고양',37.6584,126.832],['용인',37.2411,127.1776],['양주',37.7853,127.0458],['남양주',37.636,127.2165],['파주',37.7599,126.78],['부산',35.1796,129.0756],['대구',35.8714,128.6014],['광주',35.1595,126.8526],['대전',36.3504,127.3845],['울산',35.5384,129.3114],['세종',36.48,127.289],['제주',33.4996,126.5312],['강릉',37.7519,128.8761],['전주',35.8242,127.148],['청주',36.6424,127.489],['천안',36.8151,127.1139],['포항',36.019,129.3435],['창원',35.228,128.6811]];
   const regionChips=$('forecastRegionChips');
@@ -3867,6 +3871,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function noticeDateText(n){
     const d=new Date(n.createdAt);
+    if(isNaN(d)) return '';
     const pad=v=>String(v).padStart(2,'0');
     return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   }
@@ -3976,8 +3981,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function renderNoticeCats(){
     noticeCatRenderedAt=Date.now();
     $('noticeCatList').innerHTML=noticeCategories.map((c,i)=>`<div class="notice-cat-row"><input type="text" value="${escapeHtml(c)}" maxlength="10" data-cat-input="${i}"><button class="btn" type="button" data-cat-save="${i}">수정</button><button class="btn" type="button" data-cat-del="${i}">삭제</button></div>`).join('');
-    $('noticeCatList').querySelectorAll('[data-cat-save]').forEach(b=>b.addEventListener('click',async()=>{
-      if(!noticeCatPress||noticeCatPress.el!==b||Date.now()-noticeCatPress.at>1500) return;
+    $('noticeCatList').querySelectorAll('[data-cat-save]').forEach(b=>b.addEventListener('click',async(e)=>{
+      if(e.detail!==0 && (!noticeCatPress||noticeCatPress.el!==b||Date.now()-noticeCatPress.at>1500)) return;
       noticeCatPress=null;
       const i=Number(b.dataset.catSave), old=noticeCategories[i];
       const name=$('noticeCatList').querySelector(`[data-cat-input="${i}"]`).value.trim();
@@ -3991,8 +3996,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         renderNoticeCats(); status.textContent='수정했어요.';
       }catch(e){ status.textContent=e.message; }
     }));
-    $('noticeCatList').querySelectorAll('[data-cat-del]').forEach(b=>b.addEventListener('click',async()=>{
-      if(!noticeCatPress||noticeCatPress.el!==b||Date.now()-noticeCatPress.at>1500) return;
+    $('noticeCatList').querySelectorAll('[data-cat-del]').forEach(b=>b.addEventListener('click',async(e)=>{
+      if(e.detail!==0 && (!noticeCatPress||noticeCatPress.el!==b||Date.now()-noticeCatPress.at>1500)) return;
       noticeCatPress=null;
       b.blur();
       const i=Number(b.dataset.catDel), old=noticeCategories[i], status=$('noticeCatStatus');
@@ -4111,7 +4116,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('noticeTokenInput')?.focus();
   });
   window.__noticeRefresh=()=>{ renderNotices(); };
+  let noticeSaving=false;
   $('noticeSubmit')?.addEventListener('click',async()=>{
+    if(noticeSaving) return; noticeSaving=true; $('noticeSubmit').disabled=true;
+    try{ await noticeSubmitInner(); } finally { noticeSaving=false; $('noticeSubmit').disabled=false; }
+  });
+  async function noticeSubmitInner(){
     const title=$('noticeTitleInput').value.trim(), content=$('noticeContentInput').value.trim();
     const status=$('noticeStatus');
     if(!title||!content){ status.textContent='제목과 내용을 입력해주세요.'; return; }
@@ -4130,7 +4140,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       showNoticeView('list');
       $('noticeListStatus').textContent=(wasEdit?'수정했어요.':'등록했어요.')+' 다른 사람 화면에는 보통 30초 안에 떠요.';
     }catch(e){ status.textContent=e.message; }
-  });
+  }
   refreshNoticeTokenUI();
   fetchNotices();
   setInterval(()=>{ if(!document.hidden) fetchNotices(); },30000);
@@ -5126,9 +5136,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   async function saveLogoPhotosLocal(updatedAt){
     const db = await logoPhotoDb();
     const serializeSlots = slots => slots.map(photo => !photo ? null : (photo.id === 'default' ? {id:'default'} : {id:photo.id, blob:photo.blob}));
-    const added = serializeSlots(logoCollections.main);
-    const isegyeAdded = serializeSlots(logoCollections.isegye);
-    const extraAdded = serializeSlots(logoCollections.extra);
+    const added = serializeSlots(logoCollections.main||[]);
+    const isegyeAdded = serializeSlots(logoCollections.isegye||[]);
+    const extraAdded = serializeSlots(logoCollections.extra||[]);
     const collections = Object.fromEntries(Object.entries(logoCollections).map(([id,slots]) => [id, serializeSlots(slots)]));
     await new Promise((resolve,reject) => {
       const tx = db.transaction('files','readwrite');
@@ -5388,9 +5398,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         }
       }
       const serializeIds = slots => slots.map(photo => !photo ? null : {id:photo.id});
-      const photos = serializeIds(logoCollections.main);
-      const isegyePhotos = serializeIds(logoCollections.isegye);
-      const extraPhotos = serializeIds(logoCollections.extra);
+      const photos = serializeIds(logoCollections.main||[]);
+      const isegyePhotos = serializeIds(logoCollections.isegye||[]);
+      const extraPhotos = serializeIds(logoCollections.extra||[]);
       const collections = Object.fromEntries(Object.entries(logoCollections).map(([id,slots]) => [id, serializeIds(slots)]));
       entries.push({path:'logo-photo.json', payload:JSON.stringify({updatedAt, sparse:true, albums:logoAlbums, collections, photos, isegyePhotos, extraPhotos})});
       logoSyncStatus = `사진 동기화 업로드 중 · 0 / ${entries.length}`;
@@ -5708,7 +5718,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const totalDistance = weekly.reduce((sum,record)=>sum+record.distanceKm,0);
     const fuelUsed = weekly.filter(record=>record.efficiencyKmL>0).reduce((sum,record)=>sum+record.distanceKm/record.efficiencyKmL,0);
     const averageDistance = weekly.length ? totalDistance / weekly.length : 0;
-    const averageEfficiency = fuelUsed ? totalDistance / fuelUsed : 0;
+    const fuelDistance = weekly.filter(record=>record.efficiencyKmL>0).reduce((sum,record)=>sum+record.distanceKm,0);
+    const averageEfficiency = fuelUsed ? fuelDistance / fuelUsed : 0;
     $('nmaxWeeklyDistance').textContent = formatNmaxNumber(averageDistance,1);
     $('nmaxWeeklyEfficiency').textContent = formatNmaxNumber(averageEfficiency,1);
     $('nmaxWeeklyRange').textContent = `${start.getMonth()+1}/${start.getDate()} ~ ${end.getMonth()+1}/${end.getDate()} · ${weekly.length}일 기록`;
@@ -6101,7 +6112,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         themeUnlockUpdatedAt:Number(remoteSettings.themeUnlockUpdatedAt || 0),
         nmaxPasswordHash:typeof remoteSettings.nmaxPasswordHash === 'string' && remoteSettings.nmaxPasswordHash ? remoteSettings.nmaxPasswordHash : DEFAULT_NMAX_MENU_PASSWORD_HASH,
         nmaxPasswordHashUpdatedAt:Number(remoteSettings.nmaxPasswordHashUpdatedAt || 0),
-        categories:remoteSettings.categories && typeof remoteSettings.categories==='object' ? remoteSettings.categories : null,
+        categories:remoteSettings.categories && Array.isArray(remoteSettings.categories.income) && Array.isArray(remoteSettings.categories.expense) ? {income:remoteSettings.categories.income.map(c=>({...c,children:Array.isArray(c.children)?c.children:[]})),expense:remoteSettings.categories.expense.map(c=>({...c,children:Array.isArray(c.children)?c.children:[]}))} : null,
         categoriesUpdatedAt:Number(remoteSettings.categoriesUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
@@ -6109,7 +6120,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if (normalizedRemoteSettings) {
         ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
-          if (normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
+          if (normalizedRemoteSettings[key]!==null && normalizedRemoteSettings[key]!==undefined && normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
             mergedSettings[timeKey] = normalizedRemoteSettings[timeKey];
           }
@@ -6140,6 +6151,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         applyWeatherFx();
         applyFont();
         applyWeatherRegion();
+        forecastCache=null;
         weatherFetch();
         applyNmaxMenu();
         applyCurrencyUnit();
