@@ -106,7 +106,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .notice-strip-text{overflow:hidden}
   .notice-marquee{display:inline-block;white-space:nowrap;will-change:transform}
   .notice-marquee.run{animation:noticeMarquee var(--marquee-dur,12s) linear infinite}
-  @keyframes noticeMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes noticeMarquee{0%,12%{transform:translateX(0)}82%,100%{transform:translateX(var(--marquee-shift,0px))}}
+  html.cyber-mode .brand-logo{animation:cyberLogoGlitch 2.8s steps(1,end) infinite;filter:drop-shadow(2px 0 rgba(0,229,255,.75)) drop-shadow(-2px 0 rgba(255,0,200,.75))}
+  @keyframes cyberLogoGlitch{
+    0%,86%,100%{transform:translate(0,0) skewX(0);opacity:1}
+    87%{transform:translate(-3px,1px) skewX(-6deg);opacity:.75}
+    88%{transform:translate(3px,-1px) skewX(5deg);opacity:1}
+    89%{transform:translate(-2px,0);opacity:.6}
+    90%{transform:translate(2px,1px) skewX(-3deg);opacity:1}
+    91%{transform:translate(0,0);opacity:.85}
+    92%{transform:translate(-1px,-1px);opacity:1}
+  }
   .token-tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
   .token-show-input{flex:1 1 100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:transparent;color:inherit}
   .notice-delete{margin-top:8px}
@@ -3862,8 +3872,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       requestAnimationFrame(()=>{
         const inner=box.querySelector('.notice-marquee'); if(!inner) return;
         if(inner.scrollWidth>box.clientWidth+4){
-          inner.innerHTML=`${escapeHtml(text)}&nbsp;&nbsp;&nbsp;&nbsp;${escapeHtml(text)}&nbsp;&nbsp;&nbsp;&nbsp;`;
-          inner.style.setProperty('--marquee-dur',Math.max(8,inner.scrollWidth/2/45)+'s');
+          const shift=box.clientWidth-inner.scrollWidth-2;
+          inner.style.setProperty('--marquee-shift',shift+'px');
+          inner.style.setProperty('--marquee-dur',Math.max(7,Math.abs(shift)/42+3)+'s');
           inner.classList.add('run');
         }
       });
