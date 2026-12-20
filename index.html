@@ -74,8 +74,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .forecast-day-temp .high{color:#e63950}
   .forecast-loading{padding:28px 0;text-align:center;color:var(--muted)}
   #noticeDialog .btn:focus{outline:none}
+  #adminDashDialog .forecast-wrap{padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;overflow:auto;max-height:94dvh}
   .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
-  .dash-card{border:1px solid var(--line,#e3e0f5);border-radius:16px;padding:14px;background:var(--card,#fff)}
+  .dash-card{border:1px solid var(--line,#e3e0f5);border-radius:16px;padding:12px 14px;min-height:76px;box-sizing:border-box;background:var(--card,#fff)}
   .dash-card small{display:block;opacity:.65;margin-bottom:6px}
   .dash-card strong{font-size:18px}
   .dash-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
@@ -2009,8 +2010,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 </dialog>
 
 <dialog id="adminDashDialog">
-  <div class="dialog-inner">
-    <div class="dialog-head">
+  <div class="forecast-wrap">
+    <div class="forecast-head">
       <div><div class="detail-date">도화가 NOTE</div><h2>관리자 대시보드</h2></div>
       <button class="btn" id="adminDashClose" type="button">닫기</button>
     </div>
