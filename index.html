@@ -4353,6 +4353,48 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }catch(e){ status.textContent=e.message; }
   }
   refreshNoticeTokenUI();
+  function renderAdminDash(){
+    const body=$('adminDashBody'); if(!body) return;
+    const mq=notices.find(n=>n.marquee);
+    const noticeTok=!!localStorage.getItem('dohwa-note-notice-token');
+    const syncTok=!!localStorage.getItem('dohwa-note-github-token');
+    const memoCount=memos.filter(m=>!m.deletedAt).length;
+    body.innerHTML=`
+      <div class="dash-grid">
+        <div class="dash-card"><small>공지</small><strong>${notices.length}개</strong></div>
+        <div class="dash-card"><small>전광판</small><strong>${mq?'ON':'OFF'}</strong><div>${mq?escapeHtml(mq.title):'공지사항이 없습니다'}</div></div>
+        <div class="dash-card"><small>공지 토큰</small><strong>${noticeTok?'🔑 등록됨':'미등록'}</strong></div>
+        <div class="dash-card"><small>동기화 토큰</small><strong>${syncTok?'🔑 등록됨':'미등록'}</strong></div>
+        <div class="dash-card"><small>메모</small><strong>${memoCount}개</strong></div>
+        <div class="dash-card"><small>날씨 효과</small><strong>${escapeHtml(weatherChoiceLabels[weatherChoice]||'자동')}</strong></div>
+      </div>
+      <div class="dash-actions">
+        <button class="btn" id="dashNoticeBtn" type="button">📣 공지 관리</button>
+        <button class="btn" id="dashMarqueeBtn" type="button">${mq?'전광판 OFF로':'전광판 ON으로'}</button>
+      </div>
+      <div class="dash-row"><span>테마 잠금 해제</span><label class="switch"><input id="dashThemeUnlock" type="checkbox" ${themeUnlock?'checked':''}><span></span></label></div>
+      <div class="dash-row"><span>NMAX 메뉴</span><label class="switch"><input id="dashNmaxTab" type="checkbox" ${showNmaxTab?'checked':''}><span></span></label></div>
+      <div class="notice-status" id="dashStatus"></div>`;
+    $('dashNoticeBtn').addEventListener('click',()=>{ $('adminDashDialog').close(); $('noticeStrip').click(); });
+    $('dashMarqueeBtn').addEventListener('click',async()=>{
+      const target=mq||notices[0]; const st=$('dashStatus');
+      if(!target){ st.textContent='공지가 없어요.'; return; }
+      try{
+        st.textContent='전광판 변경 중…';
+        await saveNotices(cur=>{
+          const t=cur.find(n=>String(n.id)===String(target.id));
+          if(!t) throw new Error('공지가 이미 삭제됐어요.');
+          const turnOn=!t.marquee;
+          return {notices:cur.map(n=>({...n,marquee:turnOn&&String(n.id)===String(target.id)}))};
+        });
+        renderAdminDash();
+      }catch(e){ st.textContent=e.message; }
+    });
+    $('dashThemeUnlock').addEventListener('change',e=>{ const t=$('themeUnlockToggle'); t.checked=e.target.checked; t.dispatchEvent(new Event('change')); });
+    $('dashNmaxTab').addEventListener('change',e=>{ const t=$('nmaxTabToggle'); t.checked=e.target.checked; t.dispatchEvent(new Event('change')); });
+  }
+  $('adminDashOpen')?.addEventListener('click',()=>{ renderAdminDash(); $('adminDashDialog').showModal(); });
+  $('adminDashClose')?.addEventListener('click',()=>$('adminDashDialog').close());
   fetchNotices();
   setInterval(()=>{ if(!document.hidden) fetchNotices(); },30000);
   $('brandLogo').addEventListener('click', () => openLogoPhoto());
