@@ -4061,10 +4061,23 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   async function fetchNotices(){
     const seq=++noticeFetchSeq;
     try{
-      const res=await fetch(`https://raw.githubusercontent.com/LeeYuJ1n/dohwa-note/main/notices.json?t=${Date.now()}`,{cache:'no-store'});
-      if(!res.ok) return false;
-      const data=await res.json();
-      if(seq!==noticeFetchSeq||Date.now()-lastNoticeSaveAt<90000) return true;
+      const tok=localStorage.getItem('dohwa-note-notice-token')||'';
+      let data=null;
+      if(tok){
+        const r=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers:{Authorization:`Bearer ${tok}`,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+        if(r.ok) data=await r.json();
+      }
+      if(!data){
+        const res=await fetch(`https://raw.githubusercontent.com/LeeYuJ1n/dohwa-note/main/notices.json?t=${Date.now()}`,{cache:'no-store'});
+        if(!res.ok) return false;
+        data=await res.json();
+      }
+      if(seq!==noticeFetchSeq) return true;
+      try{
+        const cached=JSON.parse(localStorage.getItem('dohwa-note-notices-cache')||'null');
+        if(cached&&(cached.savedAt||0)>(data.savedAt||0)) data=cached;
+        else localStorage.setItem('dohwa-note-notices-cache',JSON.stringify(data));
+      }catch{}
       const list=Array.isArray(data)?data:data.notices;
       if(data&&Array.isArray(data.categories)&&data.categories.length) noticeCategories=data.categories;
       if(Array.isArray(list)){ notices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderNotices(); }
@@ -4092,7 +4105,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         throw new Error(cur.status===401||cur.status===403?'토큰 권한을 확인해주세요.':`GitHub 오류 ${cur.status}`);
       }
       const built=build(curNotices,curCats);
-      applied={categories:built.categories||curCats,notices:built.notices};
+      applied={categories:built.categories||curCats,notices:built.notices,savedAt:Date.now()};
       const content=btoa(unescape(encodeURIComponent(JSON.stringify(applied,null,2))));
       res=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json',{
         method:'PUT',headers:{...headers,'Content-Type':'application/json'},
@@ -4103,7 +4116,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }
     if(!res.ok) throw new Error(res.status===401||res.status===403?'토큰 권한을 확인해주세요.':res.status===409?'다른 변경과 겹쳤어요. 잠시 뒤 다시 눌러주세요.':`GitHub 오류 ${res.status}`);
     noticeFetchSeq++; lastNoticeSaveAt=Date.now();
-    notices=applied.notices; noticeCategories=applied.categories; renderNotices();
+    notices=applied.notices; noticeCategories=applied.categories; try{localStorage.setItem('dohwa-note-notices-cache',JSON.stringify(applied));}catch{} renderNotices();
     return notices;
   }
   function fillNoticeCategories(selected){
