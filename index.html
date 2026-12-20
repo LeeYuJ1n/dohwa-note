@@ -3881,7 +3881,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const strip=$('noticeStrip');
     if(strip){
       const latest=notices.find(n=>n.marquee);
-      strip.hidden=!latest;
+      strip.hidden=false;
       const box=$('noticeStripText');
       if(latest){
         const text=`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`;
@@ -3900,7 +3900,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         }
       } else {
         box.dataset.marqueeText='';
-        box.innerHTML='<span class="notice-marquee"></span>';
+        box.innerHTML='<span class="notice-marquee">공지사항이 없습니다</span>';
       }
     }
     updateNoticeBadge();
