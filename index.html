@@ -4371,14 +4371,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       </div>
       <div class="dash-actions">
         <button class="btn" id="dashNoticeBtn" type="button">📣 공지 관리</button>
-        <button class="btn" id="dashMarqueeBtn" type="button">${mq?'전광판 OFF로':'전광판 ON으로'}</button>
       </div>
+      <h3 style="margin:16px 0 4px">전광판 출력</h3>
+      ${notices.length?notices.map(n=>`<div class="dash-row"><span>${escapeHtml(n.title)}</span><button class="btn" type="button" data-dash-marquee="${escapeHtml(n.id)}">${n.marquee?'전광판 ON':'전광판 OFF'}</button></div>`).join(''):'<div class="dash-row"><span>공지사항이 없습니다</span></div>'}
       <div class="dash-row"><span>테마 잠금 해제</span><label class="switch"><input id="dashThemeUnlock" type="checkbox" ${themeUnlock?'checked':''}><span></span></label></div>
       <div class="dash-row"><span>NMAX 메뉴</span><label class="switch"><input id="dashNmaxTab" type="checkbox" ${showNmaxTab?'checked':''}><span></span></label></div>
       <div class="notice-status" id="dashStatus"></div>`;
     $('dashNoticeBtn').addEventListener('click',()=>{ $('adminDashDialog').close(); $('noticeStrip').click(); });
-    $('dashMarqueeBtn').addEventListener('click',async()=>{
-      const target=mq||notices[0]; const st=$('dashStatus');
+    body.querySelectorAll('[data-dash-marquee]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const target=notices.find(n=>String(n.id)===String(btn.dataset.dashMarquee)); const st=$('dashStatus');
       if(!target){ st.textContent='공지가 없어요.'; return; }
       try{
         st.textContent='전광판 변경 중…';
@@ -4390,7 +4391,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         });
         renderAdminDash();
       }catch(e){ st.textContent=e.message; }
-    });
+    }));
     $('dashThemeUnlock').addEventListener('change',e=>{ const t=$('themeUnlockToggle'); t.checked=e.target.checked; t.dispatchEvent(new Event('change')); });
     $('dashNmaxTab').addEventListener('change',e=>{ const t=$('nmaxTabToggle'); t.checked=e.target.checked; t.dispatchEvent(new Event('change')); });
   }
