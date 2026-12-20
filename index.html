@@ -2154,10 +2154,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const groupDiff = groupOf(a) - groupOf(b);
       if (groupDiff) return groupDiff;
       const aOrder = orderOf(a), bOrder = orderOf(b);
-      if (Number.isFinite(aOrder) && Number.isFinite(bOrder) && aOrder !== bOrder) return aOrder - bOrder;
+      if (aOrder !== bOrder) return aOrder < bOrder ? -1 : 1;
       const amountDiff = amountOf(b) - amountOf(a);
       if (amountDiff) return amountDiff;
-      return aOrder - bOrder;
+      return String(a.id).localeCompare(String(b.id));
     });
   }
   let reorderDragEndedAt = 0;
@@ -2579,7 +2579,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           const msg = memo.repeat && memo.repeat !== 'none'
             ? '반복 일정 전체를 삭제할까요?'
             : '이 메모를 삭제할까요?';
-          if (confirm(msg)) { memo.deletedAt = Date.now(); resetCalendarOrderForDate(selectedKey); save(); render(); }
+          if (confirm(msg)) { memo.deletedAt = Date.now(); save(); render(); }
         }
       });
     });
@@ -2705,7 +2705,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('detailEdit').addEventListener('click', () => {
     const memo = memos.find(m => m.id === detailId);
     $('detailDialog').close();
-    if (memo) openDialog(memo);
+    if (memo) openDialog(memo, detailKey);
   });
   $('detailDelete').addEventListener('click', () => {
     const memo = memos.find(m => m.id === detailId);
@@ -2713,7 +2713,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const msg = memo.repeat && memo.repeat !== 'none' ? '반복 일정 전체를 삭제할까요?' : '이 메모를 삭제할까요?';
     if (confirm(msg)) {
       memo.deletedAt = Date.now();
-      resetCalendarOrderForDate(detailKey);
       save(); $('detailDialog').close(); render();
     }
   });
@@ -2747,13 +2746,34 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     income:[{id:'inc-delivery',name:'배달 수입',children:[{id:'inc-baemin',name:'배민커넥트'},{id:'inc-promo',name:'프로모션'},{id:'inc-mission',name:'협력사 미션'}]},{id:'inc-etc',name:'기타 수입',children:[]}],
     expense:[{id:'exp-baemin',name:'배민커넥트 (NOTOUCH)',children:[{id:'exp-emp',name:'고용 보험료'},{id:'exp-ind',name:'산재 보험료'},{id:'exp-time',name:'시간제 보험료'},{id:'exp-tax',name:'소득세 (3.3%)'},{id:'exp-tax-settle',name:'소득세 (3.3%) : 정산금'},{id:'exp-tax-promo',name:'소득세 (3.3%) : 프로모션, 협력사 미션'},{id:'exp-settle-fee',name:'정산 수수료'},{id:'exp-withdraw-fee',name:'출금 수수료'}]},{id:'exp-car',name:'차량',children:[{id:'exp-fuel',name:'주유'},{id:'exp-repair',name:'정비'}]},{id:'exp-life',name:'생활',children:[{id:'exp-food',name:'식비'}]},{id:'exp-etc',name:'기타 지출',children:[]}]
   };
-  let categories = (()=>{try{return JSON.parse(localStorage.getItem('dohwa-note-categories'))||structuredClone(DEFAULT_CATEGORIES)}catch{return structuredClone(DEFAULT_CATEGORIES)}})();
+  let categories = (()=>{try{const saved=JSON.parse(localStorage.getItem('dohwa-note-categories'));const normalize=list=>Array.isArray(list)?list.filter(c=>c&&typeof c.name==='string').map(c=>({...c,children:(Array.isArray(c.children)?c.children:[]).filter(ch=>ch&&typeof ch.name==='string')})):null;const income=normalize(saved?.income);const expense=normalize(saved?.expense);return income&&expense?{income,expense}:structuredClone(DEFAULT_CATEGORIES)}catch{return structuredClone(DEFAULT_CATEGORIES)}})();
   let categoryKind='expense';
   let categoryParentIndex=null;
   const categoryField=()=>$(categoryKind==='income'?'fieldIncomeCategory':'fieldExpenseCategory');
   function updateCategoryButtons(){
     $('fieldIncomeCategoryBtn').textContent=$('fieldIncomeCategory').value||'분류 안 함';
     $('fieldExpenseCategoryBtn').textContent=$('fieldExpenseCategory').value||'분류 안 함';
+  }
+  function remapCategoryPath(oldPath,newPath,clearMemos=true){
+    if(!oldPath||oldPath===newPath)return;
+    const remap=value=>{
+      value=value||'';
+      if(value===oldPath)return newPath;
+      if(value.startsWith(oldPath+' > '))return newPath?newPath+value.slice(oldPath.length):'';
+      return value;
+    };
+    const field=categoryField();
+    field.value=remap(field.value);
+    let changed=false;
+    if(clearMemos){
+      const key=categoryKind==='income'?'incomeCategory':'expenseCategory';
+      memos.forEach(memo=>{
+        const next=remap(memo[key]);
+        if(next!==(memo[key]||'')){memo[key]=next;changed=true;}
+      });
+    }
+    updateCategoryButtons();
+    if(changed){save();render();}
   }
   function saveCategories(){
     localStorage.setItem('dohwa-note-categories',JSON.stringify(categories));
@@ -2778,7 +2798,20 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
 
   let categoryEditTarget=null;
-  function categoryEditItem(){if(!categoryEditTarget)return null;const p=categories[categoryKind][categoryEditTarget.pi];return categoryEditTarget.ci===null?p:p?.children?.[categoryEditTarget.ci];}
+  function categoryEditItem(){
+    if(!categoryEditTarget)return null;
+    if(categoryEditTarget.id){
+      for(let pi=0;pi<categories[categoryKind].length;pi++){
+        const parent=categories[categoryKind][pi];
+        if(parent.id===categoryEditTarget.id){categoryEditTarget={...categoryEditTarget,pi,ci:null};return parent;}
+        const ci=(parent.children||[]).findIndex(child=>child.id===categoryEditTarget.id);
+        if(ci>=0){categoryEditTarget={...categoryEditTarget,pi,ci};return parent.children[ci];}
+      }
+      return null;
+    }
+    const p=categories[categoryKind][categoryEditTarget.pi];
+    return categoryEditTarget.ci===null?p:p?.children?.[categoryEditTarget.ci];
+  }
 
   let categoryChildrenParent=null;
   function renderCategoryChildren(){
@@ -2799,27 +2832,43 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('categoryAddChildCancel').addEventListener('click',()=>$('categoryAddChildDialog').close());
   $('categoryAddChildSave').addEventListener('click',()=>{
     const name=$('categoryAddChildName').value.trim(); if(!name)return;
-    categories[categoryKind][categoryChildrenParent].children.push({id:crypto.randomUUID(),name});
+    (categories[categoryKind][categoryChildrenParent].children ||= []).push({id:crypto.randomUUID(),name});
     $('categoryAddChildDialog').close(); saveCategories(); renderCategoryChildren();
   });
   $('categoryChildrenList').addEventListener('click',e=>{
+    if(Date.now()-catDragEndedAt<250)return;
     const b=e.target.closest('[data-child-manage-edit]'); if(!b)return;
     openCategoryEdit(categoryChildrenParent,+b.dataset.childManageEdit);
   });
   // Long-press drag reorder for parents and children
   let catDrag=null;
+  let catDragEndedAt=0;
+  let catPressActive=false;
   document.addEventListener('pointerdown',e=>{
+    if(catDrag||catPressActive)return;
     const row=e.target.closest('[data-drag-parent],[data-drag-child]');
     if(!row||e.target.closest('.mini')||e.target.closest('[data-child-manage-edit]'))return;
+    const startX=e.clientX;
     const startY=e.clientY;
+    catPressActive=true;
+    const cancel=()=>{
+      clearTimeout(timer);
+      catPressActive=false;
+      document.removeEventListener('pointermove',cancelMove);
+    };
+    const cancelMove=moveEvent=>{
+      if(Math.hypot(moveEvent.clientX-startX,moveEvent.clientY-startY)>10)cancel();
+    };
     const timer=setTimeout(()=>{
+      catPressActive=false;
+      document.removeEventListener('pointermove',cancelMove);
       catDrag={row,startY,type:row.dataset.dragParent!==undefined?'parent':'child',value:row.dataset.dragParent??row.dataset.dragChild};
       row.classList.add('dragging');
       if(navigator.vibrate)navigator.vibrate(10);
     },350);
-    const cancel=()=>clearTimeout(timer);
-    row.addEventListener('pointerup',cancel,{once:true});
-    row.addEventListener('pointercancel',cancel,{once:true});
+    document.addEventListener('pointermove',cancelMove);
+    document.addEventListener('pointerup',cancel,{once:true});
+    document.addEventListener('pointercancel',cancel,{once:true});
   });
   document.addEventListener('pointermove',e=>{
     if(!catDrag)return;
@@ -2829,31 +2878,49 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   },{passive:false});
   document.addEventListener('pointerup',e=>{
     if(!catDrag)return;
-    const {row,type,value}=catDrag; catDrag=null;
+    const {row,type,value}=catDrag; catDrag=null; catDragEndedAt=Date.now();
     row.classList.remove('dragging'); row.style.transform='';
+    if(!row.isConnected||!row.parentElement)return;
     const selector=type==='parent'?'[data-drag-parent]':'[data-drag-child]';
     const rows=[...row.parentElement.querySelectorAll(selector)];
-    let target=rows.findIndex(r=>{const rect=r.getBoundingClientRect();return e.clientY<rect.top+rect.height/2;});
-    if(target<0)target=rows.length-1;
     if(type==='parent'){
-      const from=+value; const to=+rows[target].dataset.dragParent;
+      const from=+value;
+      const fromVisual=rows.findIndex(r=>+r.dataset.dragParent===from);
+      let visualTo=rows.findIndex(r=>{const rect=r.getBoundingClientRect();return e.clientY<rect.top+rect.height/2;});
+      if(visualTo<0)visualTo=rows.length;
+      if(visualTo>fromVisual)visualTo--;
+      const pinned=!!categories[categoryKind][from].pinned;
+      const groupVisual=rows.map((r,index)=>index).filter(index=>!!categories[categoryKind][+rows[index].dataset.dragParent].pinned===pinned);
+      visualTo=Math.max(Math.min(...groupVisual),Math.min(Math.max(...groupVisual),visualTo));
+      const to=+rows[visualTo].dataset.dragParent;
       if(from!==to){const [item]=categories[categoryKind].splice(from,1);categories[categoryKind].splice(to,0,item);categoryParentIndex=null;saveCategories();}
     }else{
       const [pi,from]=value.split(':').map(Number);
       const same=rows.filter(r=>r.dataset.dragChild.startsWith(pi+':'));
       let t=same.findIndex(r=>{const rect=r.getBoundingClientRect();return e.clientY<rect.top+rect.height/2;});
-      if(t<0)t=same.length-1;
-      const to=+same[t].dataset.dragChild.split(':')[1];
+      if(t<0)t=same.length;
+      if(t>from)t--;
+      const to=t;
       if(from!==to){const arr=categories[categoryKind][pi].children;const [item]=arr.splice(from,1);arr.splice(to,0,item);saveCategories();if($('categoryChildrenDialog').open)renderCategoryChildren();}
     }
   });
+  document.addEventListener('pointercancel',()=>{
+    if(!catDrag)return;
+    catDrag.row.classList.remove('dragging');
+    catDrag.row.style.transform='';
+    catDrag=null;
+    catDragEndedAt=Date.now();
+  });
   function openCategoryEdit(pi,ci){
-    categoryEditTarget={pi,ci};
-    const item=categoryEditItem(); if(!item)return;
+    const initialParent=categories[categoryKind][pi];
+    const item=ci===null?initialParent:initialParent?.children?.[ci];
+    if(!item)return;
+    categoryEditTarget={pi,ci,id:item.id||null};
     $('categoryEditTitle').textContent=(categoryKind==='income'?'수입':'지출')+' 분류 항목 편집 중...';
     $('categoryEditName').value=item.name;
     $('categoryEditColor').value=item.color||(categoryKind==='income'?'#1677ff':'#f04438');
     $('categoryEditPinned').classList.toggle('on',!!item.pinned);
+    $('categoryEditPinned').closest('.cat-edit-row').hidden=ci!==null;
     $('categoryEditDefault').classList.toggle('on',!!item.isDefault);
     const parent=categories[categoryKind][pi];
     $('categoryEditChildrenWrap').hidden=ci!==null;
@@ -2866,17 +2933,26 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('categoryEditAddChild').addEventListener('click',()=>openCategoryChildren(categoryEditTarget.pi));
   $('categoryEditDelete').addEventListener('click',()=>{
     const item=categoryEditItem(); if(!item||!confirm(`'${item.name}' 분류를 삭제할까요?`))return;
+    const parent=categories[categoryKind][categoryEditTarget.pi];
+    const deletedPath=categoryEditTarget.ci===null?item.name:`${parent.name} > ${item.name}`;
     if(categoryEditTarget.ci===null){categories[categoryKind].splice(categoryEditTarget.pi,1);categoryParentIndex=null;}
     else categories[categoryKind][categoryEditTarget.pi].children.splice(categoryEditTarget.ci,1);
-    $('categoryEditDialog').close(); saveCategories(); if($('categoryChildrenDialog').open)renderCategoryChildren();
+    $('categoryEditDialog').close(); saveCategories(); remapCategoryPath(deletedPath,'',false); if($('categoryChildrenDialog').open)renderCategoryChildren();
   });
   $('categoryEditSave').addEventListener('click',()=>{
     const item=categoryEditItem(); const name=$('categoryEditName').value.trim(); if(!item||!name)return;
+    const parent=categories[categoryKind][categoryEditTarget.pi];
+    const siblings=categoryEditTarget.ci===null?categories[categoryKind]:(parent.children||[]);
+    const selfIndex=categoryEditTarget.ci===null?categoryEditTarget.pi:categoryEditTarget.ci;
+    if(siblings.some((sibling,index)=>index!==selfIndex&&sibling.name===name)){alert('같은 이름의 분류가 이미 있어요.');return;}
+    const oldPath=categoryEditTarget.ci===null?item.name:`${parent.name} > ${item.name}`;
+    const newPath=categoryEditTarget.ci===null?name:`${parent.name} > ${name}`;
     item.name=name; item.color=$('categoryEditColor').value; item.pinned=$('categoryEditPinned').classList.contains('on');
     const makeDefault=$('categoryEditDefault').classList.contains('on');
     categories[categoryKind].forEach(p=>{p.isDefault=false;(p.children||[]).forEach(c=>c.isDefault=false);});
     item.isDefault=makeDefault;
-    $('categoryEditDialog').close(); saveCategories();
+    $('categoryEditDialog').close(); saveCategories(); remapCategoryPath(oldPath,newPath);
+    if($('categoryChildrenDialog').open)renderCategoryChildren();
   });
   function openCategory(kind){categoryKind=kind;categoryParentIndex=null;$('categoryTitle').textContent=kind==='income'?'수입 분류 항목':'지출 분류 항목';renderCategoryList();$('categoryDialog').showModal();}
   $('fieldIncomeCategoryBtn').addEventListener('click',()=>openCategory('income'));
@@ -2884,6 +2960,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('categoryDone').addEventListener('click',()=>$('categoryDialog').close());
   $('categoryAddParent').addEventListener('click',()=>{const name=prompt('새 대분류 이름');if(!name?.trim())return;categories[categoryKind].push({id:crypto.randomUUID(),name:name.trim(),children:[]});saveCategories();});
   $('categoryList').addEventListener('click',e=>{
+    if(Date.now()-catDragEndedAt<250)return;
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.catBack){categoryParentIndex=null;renderCategoryList();return;}
     if(b.dataset.catParent!==undefined){const pi=+b.dataset.catParent;const parent=categories[categoryKind][pi];categoryField().value=parent.name;updateCategoryButtons();categoryParentIndex=(parent.children||[]).length?(categoryParentIndex===pi?null:pi):null;renderCategoryList();return;}
@@ -2894,7 +2971,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(b.dataset.catEditChild){const [pi,ci]=b.dataset.catEditChild.split(':').map(Number);openCategoryEdit(pi,ci);return;}
     if(b.dataset.catDeleteChild){const [pi,ci]=b.dataset.catDeleteChild.split(':').map(Number);const item=categories[categoryKind][pi].children[ci];if(!confirm(`'${item.name}' 소분류를 삭제할까요?`))return;categories[categoryKind][pi].children.splice(ci,1);saveCategories();}
   });
-  function openDialog(memo = null){
+  let editingOccurrenceKey = '';
+  function openDialog(memo = null, occurrenceKey = selectedKey){
+    editingOccurrenceKey = occurrenceKey;
     $('dialogTitle').textContent = memo ? '메모 수정' : '메모 추가';
     $('fieldId').value = memo?.id || '';
     $('fieldDate').value = memo?.date || selectedKey;
@@ -2911,7 +2990,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('fieldRepeat').value = memo?.repeat || 'none';
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
   updateRepeatEndText();
-    $('fieldDone').checked = memo ? isDone(memo, selectedKey) : false;
+    $('fieldDone').checked = memo ? isDone(memo, editingOccurrenceKey) : false;
     $('memoDialog').showModal();
     $('memoDialog').focus({preventScroll:true});
   }
@@ -2961,6 +3040,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     e.preventDefault();
     const id = $('fieldId').value;
     const existing = memos.find(m => m.id === id);
+    if (existing?.deletedAt) { alert('다른 기기에서 삭제된 메모예요.'); $('memoDialog').close(); render(); return; }
     const previousDate = existing?.date;
     const repeat = $('fieldRepeat').value;
     const date = $('fieldDate').value;
@@ -2982,13 +3062,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       completedDates: existing?.completedDates || []
     };
     if (repeat !== 'none') {
-      const doneKey = existing && occursOn(existing, selectedKey) ? selectedKey : date;
+      const doneKey = existing && occursOn(existing, editingOccurrenceKey) ? editingOccurrenceKey : date;
       memo.completedDates = doneChecked
         ? [...new Set([...memo.completedDates, doneKey])]
         : memo.completedDates.filter(k => k !== doneKey);
     }
+    const amountChanged = !existing || Number(existing.income||0) !== memo.income || Number(existing.expense||0) !== memo.expense;
     if (existing) Object.assign(existing, memo); else memos.push(memo);
-    resetCalendarOrderForDate(date);
+    if (amountChanged) resetCalendarOrderForDate(date);
     if (previousDate && previousDate !== date) resetCalendarOrderForDate(previousDate);
     selectedKey = date;
     const d = parseKey(date); view = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -3207,10 +3288,45 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     try {
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data)) throw new Error('형식 오류');
+      const now = Date.now();
+      const importedById = new Map();
+      data.forEach(m => {
+        if (!m || !m.id || typeof m.title !== 'string' || !m.title.trim()) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date || '') || toKey(parseKey(m.date)) !== m.date) return;
+        const memo = {
+          ...m,
+          id:String(m.id),
+          income:Math.max(0, Number(m.income || 0) || 0),
+          expense:Math.max(0, Number(m.expense || 0) || 0),
+          incomeCategory:typeof m.incomeCategory === 'string' ? m.incomeCategory : '',
+          expenseCategory:typeof m.expenseCategory === 'string' ? m.expenseCategory : '',
+          repeat:['daily','weekly','monthly','yearly'].includes(m.repeat) ? m.repeat : 'none',
+          repeatEnd:/^\d{4}-\d{2}-\d{2}$/.test(m.repeatEnd || '') ? m.repeatEnd : '',
+          done:!!m.done,
+          completedDates:Array.isArray(m.completedDates) ? [...new Set(m.completedDates.filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)))] : [],
+          updatedAt:now
+        };
+        if (m.deletedAt) memo.deletedAt = Number(m.deletedAt) || now;
+        else delete memo.deletedAt;
+        if (!memo.calendarOrders || typeof memo.calendarOrders !== 'object' || Array.isArray(memo.calendarOrders)) delete memo.calendarOrders;
+        importedById.set(memo.id, memo);
+      });
+      if (!importedById.size) throw new Error('형식 오류');
+      if (syncToken()) {
+        await syncNow();
+        if (syncDirty || syncQueued || $('syncStatus').textContent.startsWith('동기화 실패')) {
+          alert('동기화가 끝나지 않아 백업을 불러오지 않았어요. 동기화 후 다시 시도해주세요.');
+          return;
+        }
+      }
       if (!confirm('현재 메모를 백업 파일 내용으로 바꿀까요?')) return;
-      memos = data.filter(m=>m&&m.id&&m.date&&typeof m.title==='string').map(m=>({...m,updatedAt:Date.now()})); rememberSnapshots(); save(); render(); alert('백업을 불러왔어요.');
+      const tombstones = memos
+        .filter(m => !importedById.has(String(m.id)))
+        .map(m => ({...m, deletedAt:m.deletedAt || now, updatedAt:now}));
+      memos = [...importedById.values(), ...tombstones];
+      rememberSnapshots(); save(); render(); alert('백업을 불러왔어요.');
     } catch { alert('백업 파일을 읽을 수 없어요.'); }
-    e.target.value = '';
+    finally { e.target.value = ''; }
   });
 
 
@@ -3945,7 +4061,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   async function fetchNotices(){
     const seq=++noticeFetchSeq;
     try{
-      const res=await fetch(`https://raw.githubusercontent.com/LeeYuJ1n/dohwa-note/main/notices.json?t=${Math.floor(Date.now()/30000)}`,{cache:'no-store'});
+      const res=await fetch(`https://raw.githubusercontent.com/LeeYuJ1n/dohwa-note/main/notices.json?t=${Date.now()}`,{cache:'no-store'});
       if(!res.ok) return false;
       const data=await res.json();
       if(seq!==noticeFetchSeq) return true;
@@ -6031,6 +6147,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let syncing = false;
   let syncQueued = false;
   let syncDirty = false;
+  let syncChangeSeq = 0;
   let syncEtag = '';
   let lastRemoteCommitSha = '';
   let lastSyncStatus = '자동 동기화 연결됨';
@@ -6051,6 +6168,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function scheduleSync(){
     lastLocalChangeAt = Date.now();
     syncDirty = true;
+    syncChangeSeq++;
     if (!syncToken()) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => syncNow(), 30);
@@ -6071,7 +6189,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     [...remote, ...local].forEach(memo => {
       if (!memo || !memo.id) return;
       const old = merged.get(memo.id);
-      if (!old || Number(memo.updatedAt||0) >= Number(old.updatedAt||0)) merged.set(memo.id, memo);
+      const memoTime = Number(memo.updatedAt||0);
+      const oldTime = Number(old?.updatedAt||0);
+      if (!old || memoTime > oldTime || (memoTime === oldTime && JSON.stringify(memo) > JSON.stringify(old))) merged.set(memo.id, memo);
     });
     return [...merged.values()].sort((a,b)=>String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
   }
@@ -6081,6 +6201,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if (logoPhotoUploading) { syncQueued = true; return; }
     if (syncing) { if (!quiet || syncDirty) syncQueued = true; return; }
     syncing = true;
+    const startSyncSeq = syncChangeSeq;
+    let syncSucceeded = false;
     if (!quiet) setSyncStatus('동기화 중이에요…');
     try {
       const headers = {Accept:'application/vnd.github+json', Authorization:`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28'};
@@ -6092,7 +6214,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const refHeaders = {...headers};
       if (quiet && syncEtag && !syncDirty) refHeaders['If-None-Match'] = syncEtag;
       const refRes = await fetch(`${SYNC_REPO_API}/git/ref/heads/main`, {headers:refHeaders, cache:'no-store', signal:AbortSignal.timeout(15000)});
-      if (refRes.status === 304) { syncDirty = false; if (!quiet) setSyncStatus(lastSyncStatus); return; }
+      if (refRes.status === 304) { syncSucceeded = true; syncDirty = syncChangeSeq !== startSyncSeq; if (!quiet) setSyncStatus(lastSyncStatus); return; }
       if (refRes.ok) {
         syncEtag = refRes.headers.get('etag') || '';
         const ref = await refRes.json();
@@ -6174,7 +6296,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         themeUnlockUpdatedAt:Number(remoteSettings.themeUnlockUpdatedAt || 0),
         nmaxPasswordHash:typeof remoteSettings.nmaxPasswordHash === 'string' && remoteSettings.nmaxPasswordHash ? remoteSettings.nmaxPasswordHash : DEFAULT_NMAX_MENU_PASSWORD_HASH,
         nmaxPasswordHashUpdatedAt:Number(remoteSettings.nmaxPasswordHashUpdatedAt || 0),
-        categories:remoteSettings.categories && Array.isArray(remoteSettings.categories.income) && Array.isArray(remoteSettings.categories.expense) ? {income:remoteSettings.categories.income.map(c=>({...c,children:Array.isArray(c.children)?c.children:[]})),expense:remoteSettings.categories.expense.map(c=>({...c,children:Array.isArray(c.children)?c.children:[]}))} : null,
+        categories:remoteSettings.categories && Array.isArray(remoteSettings.categories.income) && Array.isArray(remoteSettings.categories.expense) ? {income:remoteSettings.categories.income.filter(c=>c&&typeof c.name==='string').map(c=>({...c,children:(Array.isArray(c.children)?c.children:[]).filter(ch=>ch&&typeof ch.name==='string')})),expense:remoteSettings.categories.expense.filter(c=>c&&typeof c.name==='string').map(c=>({...c,children:(Array.isArray(c.children)?c.children:[]).filter(ch=>ch&&typeof ch.name==='string')}))} : null,
         categoriesUpdatedAt:Number(remoteSettings.categoriesUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
@@ -6232,7 +6354,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-nmax-password-hash', nmaxPasswordHash);
       localStorage.setItem('dohwa-note-setting-nmaxPasswordHash-updated-at', String(mergedSettings.nmaxPasswordHashUpdatedAt));
       localStorage.setItem('dohwa-note-settings-updated-at', String(mergedSettings.updatedAt));
-      if (mergedSettings.categories) { categories = mergedSettings.categories; localStorage.setItem('dohwa-note-categories', JSON.stringify(categories)); localStorage.setItem('dohwa-note-setting-categories-updated-at', String(mergedSettings.categoriesUpdatedAt||0)); }
+      if (mergedSettings.categories) {
+        const categoriesChanged = JSON.stringify(categories) !== JSON.stringify(mergedSettings.categories);
+        categories = mergedSettings.categories;
+        localStorage.setItem('dohwa-note-categories', JSON.stringify(categories));
+        localStorage.setItem('dohwa-note-setting-categories-updated-at', String(mergedSettings.categoriesUpdatedAt||0));
+        if (categoriesChanged) {
+          categoryParentIndex = null;
+          if ($('categoryDialog').open) renderCategoryList();
+          if ($('categoryChildrenDialog').open) $('categoryChildrenDialog').close();
+        }
+      }
       const merged = mergeMemos(memos, remote);
       const mergedNmax = mergeNmax(nmaxData, remoteNmax);
       const mergedGoals = remoteGoals || [];
@@ -6241,15 +6373,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const mergedText = JSON.stringify(mergedPayload, null, 2);
       const remoteText = JSON.stringify(remotePayload, null, 2);
       const payloadChanged = mergedText !== window.__lastSyncedPayloadText;
-      window.__lastSyncedPayloadText = mergedText;
       memos = merged;
       nmaxData = mergedNmax;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+      localStorage.setItem(NMAX_STORAGE_KEY, JSON.stringify(nmaxData));
+      rememberSnapshots();
       if (payloadChanged) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
-        localStorage.setItem(NMAX_STORAGE_KEY, JSON.stringify(nmaxData));
         fillNmaxMaintenanceForm();
         renderNmax();
-        rememberSnapshots();
         render();
         if ($('repeatView').hidden === false) renderRepeat();
       }
@@ -6263,7 +6394,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         if (putResult?.commit?.sha) lastRemoteCommitSha = putResult.commit.sha;
         syncEtag = '';
       }
-      syncDirty = false;
+      window.__lastSyncedPayloadText = mergedText;
+      syncSucceeded = true;
+      syncDirty = syncChangeSeq !== startSyncSeq;
       const now = new Date();
       lastSyncActivityAt = Date.now();
       lastSyncStatus = `자동 동기화 연결됨 · 마지막 동기화 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
@@ -6273,7 +6406,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if (String(error.message).includes('동시에')) setTimeout(() => syncNow(), 500);
     } finally {
       syncing = false;
-      if (syncQueued) {
+      if (syncQueued || (syncSucceeded && syncDirty)) {
         syncQueued = false;
         setTimeout(() => syncNow(), 100);
       }
