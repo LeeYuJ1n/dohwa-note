@@ -93,8 +93,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .notice-detail p{margin:16px 0 0;white-space:pre-wrap;line-height:1.65}
   .notice-back{margin-bottom:12px}
   .notice-admin-btns{display:flex;gap:6px;margin-top:20px}
-  #noticeClose{min-height:48px;padding:12px 22px;font-size:16px;touch-action:manipulation}
-  #noticeWriteBtn{min-height:48px;padding:12px 18px;touch-action:manipulation}
+  #noticeClose,#noticeWriteBtn,#noticeCatBtn{width:84px;height:48px;padding:0;font-size:16px;touch-action:manipulation}
+  #forecastDialog .forecast-region-btn:focus{outline:none}
+  .notice-cat-row{display:flex;gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .notice-cat-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:transparent;color:inherit}
+  .notice-form select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:transparent;color:inherit;margin-bottom:8px}
+  .outfit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .outfit-item{border:1px solid var(--line);border-radius:12px;padding:12px}
+  .outfit-item strong{display:block;margin-bottom:4px}
+  .outfit-item span{color:var(--muted);font-size:14px;line-height:1.5}
   .notice-n{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-left:5px;border-radius:50%;background:#e5484d;color:#fff;font-size:11px;font-weight:900;vertical-align:2px}
   .notice-strip-text{overflow:hidden}
   .notice-marquee{display:inline-block;white-space:nowrap;will-change:transform}
@@ -1485,7 +1492,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <button class="btn" id="nextMonth" aria-label="다음 달">›</button>
     </div>
     <div class="toolbar-actions">
-      <button class="btn" id="forecastBtn" type="button">🌤️ 일기예보</button>
+      <button class="btn" id="forecastBtn" type="button">🌤️ 날씨</button>
       <button class="btn" id="todayBtn">오늘</button>
     </div>
   </div>
@@ -1975,6 +1982,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     <div class="forecast-head">
       <div><div class="detail-date">도화가 NOTE</div><h2 id="noticeDialogTitle">공지사항</h2></div>
       <div style="display:flex;gap:6px">
+        <button class="btn" id="noticeCatBtn" type="button" hidden>분류</button>
         <button class="btn" id="noticeWriteBtn" type="button" hidden>작성</button>
         <button class="btn" id="noticeClose" type="button">닫기</button>
       </div>
@@ -1994,9 +2002,19 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       </div>
       <div class="notice-status" id="noticeDetailStatus"></div>
     </div>
+    <div id="noticeCatView" hidden>
+      <button class="btn notice-back" id="noticeCatBack" type="button">‹ 목록</button>
+      <div class="notice-cat-row">
+        <input id="noticeCatNewInput" type="text" placeholder="새 분류 이름" maxlength="10">
+        <button class="btn" id="noticeCatAdd" type="button">추가</button>
+      </div>
+      <div id="noticeCatList"></div>
+      <div class="notice-status" id="noticeCatStatus"></div>
+    </div>
     <div class="notice-form" id="noticeForm" hidden>
       <button class="btn notice-back" id="noticeEditorBack" type="button">‹ 목록</button>
       <h3>공지 작성</h3>
+      <select id="noticeCategoryInput" aria-label="분류"></select>
       <input id="noticeTitleInput" type="text" placeholder="제목" maxlength="100">
       <textarea id="noticeContentInput" placeholder="내용"></textarea>
       <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
@@ -3728,6 +3746,31 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         .filter(h=>new Date(h.t)>=new Date(new Date().setMinutes(0,0,0))).slice(0,24);
       const days=(data.daily?.time||[]).map((t,i)=>({t,code:data.daily.weather_code[i],max:data.daily.temperature_2m_max[i],min:data.daily.temperature_2m_min[i],rain:data.daily.precipitation_probability_max?.[i],wind:data.daily.wind_speed_10m_max?.[i]}));
       const weekday=['일','월','화','수','목','금','토'];
+      const outfit=(()=>{
+        const feel=Math.round(cur.apparent_temperature), tmin=Math.round(days[0]?.min??feel), tmax=Math.round(days[0]?.max??feel);
+        const rainCode=[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(cur.weather_code)||(days[0]?.rain>=50);
+        const snowCode=[71,73,75,77,85,86].includes(cur.weather_code);
+        const windy=(cur.wind_speed_10m||0)>=25;
+        let hat,top,bottom,shoes;
+        if(feel<=-10){ hat='방한 모자·귀마개'; top='히트텍+기모 맨투맨+두꺼운 패딩'; bottom='기모 바지+내복'; shoes='방한 부츠·두꺼운 양말'; }
+        else if(feel<=0){ hat='니트 모자·귀마개'; top='히트텍+니트/기모+패딩'; bottom='기모 바지'; shoes='운동화·두꺼운 양말'; }
+        else if(feel<=5){ hat='가벼운 모자'; top='긴팔+니트+코트/패딩'; bottom='긴바지'; shoes='운동화'; }
+        else if(feel<=10){ hat='필요하면 캡모자'; top='긴팔+자켓/가디건'; bottom='긴바지'; shoes='운동화'; }
+        else if(feel<=16){ hat='캡모자'; top='긴팔 또는 얇은 니트'; bottom='긴바지·청바지'; shoes='운동화'; }
+        else if(feel<=22){ hat='캡모자'; top='반팔+얇은 겉옷'; bottom='긴바지 또는 반바지'; shoes='운동화·샌들'; }
+        else { hat='햇빛 가리는 모자'; top='반팔·민소매'; bottom='반바지'; shoes='샌들·운동화'; }
+        if(snowCode) shoes+=' (미끄럼 주의, 방수 신발 추천)';
+        else if(rainCode) shoes+=' (방수 신발·우산 챙기기)';
+        if(windy) top+=' (바람막이 겉옷 추천)';
+        return `<h3 class="forecast-section-title">👕 옷차림 추천</h3>
+        <div class="outfit-grid">
+          <div class="outfit-item"><strong>모자</strong><span>${hat}</span></div>
+          <div class="outfit-item"><strong>상의</strong><span>${top}</span></div>
+          <div class="outfit-item"><strong>하의</strong><span>${bottom}</span></div>
+          <div class="outfit-item"><strong>신발</strong><span>${shoes}</span></div>
+        </div>
+        <div class="notice-status">오늘 최저 ${tmin}° / 최고 ${tmax}°, 체감 ${feel}° 기준이에요.</div>`;
+      })();
       const html=`
         <div class="forecast-now">
           <div class="forecast-now-icon">${curIcon}</div>
@@ -3736,6 +3779,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
             <div class="forecast-now-sub">${curLabel} · 체감 ${Math.round(cur.apparent_temperature)}°C · 습도 ${Math.round(cur.relative_humidity_2m)}% · 바람 ${Math.round(cur.wind_speed_10m)}km/h</div>
           </div>
         </div>
+        ${outfit}
         <h3 class="forecast-section-title">시간별 예보</h3>
         <div class="forecast-hours">${hours.map(h=>{const [icon]=weatherLabel(h.code);const hh=new Date(h.t).getHours();return `<div class="forecast-hour"><small>${hh}시</small><div class="fh-icon">${icon}</div><strong>${Math.round(h.temp)}°</strong><span class="fh-rain">${h.rain>=10?'💧'+h.rain+'%':''}</span></div>`;}).join('')}</div>
         <h3 class="forecast-section-title">주간 예보</h3>
@@ -3787,7 +3831,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('forecastRegionInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter') searchWeatherRegion(); });
   applyWeatherRegion();
   // 공지사항: 공개 저장소 notices.json, 관리자만 토큰으로 작성
-  let notices=[];
+  let notices=[], noticeCategories=['공지','점검','이벤트','상점'];
   const canManageNotices=()=>!!showNmaxMenu&&!!localStorage.getItem('dohwa-note-notice-token');
   let noticeView='list', currentNoticeId=null, editingNoticeId=null;
   function showNoticeView(view){
@@ -3795,13 +3839,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('noticeListView').hidden=view!=='list';
     $('noticeDetailView').hidden=view!=='detail';
     $('noticeForm').hidden=view!=='editor';
+    $('noticeCatView').hidden=view!=='cats';
     $('noticeWriteBtn').hidden=!(view==='list'&&canManageNotices());
-    $('noticeDialogTitle').textContent=view==='editor'?(editingNoticeId?'공지 수정':'공지 작성'):'공지사항';
+    $('noticeCatBtn').hidden=!(view==='list'&&canManageNotices());
+    $('noticeDialogTitle').textContent=view==='editor'?(editingNoticeId?'공지 수정':'공지 작성'):view==='cats'?'분류 관리':'공지사항';
     $('noticeWrap').scrollTop=0;
   }
   function noticeDateText(n){
     const d=new Date(n.createdAt);
-    return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+    const pad=v=>String(v).padStart(2,'0');
+    return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   }
   function renderNotices(){
     const body=$('noticeBody'); if(!body) return;
@@ -3824,7 +3871,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     updateNoticeBadge();
     if(noticeView==='list') showNoticeView('list');
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
-    body.innerHTML=notices.map(n=>`<button class="notice-item" type="button" data-notice-open="${n.id}"><span class="notice-pill">공지</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
+    body.innerHTML=notices.map(n=>`<button class="notice-item" type="button" data-notice-open="${n.id}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
     body.querySelectorAll('[data-notice-open]').forEach(b=>b.addEventListener('click',()=>openNoticeDetail(b.dataset.noticeOpen)));
   }
   function openNoticeDetail(id){
@@ -3847,26 +3894,33 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const res=await fetch(`https://raw.githubusercontent.com/LeeYuJ1n/dohwa-note/main/notices.json?t=${Math.floor(Date.now()/30000)}`,{cache:'no-store'});
       if(!res.ok) return;
       const data=await res.json();
-      if(Array.isArray(data)){ notices=data.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderNotices(); }
+      const list=Array.isArray(data)?data:data.notices;
+      if(data&&Array.isArray(data.categories)&&data.categories.length) noticeCategories=data.categories;
+      if(Array.isArray(list)){ notices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderNotices(); }
     }catch{}
   }
-  async function saveNotices(next){
+  async function saveNotices(next,cats){
     const token=localStorage.getItem('dohwa-note-notice-token')||'';
     if(!token) throw new Error('공지 토큰이 등록되어 있지 않아요. 설정 → 🔐 관리자 모드 → 공지 토큰에서 등록해주세요.');
     const headers={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'};
     const cur=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers});
     const sha=cur.ok?(await cur.json()).sha:undefined;
-    const content=btoa(unescape(encodeURIComponent(JSON.stringify(next,null,2))));
+    const content=btoa(unescape(encodeURIComponent(JSON.stringify({categories:cats||noticeCategories,notices:next},null,2))));
     const res=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json',{
       method:'PUT',headers:{...headers,'Content-Type':'application/json'},
       body:JSON.stringify({message:'공지사항 업데이트',content,branch:'main',...(sha?{sha}:{})})
     });
     if(!res.ok) throw new Error(res.status===401||res.status===403?'토큰 권한을 확인해주세요.':`GitHub 오류 ${res.status}`);
-    notices=next; renderNotices();
+    notices=next; if(cats) noticeCategories=cats; renderNotices();
+  }
+  function fillNoticeCategories(selected){
+    $('noticeCategoryInput').innerHTML=noticeCategories.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    $('noticeCategoryInput').value=noticeCategories.includes(selected)?selected:noticeCategories[0];
   }
   function startEditNotice(id){
     const n=notices.find(x=>String(x.id)===String(id)); if(!n) return;
     editingNoticeId=n.id;
+    fillNoticeCategories(n.category||'공지');
     $('noticeTitleInput').value=n.title; $('noticeContentInput').value=n.content||'';
     $('noticeSubmit').textContent='수정 완료';
     $('noticeStatus').textContent='';
@@ -3887,6 +3941,49 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       $('noticeListStatus').textContent='삭제했어요.';
     }catch(e){ status.textContent=e.message; }
   }
+  function renderNoticeCats(){
+    $('noticeCatList').innerHTML=noticeCategories.map((c,i)=>`<div class="notice-cat-row"><input type="text" value="${escapeHtml(c)}" maxlength="10" data-cat-input="${i}"><button class="btn" type="button" data-cat-save="${i}">수정</button><button class="btn" type="button" data-cat-del="${i}">삭제</button></div>`).join('');
+    $('noticeCatList').querySelectorAll('[data-cat-save]').forEach(b=>b.addEventListener('click',async()=>{
+      const i=Number(b.dataset.catSave), old=noticeCategories[i];
+      const name=$('noticeCatList').querySelector(`[data-cat-input="${i}"]`).value.trim();
+      const status=$('noticeCatStatus');
+      if(!name){ status.textContent='분류 이름을 입력해주세요.'; return; }
+      if(name!==old&&noticeCategories.includes(name)){ status.textContent='이미 있는 분류예요.'; return; }
+      try{
+        status.textContent='수정 중…';
+        await fetchNotices();
+        const cats=noticeCategories.map((c,j)=>j===i?name:c);
+        await saveNotices(notices.map(n=>(n.category||'공지')===old?{...n,category:name}:n),cats);
+        renderNoticeCats(); status.textContent='수정했어요.';
+      }catch(e){ status.textContent=e.message; }
+    }));
+    $('noticeCatList').querySelectorAll('[data-cat-del]').forEach(b=>b.addEventListener('click',async()=>{
+      const i=Number(b.dataset.catDel), old=noticeCategories[i], status=$('noticeCatStatus');
+      if(noticeCategories.length<=1){ status.textContent='분류는 최소 1개가 필요해요.'; return; }
+      if(!confirm(`'${old}' 분류를 삭제할까요? 이 분류의 공지는 다른 분류로 옮겨져요.`)) return;
+      try{
+        status.textContent='삭제 중…';
+        await fetchNotices();
+        const cats=noticeCategories.filter((c,j)=>j!==i);
+        await saveNotices(notices.map(n=>(n.category||'공지')===old?{...n,category:cats[0]}:n),cats);
+        renderNoticeCats(); status.textContent='삭제했어요.';
+      }catch(e){ status.textContent=e.message; }
+    }));
+  }
+  $('noticeCatBtn')?.addEventListener('click',()=>{ $('noticeCatStatus').textContent=''; renderNoticeCats(); showNoticeView('cats'); });
+  $('noticeCatBack')?.addEventListener('click',()=>showNoticeView('list'));
+  $('noticeCatAdd')?.addEventListener('click',async()=>{
+    const name=$('noticeCatNewInput').value.trim(), status=$('noticeCatStatus');
+    if(!name){ status.textContent='새 분류 이름을 입력해주세요.'; return; }
+    if(noticeCategories.includes(name)){ status.textContent='이미 있는 분류예요.'; return; }
+    try{
+      status.textContent='추가 중…';
+      await fetchNotices();
+      await saveNotices(notices,[...noticeCategories,name]);
+      $('noticeCatNewInput').value='';
+      renderNoticeCats(); status.textContent='추가했어요.';
+    }catch(e){ status.textContent=e.message; }
+  });
   $('noticeStrip')?.addEventListener('click',async()=>{
     refreshNoticeTokenUI();
     resetNoticeForm();
@@ -3900,6 +3997,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('noticeClose')?.addEventListener('click',()=>$('noticeDialog').close());
   $('noticeWriteBtn')?.addEventListener('click',()=>{
     resetNoticeForm();
+    fillNoticeCategories('공지');
     $('noticeTitleInput').value=''; $('noticeContentInput').value=''; $('noticeStatus').textContent='';
     showNoticeView('editor');
     $('noticeTitleInput')?.focus();
@@ -3973,9 +4071,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     try{
       await fetchNotices();
       if(editingNoticeId){
-        await saveNotices(notices.map(n=>String(n.id)===String(editingNoticeId)?{...n,title,content,updatedAt:Date.now()}:n));
+        await saveNotices(notices.map(n=>String(n.id)===String(editingNoticeId)?{...n,title,content,category:$('noticeCategoryInput').value,updatedAt:Date.now()}:n));
       }else{
-        await saveNotices([{id:Date.now(),title,content,createdAt:Date.now()},...notices]);
+        await saveNotices([{id:Date.now(),title,content,category:$('noticeCategoryInput').value,createdAt:Date.now()},...notices]);
       }
       $('noticeTitleInput').value=''; $('noticeContentInput').value='';
       localStorage.setItem('dohwa-note-notice-seen',String(Date.now())); updateNoticeBadge();
