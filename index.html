@@ -3995,7 +3995,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       b.blur();
       const i=Number(b.dataset.catDel), old=noticeCategories[i], status=$('noticeCatStatus');
       if(noticeCategories.length<=1){ status.textContent='분류는 최소 1개가 필요해요.'; return; }
-      if(!confirm(`'${old}' 분류를 삭제할까요? 이 분류의 공지는 다른 분류로 옮겨져요.`)) return;
+      if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='정말 삭제'; status.textContent=`'${old}' 분류를 지우려면 정말 삭제를 한 번 더 눌러주세요.`; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=''; b.textContent='삭제'; } },3000); return; }
       try{
         status.textContent='삭제 중…';
         const cats=noticeCategories.filter((c,j)=>j!==i);
@@ -4027,7 +4027,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     localStorage.setItem('dohwa-note-notice-seen',String(Date.now()));
     updateNoticeBadge();
   });
-  $('noticeClose')?.addEventListener('click',e=>{ e.stopPropagation(); $('noticeDialog').close(); });
+  $('noticeClose')?.addEventListener('pointerdown',e=>{ e.stopPropagation(); $('noticeDialog').close(); });
+  $('noticeClose')?.addEventListener('click',e=>{ e.stopPropagation(); e.preventDefault(); });
   $('noticeWriteBtn')?.addEventListener('click',()=>{
     resetNoticeForm();
     fillNoticeCategories('공지');
