@@ -1468,6 +1468,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.vip-mode .notice-strip{border-color:rgba(201,164,92,.4)}
   html.vip-mode input,html.vip-mode textarea,html.vip-mode select{background:#171310!important;border-color:rgba(201,164,92,.35)!important;color:#efe6d4!important}
   html.vip-mode input:focus,html.vip-mode textarea:focus,html.vip-mode select:focus{border-color:rgba(217,186,114,.85)!important;box-shadow:0 0 0 3px rgba(201,164,92,.22)!important;outline:none}
+  .theme-category.plain{border-top-color:rgba(128,128,160,.25);color:#8a8aa3}
   .theme-category{margin:14px 6px 6px;padding-top:14px;border-top:1px solid rgba(201,164,92,.45);font-size:12px;font-weight:800;letter-spacing:.18em;color:#a9823f}
   #themeVip{position:relative;overflow:hidden;background:linear-gradient(115deg,#171208,#2a2010 45%,#171208)!important;border:1px solid rgba(201,164,92,.65)!important;box-shadow:0 8px 24px rgba(201,164,92,.28),inset 0 1px 0 rgba(255,240,200,.25)}
   #themeVip span{background:linear-gradient(100deg,#a9823f,#fff2c4 50%,#c9a45c);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:vipShimmer 4s ease-in-out infinite;font-weight:800}
@@ -1615,11 +1616,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <span class="theme-chevron" aria-hidden="true">⌄</span>
         </button>
         <div class="currency-choice theme-choice" id="themeList" role="group" aria-label="테마 선택" hidden>
+          <div class="theme-category plain">일반</div>
           <button id="themeLight" type="button" aria-pressed="true"><span>☀️ 밝은</span></button>
           <button id="themeDark" type="button" aria-pressed="false"><span>🌙 어두운</span></button>
+          <div class="theme-category plain">기간제</div>
+          <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
+          <div class="theme-category plain">한정판</div>
           <button id="themeBunny" type="button" aria-pressed="false" disabled aria-disabled="true" title="아직 사용할 수 없어요."><span>🔒 바니</span></button>
           <button id="themeCyber" type="button" aria-pressed="false"><span>🤖 사이버틱</span></button>
-          <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
           <div class="theme-category">👑 후원자 전용</div>
           <button id="themeVip" type="button" aria-pressed="false"><span>👑 VIP</span></button>
         </div>
@@ -3717,7 +3721,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const cyber = !seasonal && !bunny && themeUnlockActive() && document.documentElement.classList.contains('cyber-mode');
     const cyberBtn=$('themeCyber'); if(cyberBtn){cyberBtn.disabled=!themeUnlockActive();cyberBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));cyberBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';cyberBtn.querySelector('span').textContent=themeUnlockActive()?'🤖 사이버틱':'🔒 사이버틱';}
     const vip = !seasonal && !bunny && !cyber && themeUnlockActive() && document.documentElement.classList.contains('vip-mode');
-    const vipBtn=$('themeVip'); if(vipBtn){vipBtn.disabled=!themeUnlockActive();vipBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));vipBtn.title=themeUnlockActive()?'':'후원자 전용 테마예요.';vipBtn.querySelector('span').textContent=themeUnlockActive()?'👑 VIP':'🔒 VIP';}
+    const vipBtn=$('themeVip'); if(vipBtn){vipBtn.disabled=false;vipBtn.classList.toggle('locked',!themeUnlockActive());vipBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));vipBtn.title=themeUnlockActive()?'':'후원자 전용 테마예요.';vipBtn.querySelector('span').textContent=themeUnlockActive()?'👑 VIP':'🔒 VIP';}
     const dark = !seasonal && !bunny && !cyber && !vip && document.documentElement.classList.contains('dark-mode');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : vip ? '#0d0b08' : cyber ? '#05070f' : dark ? '#10121c' : bunny ? '#ffd9e8' : '#7c5cff');
     $('themeLight')?.classList.toggle('active', !dark && !seasonal && !bunny && !cyber && !vip);
@@ -3762,7 +3766,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('themeDark').addEventListener('click', () => setTheme('dark'));
   $('themeBunny').addEventListener('click', () => setTheme('bunny'));
   $('themeCyber').addEventListener('click', () => setTheme('cyber'));
-  $('themeVip').addEventListener('click', () => setTheme('vip'));
+  $('themeVip').addEventListener('click', () => { if(!themeUnlockActive()){ alert('후원자 전용 테마예요.'); return; } setTheme('vip'); });
   $('themeChristmas').addEventListener('click', () => setTheme('christmas'));
   applyTheme();
   const themePreview=new URLSearchParams(location.search).get('theme');
