@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#7c5cff">
 <script>
 window.seasonalThemeWindow=function(theme,now=new Date()){
-  if(theme!=='christmas')return null;
   const y=now.getFullYear();
+  if(theme==='halloween'){const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,9,18),end:new Date(yy,10,19)}));return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);}
+  if(theme!=='christmas')return null;
   const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
   return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
