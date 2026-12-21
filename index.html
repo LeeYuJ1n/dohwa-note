@@ -4412,7 +4412,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       </div>
       <div class="dash-actions">
         <button class="btn" id="dashNoticeBtn" type="button">📣 공지 관리</button>
-        <a class="btn" href="https://dohwa-note.goatcounter.com" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">📊 방문자 통계</a>
+        <button class="btn" id="dashStatsBtn" type="button">📊 방문자 통계</button>
       </div>
       <h3 style="margin:16px 0 4px">전광판 출력</h3>
       ${notices.length?notices.map(n=>`<div class="dash-row"><span>${escapeHtml(n.title)}</span><button class="btn" type="button" data-dash-marquee="${escapeHtml(n.id)}">${n.marquee?'전광판 ON':'전광판 OFF'}</button></div>`).join(''):'<div class="dash-row"><span>공지사항이 없습니다</span></div>'}
@@ -4420,6 +4420,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="dash-row"><span>NMAX 메뉴</span><label class="switch"><input id="dashNmaxTab" type="checkbox" ${showNmaxTab?'checked':''}><span></span></label></div>
       <div class="notice-status" id="dashStatus"></div>`;
     fetch('https://dohwa-note.goatcounter.com/counter/TOTAL.json').then(r=>r.ok?r.json():Promise.reject()).then(d=>{ const el=$('dashVisitors'); if(el) el.textContent=(d.count||'0')+'명'; }).catch(()=>{ const el=$('dashVisitors'); if(el) el.textContent='설정 필요'; });
+    $('dashStatsBtn')?.addEventListener('click',()=>{ const st=$('dashStatus'); let box=$('dashStatsBox'); if(!box){ box=document.createElement('div'); box.id='dashStatsBox'; box.innerHTML='<iframe src="https://dohwa-note.goatcounter.com" style="width:100%;height:70vh;border:0;border-radius:12px;margin-top:10px;background:#fff"></iframe><div class="notice-status">로그인이 필요하면 <a href="https://dohwa-note.goatcounter.com" target="_blank" rel="noopener">통계 페이지</a>에서 먼저 로그인해주세요.</div>'; st.before(box); } else box.hidden=!box.hidden; });
     $('dashNoticeBtn').addEventListener('click',()=>{ $('adminDashDialog').close(); $('noticeStrip').click(); });
     body.querySelectorAll('[data-dash-marquee]').forEach(btn=>btn.addEventListener('click',async()=>{
       const target=notices.find(n=>String(n.id)===String(btn.dataset.dashMarquee)); const st=$('dashStatus');
