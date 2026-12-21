@@ -4420,7 +4420,30 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="dash-row"><span>NMAX 메뉴</span><label class="switch"><input id="dashNmaxTab" type="checkbox" ${showNmaxTab?'checked':''}><span></span></label></div>
       <div class="notice-status" id="dashStatus"></div>`;
     fetch('https://dohwa-note.goatcounter.com/counter/TOTAL.json').then(r=>r.ok?r.json():Promise.reject()).then(d=>{ const el=$('dashVisitors'); if(el) el.textContent=(d.count||'0')+'명'; }).catch(()=>{ const el=$('dashVisitors'); if(el) el.textContent='설정 필요'; });
-    $('dashStatsBtn')?.addEventListener('click',()=>{ const st=$('dashStatus'); let box=$('dashStatsBox'); if(!box){ box=document.createElement('div'); box.id='dashStatsBox'; box.innerHTML='<iframe src="https://dohwa-note.goatcounter.com" style="width:100%;height:70vh;border:0;border-radius:12px;margin-top:10px;background:#fff"></iframe><div class="notice-status">로그인이 필요하면 <a href="https://dohwa-note.goatcounter.com" target="_blank" rel="noopener">통계 페이지</a>에서 먼저 로그인해주세요.</div>'; document.querySelector('.dash-actions').after(box); box.scrollIntoView({behavior:'smooth',block:'start'}); } else { box.hidden=!box.hidden; if(!box.hidden) box.scrollIntoView({behavior:'smooth',block:'start'}); } });
+    $('dashStatsBtn')?.addEventListener('click',async()=>{ let box=$('dashStatsBox'); if(box){ box.hidden=!box.hidden; if(!box.hidden) box.scrollIntoView({behavior:'smooth',block:'start'}); return; }
+      box=document.createElement('div'); box.id='dashStatsBox'; document.querySelector('.dash-actions').after(box); box.scrollIntoView({behavior:'smooth',block:'start'});
+      const token=localStorage.getItem('dohwa-note-goat-token');
+      if(!token){ box.innerHTML='<div class="notice-status" style="margin-top:10px">통계를 바로 보려면 GoatCounter API 토큰이 한 번 필요해요.<br>통계 페이지 → Settings → API에서 토큰을 만들어 아래에 붙여넣어주세요.</div><div style="display:flex;gap:8px;margin-top:8px"><input id="goatTokenInput" type="password" placeholder="API 토큰" style="flex:1;min-width:0"><button class="btn" id="goatTokenSave" type="button">저장</button></div>';
+        $('goatTokenSave').addEventListener('click',()=>{ const v=$('goatTokenInput').value.trim(); if(!v) return; localStorage.setItem('dohwa-note-goat-token',v); box.remove(); $('dashStatsBtn').click(); }); return; }
+      box.innerHTML='<div class="notice-status" style="margin-top:10px">통계 불러오는 중…</div>';
+      try{
+        const h={Authorization:'Bearer '+token};
+        const today=new Date(); const iso=d=>d.toISOString().slice(0,10);
+        const week=new Date(Date.now()-6*864e5);
+        const get=async u=>{ const r=await fetch(u,{headers:h}); if(!r.ok) throw new Error(r.status); return r.json(); };
+        const [total,weekData,todayData]=await Promise.all([
+          get('https://dohwa-note.goatcounter.com/api/v0/stats/total'),
+          get(`https://dohwa-note.goatcounter.com/api/v0/stats/total?start=${iso(week)}`),
+          get(`https://dohwa-note.goatcounter.com/api/v0/stats/total?start=${iso(today)}`)]);
+        box.innerHTML=`<div class="dash-grid" style="margin-top:10px">
+          <div class="dash-card"><small>오늘 방문</small><strong>${todayData.total??0}회</strong></div>
+          <div class="dash-card"><small>최근 7일 방문</small><strong>${weekData.total??0}회</strong></div>
+          <div class="dash-card"><small>전체 방문</small><strong>${total.total??0}회</strong></div>
+          <div class="dash-card"><small>자세히 보기</small><strong><a href="https://dohwa-note.goatcounter.com" target="_blank" rel="noopener">통계 페이지</a></strong></div>
+        </div>`;
+      }catch(e){ box.innerHTML='<div class="notice-status" style="margin-top:10px">통계를 불러오지 못했어요. 토큰이 맞는지 확인해주세요. <button class="btn" id="goatTokenReset" type="button">토큰 다시 입력</button></div>';
+        $('goatTokenReset').addEventListener('click',()=>{ localStorage.removeItem('dohwa-note-goat-token'); box.remove(); $('dashStatsBtn').click(); }); }
+    });
     $('dashNoticeBtn').addEventListener('click',()=>{ $('adminDashDialog').close(); $('noticeStrip').click(); });
     body.querySelectorAll('[data-dash-marquee]').forEach(btn=>btn.addEventListener('click',async()=>{
       const target=notices.find(n=>String(n.id)===String(btn.dataset.dashMarquee)); const st=$('dashStatus');
