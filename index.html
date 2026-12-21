@@ -1499,6 +1499,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.halloween-mode .memo-title-chip{background:linear-gradient(120deg,#7b2ff7,#ff7b1c 140%)!important;color:#fff!important}
   html.halloween-mode dialog{background:linear-gradient(160deg,#2a1450,#4a2408 160%);color:#fff3e0;border:1px solid rgba(255,150,50,.45)}
   html.halloween-mode input,html.halloween-mode textarea,html.halloween-mode select{background:#1e0f38!important;border-color:rgba(255,150,50,.4)!important;color:#fff3e0!important}
+  .theme-choice button.locked::after{content:"🚫";display:grid;place-items:center;font-size:19px;opacity:1;border-color:transparent;background:transparent}
   html.bunny-mode body{--bg:#fff5f9;--card:#ffffff;--ink:#4a3542;--muted:#96707f;--line:#f3d3e0;--border:#f3d3e0;--accent:#e63950;--accent-soft:#ffe0ec;--green:#1f9d74;--red:#e63950;--blue:#2b8fd9;--shadow:0 14px 38px rgba(230,120,160,.18);background:radial-gradient(circle at 10% 0%,rgba(255,183,213,.5),transparent 36%),radial-gradient(circle at 90% 6%,rgba(168,224,255,.55),transparent 34%),radial-gradient(circle at 50% 110%,rgba(255,214,232,.5),transparent 44%),linear-gradient(160deg,#fff9fc,#ffeef6 55%,#eef7ff);color:#4a3542;min-height:100dvh}
   html.bunny-mode header{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,230,242,.94) 55%,rgba(224,242,255,.94));border:1px solid #f6c9dc;box-shadow:0 16px 42px rgba(230,120,160,.22),inset 0 1px 0 #fff}
   html.bunny-mode header::before{content:"";position:absolute;right:88px;top:-15px;width:74px;height:34px;pointer-events:none;background:radial-gradient(ellipse 13px 30px at 18px 16px,#fff 62%,#f6c9dc 64%,transparent 72%),radial-gradient(ellipse 13px 30px at 54px 16px,#dff2ff 62%,#a8d8f5 64%,transparent 72%);transform:rotate(6deg);filter:drop-shadow(0 3px 5px rgba(230,120,160,.3))}
@@ -1647,7 +1648,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
           <button id="themeHalloween" type="button" aria-pressed="false"><span class="theme-name" id="themeHalloweenName">🎃 할로윈</span><span class="theme-dday" id="themeHalloweenDday">D-DAY</span></button>
           <div class="theme-category plain">한정판</div>
-          <button id="themeBunny" type="button" aria-pressed="false" disabled aria-disabled="true" title="아직 사용할 수 없어요."><span>🔒 바니</span></button>
+          <button id="themeBunny" type="button" aria-pressed="false" disabled aria-disabled="true" title="아직 사용할 수 없어요."><span>🐰 바니</span></button>
           <button id="themeCyber" type="button" aria-pressed="false"><span>🤖 사이버틱</span></button>
           <div class="theme-category">👑 후원자 전용</div>
           <button id="themeVip" type="button" aria-pressed="false"><span>👑 VIP</span></button>
@@ -3726,11 +3727,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const button = $(theme.button), name = $(theme.name), dday = $(theme.dday);
       const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
       if (button) {
-        button.disabled = state.locked;
+        button.disabled = state.locked; button.classList.toggle('locked', state.locked);
         button.setAttribute('aria-disabled', String(state.locked));
         button.title = state.win ? (state.locked ? `${fmt(state.win.start)}부터 사용할 수 있어요.` : `${fmt(new Date(state.win.end - 86400000))}까지 사용할 수 있어요.`) : '';
       }
-      if (name) name.textContent = `${state.locked ? '🔒' : theme.icon} ${theme.label}`;
+      if (name) name.textContent = `${theme.icon} ${theme.label}`;
       if (dday) dday.textContent = state.days === 0 ? 'D-DAY' : `D-${state.days}`;
       if (state.locked && (savedTheme === theme.id || document.documentElement.classList.contains(theme.id + '-mode'))) {
         document.documentElement.classList.remove(theme.id + '-mode', 'dark-mode');
@@ -3743,11 +3744,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
     if (!themeUnlockActive()) { document.documentElement.classList.remove('bunny-mode','cyber-mode','vip-mode','dark-mode'); }
     const bunny = !seasonal && themeUnlockActive() && document.documentElement.classList.contains('bunny-mode');
-    const bunnyBtn=$('themeBunny'); if(bunnyBtn){bunnyBtn.disabled=!themeUnlockActive();bunnyBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));bunnyBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';bunnyBtn.querySelector('span').textContent=themeUnlockActive()?'🐰 바니':'🔒 바니';}
+    const bunnyBtn=$('themeBunny'); if(bunnyBtn){bunnyBtn.disabled=!themeUnlockActive();bunnyBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));bunnyBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';bunnyBtn.querySelector('span').textContent='🐰 바니';bunnyBtn.classList.toggle('locked',!themeUnlockActive());}
     const cyber = !seasonal && !bunny && themeUnlockActive() && document.documentElement.classList.contains('cyber-mode');
-    const cyberBtn=$('themeCyber'); if(cyberBtn){cyberBtn.disabled=!themeUnlockActive();cyberBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));cyberBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';cyberBtn.querySelector('span').textContent=themeUnlockActive()?'🤖 사이버틱':'🔒 사이버틱';}
+    const cyberBtn=$('themeCyber'); if(cyberBtn){cyberBtn.disabled=!themeUnlockActive();cyberBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));cyberBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';cyberBtn.querySelector('span').textContent='🤖 사이버틱';cyberBtn.classList.toggle('locked',!themeUnlockActive());}
     const vip = !seasonal && !bunny && !cyber && themeUnlockActive() && document.documentElement.classList.contains('vip-mode');
-    const vipBtn=$('themeVip'); if(vipBtn){vipBtn.disabled=false;vipBtn.classList.toggle('locked',!themeUnlockActive());vipBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));vipBtn.title=themeUnlockActive()?'':'후원자 전용 테마예요.';vipBtn.querySelector('span').textContent=themeUnlockActive()?'👑 VIP':'🔒 VIP';}
+    const vipBtn=$('themeVip'); if(vipBtn){vipBtn.disabled=false;vipBtn.classList.toggle('locked',!themeUnlockActive());vipBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));vipBtn.title=themeUnlockActive()?'':'후원자 전용 테마예요.';vipBtn.querySelector('span').textContent='👑 VIP';}
     const dark = !seasonal && !bunny && !cyber && !vip && document.documentElement.classList.contains('dark-mode');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? (seasonal.id==='halloween' ? '#1a0f2e' : '#0b3d2e') : vip ? '#0d0b08' : cyber ? '#05070f' : dark ? '#10121c' : bunny ? '#ffd9e8' : '#7c5cff');
     $('themeLight')?.classList.toggle('active', !dark && !seasonal && !bunny && !cyber && !vip);
