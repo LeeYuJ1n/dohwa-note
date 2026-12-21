@@ -4250,17 +4250,23 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(seq!==noticeFetchSeq) return true;
       try{
         const cached=JSON.parse(localStorage.getItem('dohwa-note-notices-cache')||'null');
-        if(cached&&(cached.savedAt||0)>(data.savedAt||0)) data=cached;
+        if(cached&&(cached.savedAt||0)>(data.savedAt||0)&&Date.now()-(cached.savedAt||0)<600000) data=cached;
         else localStorage.setItem('dohwa-note-notices-cache',JSON.stringify(data));
       }catch{}
       const list=Array.isArray(data)?data:data.notices;
       if(data&&Array.isArray(data.categories)&&data.categories.length) noticeCategories=data.categories;
-      if(Array.isArray(list)){ notices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderNotices(); }
+      if(Array.isArray(list)){ notices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); let mqSeen=false; notices=notices.map(n=>n.marquee?(mqSeen?{...n,marquee:false}:(mqSeen=true,n)):n); renderNotices(); }
       if(data&&data.weatherForce&&data.weatherForce!==forcedWeather){ forcedWeather=data.weatherForce; weatherChoice=forcedWeather; applyWeatherChoice(); }
       return true;
     }catch{ return false; }
   }
+  let noticeSaveBusy=false;
   async function saveNotices(build){
+    if(noticeSaveBusy) throw new Error('저장 중이에요. 잠시 뒤 다시 눌러주세요.');
+    noticeSaveBusy=true;
+    try{ return await saveNoticesInner(build); } finally { noticeSaveBusy=false; }
+  }
+  async function saveNoticesInner(build){
     if(!showNmaxMenu) throw new Error('관리자 모드에서만 공지를 바꿀 수 있어요.');
     const token=localStorage.getItem('dohwa-note-notice-token')||'';
     if(!token) throw new Error('공지 토큰이 등록되어 있지 않아요. 설정 → 🔐 관리자 모드 → 공지 토큰에서 등록해주세요.');
@@ -4429,7 +4435,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(startY===null) return;
       const dy=e.touches[0].clientY-startY;
       if(dy>80&&wrap.scrollTop<=0&&!['INPUT','TEXTAREA'].includes(e.target.tagName)){
-        startY=null; document.activeElement?.blur?.(); $('noticeDialog').close();
+        startY=null; document.activeElement?.blur?.(); if(noticeView!=='list'){ resetNoticeForm(); showNoticeView('list'); } else $('noticeDialog').close();
       }
     },{passive:true});
     wrap?.addEventListener('touchend',()=>{ startY=null; },{passive:true});
@@ -4490,13 +4496,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(!title||!content){ status.textContent='제목과 내용을 입력해주세요.'; return; }
     status.textContent=editingNoticeId?'수정 중…':'등록 중…';
     try{
-      const category=$('noticeCategoryInput').value, editId=editingNoticeId, newId=Date.now();
+      const category=$('noticeCategoryInput').value, editId=editingNoticeId, newId=Date.now()*1000+Math.floor(Math.random()*1000);
       await saveNotices(cur=>{
         if(editId){
           if(!cur.some(n=>String(n.id)===String(editId))) throw new Error('수정하려던 공지가 이미 삭제됐어요. 내용은 그대로 두었어요.');
           return {notices:cur.map(n=>String(n.id)===String(editId)?{...n,title,content,category,updatedAt:Date.now()}:n)};
         }
-        return {notices:[{id:newId,title,content,category,createdAt:newId},...cur]};
+        return {notices:[{id:newId,title,content,category,createdAt:Date.now()},...cur]};
       });
       $('noticeTitleInput').value=''; $('noticeContentInput').value='';
       localStorage.setItem('dohwa-note-notice-seen',String(Date.now())); updateNoticeBadge();
