@@ -1626,6 +1626,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <span></span>
         </label>
       </div>
+      <div class="setting-row" style="display:block">
+        <div>
+          <h3>메모 기본 양식</h3>
+          <p>메모를 추가할 때 내용 칸에 자동으로 채워져요. 비워두면 양식이 안 나와요.</p>
+        </div>
+        <textarea id="memoTemplateInput" rows="4" style="width:100%;box-sizing:border-box;margin-top:8px"></textarea>
+        <button class="btn" id="memoTemplateSave" type="button" style="margin-top:8px">양식 저장</button>
+        <div class="notice-status" id="memoTemplateStatus"></div>
+      </div>
       </div>
     </div>
     <div class="settings-group">
@@ -3000,7 +3009,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('fieldDate').value = memo?.date || selectedKey;
     updateFieldDateWeekday();
     $('fieldTitle').value = memo?.title || '';
-    $('fieldContent').value = memo?.content || '';
+    $('fieldContent').value = memo?.content || (memo?'':memoTemplate);
     $('fieldIncome').value = memo?.income ? Number(memo.income).toLocaleString('ko-KR') : '';
     $('fieldExpense').value = memo?.expense ? Number(memo.expense).toLocaleString('ko-KR') : '';
     updateMoneyLabels();
@@ -3356,6 +3365,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     localStorage.setItem(`dohwa-note-setting-${key}-updated-at`, String(now));
     localStorage.setItem('dohwa-note-settings-updated-at', String(now));
   }
+  let memoTemplate = localStorage.getItem('dohwa-note-memo-template') ?? '[ 기본 양식 ]\n• 시간 : \n• 장소 : \n• 내용 : ';
+  const memoTemplateInput=$('memoTemplateInput');
+  if(memoTemplateInput) memoTemplateInput.value=memoTemplate;
+  $('memoTemplateSave')?.addEventListener('click',()=>{
+    memoTemplate=memoTemplateInput.value;
+    localStorage.setItem('dohwa-note-memo-template',memoTemplate);
+    markSettingChanged('memoTemplate');
+    $('memoTemplateStatus').textContent='기본 양식을 저장했어요.';
+    scheduleSync();
+  });
   let showLunar = localStorage.getItem('dohwa-note-show-lunar') === 'on';
   const lunarToggle = $('lunarToggle');
   lunarToggle.checked = showLunar;
@@ -6390,6 +6409,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         nmaxPasswordHashUpdatedAt:localSettingTime('nmaxPasswordHash'),
         categories,
         categoriesUpdatedAt:localSettingTime('categories'),
+        memoTemplate,
+        memoTemplateUpdatedAt:localSettingTime('memoTemplate'),
         updatedAt:legacyLocalUpdatedAt
       };
       const normalizedRemoteSettings = remoteSettings ? {
@@ -6415,11 +6436,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         nmaxPasswordHashUpdatedAt:Number(remoteSettings.nmaxPasswordHashUpdatedAt || 0),
         categories:remoteSettings.categories && Array.isArray(remoteSettings.categories.income) && Array.isArray(remoteSettings.categories.expense) ? {income:remoteSettings.categories.income.filter(c=>c&&typeof c.name==='string').map(c=>({...c,children:(Array.isArray(c.children)?c.children:[]).filter(ch=>ch&&typeof ch.name==='string')})),expense:remoteSettings.categories.expense.filter(c=>c&&typeof c.name==='string').map(c=>({...c,children:(Array.isArray(c.children)?c.children:[]).filter(ch=>ch&&typeof ch.name==='string')}))} : null,
         categoriesUpdatedAt:Number(remoteSettings.categoriesUpdatedAt || 0),
+        memoTemplate:typeof remoteSettings.memoTemplate==='string'?remoteSettings.memoTemplate:null,
+        memoTemplateUpdatedAt:Number(remoteSettings.memoTemplateUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[key]!==null && normalizedRemoteSettings[key]!==undefined && normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -6467,6 +6490,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-setting-showNmaxMenu-updated-at', String(mergedSettings.showNmaxMenuUpdatedAt));
       localStorage.setItem('dohwa-note-setting-showNmaxTab-updated-at', String(mergedSettings.showNmaxTabUpdatedAt));
       localStorage.setItem('dohwa-note-setting-themeUnlock-updated-at', String(mergedSettings.themeUnlockUpdatedAt));
+      if(typeof mergedSettings.memoTemplate==='string' && mergedSettings.memoTemplate!==memoTemplate){ memoTemplate=mergedSettings.memoTemplate; localStorage.setItem('dohwa-note-memo-template',memoTemplate); if(memoTemplateInput) memoTemplateInput.value=memoTemplate; }
+      localStorage.setItem('dohwa-note-setting-memoTemplate-updated-at', String(mergedSettings.memoTemplateUpdatedAt||0));
       nmaxPasswordHash = mergedSettings.nmaxPasswordHash;
       localStorage.setItem('dohwa-note-nmax-password-hash', nmaxPasswordHash);
       localStorage.setItem('dohwa-note-setting-nmaxPasswordHash-updated-at', String(mergedSettings.nmaxPasswordHashUpdatedAt));
