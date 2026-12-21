@@ -1451,6 +1451,22 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.vip-mode .sum strong,html.vip-mode .dash-card strong{color:#f0dda6}
   #vipDust{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity 1.2s}
   html.vip-mode #vipDust{opacity:1}
+  @keyframes vipAurora{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+  @keyframes vipSpin{to{transform:rotate(360deg)}}
+  @keyframes vipFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  html.vip-mode body{background:linear-gradient(125deg,#0c0a07,#171208 30%,#0e0c09 55%,#1d1508 80%,#0c0a07);background-size:260% 260%;animation:vipAurora 24s ease-in-out infinite}
+  html.vip-mode .wrap{animation:vipFadeUp .9s ease both}
+  html.vip-mode ::selection{background:rgba(217,186,114,.85);color:#211a0d}
+  html.vip-mode .brand-logo{border-radius:50%;box-shadow:0 0 0 2px rgba(217,186,114,.75),0 0 0 5px rgba(201,164,92,.18),0 0 26px rgba(201,164,92,.45)}
+  html.vip-mode header::before{content:"👑";position:absolute;right:-8px;bottom:-26px;font-size:96px;opacity:.07;transform:rotate(-14deg);pointer-events:none}
+  html.vip-mode h2,html.vip-mode h3,html.vip-mode .settings-group-title{background:linear-gradient(100deg,#c9a45c,#f4e3b2 55%,#c9a45c);-webkit-background-clip:text;background-clip:text;color:transparent}
+  html.vip-mode .day{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+  html.vip-mode .day:hover{transform:translateY(-2px);border-color:rgba(217,186,114,.55);box-shadow:0 10px 24px rgba(0,0,0,.45),0 0 16px rgba(201,164,92,.18)}
+  html.vip-mode .memo-title-chip{background:linear-gradient(115deg,#3a2d14,#5a4720 45%,#8a6f33 60%,#453819)!important;background-size:200% auto!important;animation:vipShimmer 7s ease-in-out infinite}
+  html.vip-mode .tabs{box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,240,200,.14)}
+  html.vip-mode .notice-strip{border-color:rgba(201,164,92,.4)}
+  html.vip-mode input,html.vip-mode textarea,html.vip-mode select{background:#171310!important;border-color:rgba(201,164,92,.35)!important;color:#efe6d4!important}
+  html.vip-mode input:focus,html.vip-mode textarea:focus,html.vip-mode select:focus{border-color:rgba(217,186,114,.85)!important;box-shadow:0 0 0 3px rgba(201,164,92,.22)!important;outline:none}
   html.bunny-mode body{--bg:#fff5f9;--card:#ffffff;--ink:#4a3542;--muted:#96707f;--line:#f3d3e0;--border:#f3d3e0;--accent:#e63950;--accent-soft:#ffe0ec;--green:#1f9d74;--red:#e63950;--blue:#2b8fd9;--shadow:0 14px 38px rgba(230,120,160,.18);background:radial-gradient(circle at 10% 0%,rgba(255,183,213,.5),transparent 36%),radial-gradient(circle at 90% 6%,rgba(168,224,255,.55),transparent 34%),radial-gradient(circle at 50% 110%,rgba(255,214,232,.5),transparent 44%),linear-gradient(160deg,#fff9fc,#ffeef6 55%,#eef7ff);color:#4a3542;min-height:100dvh}
   html.bunny-mode header{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,230,242,.94) 55%,rgba(224,242,255,.94));border:1px solid #f6c9dc;box-shadow:0 16px 42px rgba(230,120,160,.22),inset 0 1px 0 #fff}
   html.bunny-mode header::before{content:"";position:absolute;right:88px;top:-15px;width:74px;height:34px;pointer-events:none;background:radial-gradient(ellipse 13px 30px at 18px 16px,#fff 62%,#f6c9dc 64%,transparent 72%),radial-gradient(ellipse 13px 30px at 54px 16px,#dff2ff 62%,#a8d8f5 64%,transparent 72%);transform:rotate(6deg);filter:drop-shadow(0 3px 5px rgba(230,120,160,.3))}
@@ -3758,7 +3774,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       for(const p of parts){ p.y-=p.s; p.ph+=p.tw; p.x+=Math.sin(p.ph)*.25;
         if(p.y<-4){ p.y=vipDust.height+4; p.x=Math.random()*vipDust.width; }
         const a=.25+.55*Math.abs(Math.sin(p.ph*2));
-        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.29);
+        ctx.beginPath(); if(p.r>1.7){ const R=p.r*3.2; ctx.moveTo(p.x,p.y-R); ctx.quadraticCurveTo(p.x,p.y,p.x+R,p.y); ctx.quadraticCurveTo(p.x,p.y,p.x,p.y+R); ctx.quadraticCurveTo(p.x,p.y,p.x-R,p.y); ctx.quadraticCurveTo(p.x,p.y,p.x,p.y-R); } else ctx.arc(p.x,p.y,p.r,0,6.29);
         ctx.fillStyle=`rgba(232,207,143,${a})`; ctx.shadowColor='rgba(217,186,114,.9)'; ctx.shadowBlur=6; ctx.fill(); ctx.shadowBlur=0; }
     })();
   })();
