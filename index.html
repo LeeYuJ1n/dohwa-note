@@ -3927,6 +3927,21 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(!res.ok) throw new Error(res.status);
       const data=await res.json();
       const cur=data.current||{};
+      let kmaNote='';
+      if(weatherRegion.name==='의정부'){
+        try{
+          const wr=await fetch('weather.json?t='+Date.now(),{cache:'no-store'});
+          if(wr.ok){ const w=await wr.json();
+            if(w&&isFinite(w.temp)&&Date.now()-new Date(w.updatedAt).getTime()<40*60*1000){
+              cur.temperature_2m=w.temp;
+              if(isFinite(w.feel)) cur.apparent_temperature=w.feel;
+              if(isFinite(w.humidity)) cur.relative_humidity_2m=w.humidity;
+              if(isFinite(w.wind)) cur.wind_speed_10m=w.wind;
+              kmaNote=' · 기상청 실측';
+            }
+          }
+        }catch{}
+      }
       const [curIcon,curLabel]=weatherLabel(cur.weather_code);
       const nowHour=new Date().getHours();
       const hours=(data.hourly?.time||[]).map((t,i)=>({t,temp:data.hourly.temperature_2m[i],code:data.hourly.weather_code[i],rain:data.hourly.precipitation_probability?.[i]}))
@@ -3963,7 +3978,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <div class="forecast-now-icon">${curIcon}</div>
           <div>
             <div class="forecast-now-temp">${Math.round(cur.temperature_2m)}°C</div>
-            <div class="forecast-now-sub">${curLabel} · 체감 ${Math.round(cur.apparent_temperature)}°C · 습도 ${Math.round(cur.relative_humidity_2m)}% · 바람 ${Math.round(cur.wind_speed_10m)}km/h</div>
+            <div class="forecast-now-sub">${curLabel}${kmaNote} · 체감 ${Math.round(cur.apparent_temperature)}°C · 습도 ${Math.round(cur.relative_humidity_2m)}% · 바람 ${Math.round(cur.wind_speed_10m)}km/h</div>
           </div>
         </div>
         ${outfit}
