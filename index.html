@@ -11,7 +11,7 @@ window.seasonalThemeWindow=function(theme,now=new Date()){
   const wins=[y-1,y,y+1].map(yy=>({start:new Date(yy,11,18),end:new Date(yy+1,0,19)}));
   return wins.find(w=>now>=w.start&&now<w.end)||wins.find(w=>now<w.start);
 };
-try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.getItem('dohwa-note-show-nmax-tab')==='off')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on'&&localStorage.getItem('dohwa-note-theme-unlock')!=='off';const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(t==='christmas'&&(admin||(w&&Date.now()>=w.start&&Date.now()<w.end)))document.documentElement.classList.add('christmas-mode');else if(t==='cyber'&&admin)document.documentElement.classList.add('cyber-mode','dark-mode');else if(t==='bunny'&&admin)document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
+try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.getItem('dohwa-note-show-nmax-tab')==='off')document.documentElement.classList.add('nmax-menu-off');const t=localStorage.getItem('dohwa-note-theme');const admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on'&&localStorage.getItem('dohwa-note-theme-unlock')!=='off';const w=t==='christmas'?window.seasonalThemeWindow('christmas'):null;if(t==='christmas'&&(admin||(w&&Date.now()>=w.start&&Date.now()<w.end)))document.documentElement.classList.add('christmas-mode');else if(t==='vip'&&admin)document.documentElement.classList.add('vip-mode','dark-mode');else if(t==='cyber'&&admin)document.documentElement.classList.add('cyber-mode','dark-mode');else if(t==='bunny'&&admin)document.documentElement.classList.add('bunny-mode');else if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch{}
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1417,6 +1417,24 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .settings-group .sync-box{margin-top:0}
   .settings-group .settings-backup,.settings-group .settings-reset{margin-top:0}
 
+  html.vip-mode body{--bg:#0d0b08;--card:#171310;--ink:#f7ead2;--muted:#c9b48c;--line:#4a3a22;--border:#5a472a;--accent:#d4af37;--accent-soft:#2a2113;--green:#7fd6a4;--red:#ff7a6b;--blue:#8ec9ff;--shadow:0 0 0 1px rgba(212,175,55,.18),0 16px 42px rgba(0,0,0,.55),0 0 28px rgba(212,175,55,.10);background:radial-gradient(circle at 15% 0%,rgba(212,175,55,.20),transparent 40%),radial-gradient(circle at 90% 8%,rgba(255,215,130,.13),transparent 38%),linear-gradient(165deg,#0d0b08,#14100a 55%,#0a0806);color:#f7ead2;min-height:100dvh}
+  html.vip-mode header{background:linear-gradient(135deg,rgba(26,20,12,.97),rgba(16,12,8,.95));border:1px solid rgba(212,175,55,.55);box-shadow:0 0 24px rgba(212,175,55,.20),inset 0 1px 0 rgba(255,230,160,.25)}
+  html.vip-mode h1{color:#f7ead2}
+  html.vip-mode h1 span{background:linear-gradient(90deg,#b8860b,#ffd700,#fff3b0,#d4af37);-webkit-background-clip:text;background-clip:text;color:transparent}
+  html.vip-mode .toolbar,html.vip-mode .sum,html.vip-mode .panel,html.vip-mode .notice{background:linear-gradient(150deg,rgba(28,22,14,.97),rgba(18,14,10,.96));border:1px solid rgba(212,175,55,.35);color:#f7ead2;box-shadow:var(--shadow)}
+  html.vip-mode .tabs{background:linear-gradient(135deg,rgba(30,23,13,.88),rgba(18,13,8,.82))!important;border-color:rgba(212,175,55,.45)!important}
+  html.vip-mode .tabs .tab{color:#e6d3a3}
+  html.vip-mode .tab-liquid,html.vip-mode .tab-liquid-trail{background:linear-gradient(115deg,#8a6508,#d4af37 55%,#ffe98a)!important;box-shadow:0 8px 24px rgba(212,175,55,.45)}
+  html.vip-mode .tabs .tab.active{color:#241a05!important;font-weight:800}
+  html.vip-mode .primary,html.vip-mode .add-small,html.vip-mode .add-main,html.vip-mode #memoDialog .form-actions .primary{background:linear-gradient(115deg,#a87c10,#d4af37 55%,#ffe98a)!important;color:#241a05!important;border:1px solid rgba(255,233,138,.8)!important;box-shadow:0 12px 30px rgba(212,175,55,.35)!important;font-weight:800}
+  html.vip-mode .btn,html.vip-mode .actions button,html.vip-mode #addTop{background:#1d1710;border-color:rgba(212,175,55,.4);color:#f3e2b8}
+  html.vip-mode .day{background:linear-gradient(160deg,#1a150e,#120e09);color:#f7ead2;border-color:rgba(212,175,55,.22)}
+  html.vip-mode .day.other{background:#0f0c08;color:#8a795a}
+  html.vip-mode .day.selected{box-shadow:inset 0 0 0 2px #d4af37,0 0 18px rgba(212,175,55,.30)}
+  html.vip-mode .day.today .day-num{background:radial-gradient(circle at 35% 30%,#ffe98a,#d4af37 65%);color:#241a05;box-shadow:0 0 16px rgba(212,175,55,.6);font-weight:800}
+  html.vip-mode .memo-title-chip{background:linear-gradient(120deg,#3a2c12,#57431c)!important;color:#ffe9a8!important;border-color:rgba(212,175,55,.55)!important}
+  html.vip-mode dialog{background:linear-gradient(160deg,#1c160f,#100c08 150%);color:#f7ead2;border:1px solid rgba(212,175,55,.45)}
+  html.vip-mode #scrollTop{background:linear-gradient(145deg,#d4af37,#8a6508)!important;color:#241a05!important;border-color:#ffe98a!important}
   html.bunny-mode body{--bg:#fff5f9;--card:#ffffff;--ink:#4a3542;--muted:#96707f;--line:#f3d3e0;--border:#f3d3e0;--accent:#e63950;--accent-soft:#ffe0ec;--green:#1f9d74;--red:#e63950;--blue:#2b8fd9;--shadow:0 14px 38px rgba(230,120,160,.18);background:radial-gradient(circle at 10% 0%,rgba(255,183,213,.5),transparent 36%),radial-gradient(circle at 90% 6%,rgba(168,224,255,.55),transparent 34%),radial-gradient(circle at 50% 110%,rgba(255,214,232,.5),transparent 44%),linear-gradient(160deg,#fff9fc,#ffeef6 55%,#eef7ff);color:#4a3542;min-height:100dvh}
   html.bunny-mode header{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,230,242,.94) 55%,rgba(224,242,255,.94));border:1px solid #f6c9dc;box-shadow:0 16px 42px rgba(230,120,160,.22),inset 0 1px 0 #fff}
   html.bunny-mode header::before{content:"";position:absolute;right:88px;top:-15px;width:74px;height:34px;pointer-events:none;background:radial-gradient(ellipse 13px 30px at 18px 16px,#fff 62%,#f6c9dc 64%,transparent 72%),radial-gradient(ellipse 13px 30px at 54px 16px,#dff2ff 62%,#a8d8f5 64%,transparent 72%);transform:rotate(6deg);filter:drop-shadow(0 3px 5px rgba(230,120,160,.3))}
@@ -1562,6 +1580,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <button id="themeDark" type="button" aria-pressed="false"><span>🌙 어두운</span></button>
           <button id="themeBunny" type="button" aria-pressed="false" disabled aria-disabled="true" title="아직 사용할 수 없어요."><span>🔒 바니</span></button>
           <button id="themeCyber" type="button" aria-pressed="false"><span>🤖 사이버틱</span></button>
+          <button id="themeVip" type="button" aria-pressed="false"><span>👑 VIP</span></button>
           <button id="themeChristmas" type="button" aria-pressed="false"><span class="theme-name" id="themeChristmasName">🎄 크리스마스</span><span class="theme-dday" id="themeChristmasDday">D-DAY</span></button>
         </div>
       </div>
@@ -3652,20 +3671,24 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const unlockToggle=$('themeUnlockToggle'); if(unlockToggle) unlockToggle.checked=themeUnlock;
     updateSeasonalThemeAvailability();
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
-    if (!themeUnlockActive()) { document.documentElement.classList.remove('bunny-mode','cyber-mode','dark-mode'); }
+    if (!themeUnlockActive()) { document.documentElement.classList.remove('bunny-mode','cyber-mode','vip-mode','dark-mode'); }
     const bunny = !seasonal && themeUnlockActive() && document.documentElement.classList.contains('bunny-mode');
     const bunnyBtn=$('themeBunny'); if(bunnyBtn){bunnyBtn.disabled=!themeUnlockActive();bunnyBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));bunnyBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';bunnyBtn.querySelector('span').textContent=themeUnlockActive()?'🐰 바니':'🔒 바니';}
     const cyber = !seasonal && !bunny && themeUnlockActive() && document.documentElement.classList.contains('cyber-mode');
     const cyberBtn=$('themeCyber'); if(cyberBtn){cyberBtn.disabled=!themeUnlockActive();cyberBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));cyberBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';cyberBtn.querySelector('span').textContent=themeUnlockActive()?'🤖 사이버틱':'🔒 사이버틱';}
-    const dark = !seasonal && !bunny && !cyber && document.documentElement.classList.contains('dark-mode');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : cyber ? '#05070f' : dark ? '#10121c' : bunny ? '#ffd9e8' : '#7c5cff');
-    $('themeLight')?.classList.toggle('active', !dark && !seasonal && !bunny && !cyber);
+    const vip = !seasonal && !bunny && !cyber && themeUnlockActive() && document.documentElement.classList.contains('vip-mode');
+    const vipBtn=$('themeVip'); if(vipBtn){vipBtn.disabled=!themeUnlockActive();vipBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));vipBtn.title=themeUnlockActive()?'':'후원자 전용 테마예요.';vipBtn.querySelector('span').textContent=themeUnlockActive()?'👑 VIP':'🔒 VIP';}
+    const dark = !seasonal && !bunny && !cyber && !vip && document.documentElement.classList.contains('dark-mode');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', seasonal ? '#0b3d2e' : vip ? '#0d0b08' : cyber ? '#05070f' : dark ? '#10121c' : bunny ? '#ffd9e8' : '#7c5cff');
+    $('themeLight')?.classList.toggle('active', !dark && !seasonal && !bunny && !cyber && !vip);
+    $('themeVip')?.classList.toggle('active', vip);
+    $('themeVip')?.setAttribute('aria-pressed', String(vip));
     $('themeCyber')?.classList.toggle('active', cyber);
     $('themeCyber')?.setAttribute('aria-pressed', String(cyber));
     $('themeBunny')?.classList.toggle('active', bunny);
     $('themeBunny')?.setAttribute('aria-pressed', String(bunny));
     $('themeDark')?.classList.toggle('active', dark);
-    $('themeLight')?.setAttribute('aria-pressed', String(!dark && !seasonal && !bunny && !cyber));
+    $('themeLight')?.setAttribute('aria-pressed', String(!dark && !seasonal && !bunny && !cyber && !vip));
     $('themeDark')?.setAttribute('aria-pressed', String(dark));
     for (const theme of SEASONAL_THEMES) {
       const active = seasonal?.id === theme.id;
@@ -3673,12 +3696,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       $(theme.button)?.setAttribute('aria-pressed', String(active));
     }
     const current=$('themeCurrent');
-    if(current) current.textContent = seasonal ? `${seasonal.icon} ${seasonal.label}` : cyber ? '🤖 사이버틱' : dark ? '🌙 어두운' : bunny ? '🐰 바니' : '☀️ 밝은';
+    if(current) current.textContent = seasonal ? `${seasonal.icon} ${seasonal.label}` : vip ? '👑 VIP' : cyber ? '🤖 사이버틱' : dark ? '🌙 어두운' : bunny ? '🐰 바니' : '☀️ 밝은';
   }
   function setTheme(theme,save=true){
-    if ((theme === 'bunny' || theme === 'cyber') && !themeUnlockActive()) return; // 바니 테마는 관리자 모드에서만
+    if ((theme === 'bunny' || theme === 'cyber' || theme === 'vip') && !themeUnlockActive()) return; // 바니 테마는 관리자 모드에서만
     if (SEASONAL_THEMES.some(item => item.id === theme) && seasonalThemeState(theme).locked) { updateSeasonalThemeAvailability(); return; }
-    document.documentElement.classList.toggle('dark-mode', theme === 'dark' || theme === 'cyber');
+    document.documentElement.classList.toggle('dark-mode', theme === 'dark' || theme === 'cyber' || theme === 'vip');
+    document.documentElement.classList.toggle('vip-mode', theme === 'vip');
     document.documentElement.classList.toggle('cyber-mode', theme === 'cyber');
     document.documentElement.classList.toggle('bunny-mode', theme === 'bunny');
     for (const item of SEASONAL_THEMES) document.documentElement.classList.toggle(item.id + '-mode', theme === item.id);
@@ -3698,10 +3722,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('themeDark').addEventListener('click', () => setTheme('dark'));
   $('themeBunny').addEventListener('click', () => setTheme('bunny'));
   $('themeCyber').addEventListener('click', () => setTheme('cyber'));
+  $('themeVip').addEventListener('click', () => setTheme('vip'));
   $('themeChristmas').addEventListener('click', () => setTheme('christmas'));
   applyTheme();
   const themePreview=new URLSearchParams(location.search).get('theme');
-  if(['light','dark','bunny','cyber','christmas'].includes(themePreview)) setTheme(themePreview,false);
+  if(['light','dark','bunny','cyber','vip','christmas'].includes(themePreview)) setTheme(themePreview,false);
   setInterval(applyTheme, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 
