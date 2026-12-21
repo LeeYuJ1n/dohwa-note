@@ -2,7 +2,8 @@
   "categories": [
     "점검",
     "이벤트",
-    "OBT"
+    "OBT",
+    "공지"
   ],
   "notices": [
     {
@@ -24,5 +25,5 @@
     }
   ],
   "weatherForce": "auto",
-  "savedAt": 1797886832226
+  "savedAt": 1797886858028
 }
