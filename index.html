@@ -4388,15 +4388,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(await fetchNotices()) localStorage.setItem('dohwa-note-notice-seen',String(Date.now()));
     updateNoticeBadge();
   });
-  $('noticeClose')?.addEventListener('pointerdown',e=>{
+  $('noticeClose')?.addEventListener('click',e=>{
     e.preventDefault(); e.stopPropagation();
     document.activeElement?.blur?.();
-    $('noticeDialog').close();
-    resetNoticeForm(); showNoticeView('list'); const swallow=ev=>{ ev.preventDefault(); ev.stopPropagation(); };
-    document.addEventListener('click',swallow,{capture:true,once:true});
-    setTimeout(()=>document.removeEventListener('click',swallow,true),500);
+    resetNoticeForm(); showNoticeView('list');
+    const d=$('noticeDialog'); if(d.open) d.close();
   });
-  $('noticeClose')?.addEventListener('click',e=>{ e.stopPropagation(); e.preventDefault(); });
   $('noticeWriteBtn')?.addEventListener('click',()=>{
     resetNoticeForm();
     fillNoticeCategories('공지');
