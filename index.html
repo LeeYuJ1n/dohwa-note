@@ -2425,7 +2425,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         nextText = `${diff < 0 ? '지난' : '다음'} ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${weekdays[d.getDay()]})`;
       }
       const done = next ? isDone(memo,next) : false;
-      return `<article class="repeat-item ${next?'':'repeat-ended'}" data-memo-id="${memo.id}" data-date="${next || memo.date}" title="자세히 보기">
+      return `<article class="repeat-item ${next?'':'repeat-ended'}" data-memo-id="${escapeHtml(memo.id)}" data-date="${next || memo.date}" title="자세히 보기">
         <button class="repeat-drag-handle" type="button" aria-label="${escapeHtml(memo.title)} 순서 이동" title="잡고 위아래로 옮기기">☰</button>
         <div class="repeat-main">
           <div class="repeat-title">${escapeHtml(memo.title)}</div>
@@ -2575,7 +2575,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
-        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>`<span class="memo-title-chip ${isDone(m,key)?'done':''}" data-memo-id="${m.id}" title="${escapeHtml(m.title)}">${escapeHtml(m.title||'')}</span>`).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
+        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>`<span class="memo-title-chip ${isDone(m,key)?'done':''}" data-memo-id="${escapeHtml(m.id)}" title="${escapeHtml(m.title)}">${escapeHtml(m.title||'')}</span>`).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
       </button>`;
     }
@@ -2651,7 +2651,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }
     $('memoList').innerHTML = list.map(m => {
       const done = isDone(m, selectedKey);
-      return `<article class="memo ${done?'done':''}" data-memo-id="${m.id}" title="자세히 보기">
+      return `<article class="memo ${done?'done':''}" data-memo-id="${escapeHtml(m.id)}" title="자세히 보기">
         <div class="memo-top">
           <button class="memo-drag-handle" type="button" aria-label="${escapeHtml(m.title)} 순서 이동" title="잡고 위아래로 옮기기">☰</button>
           <input type="checkbox" data-action="done" data-id="${m.id}" ${done?'checked':''} aria-label="완료 여부">
@@ -3055,7 +3055,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const deletedPath=categoryEditTarget.ci===null?item.name:`${parent.name} > ${item.name}`;
     if(categoryEditTarget.ci===null){categories[categoryKind].splice(categoryEditTarget.pi,1);categoryParentIndex=null;}
     else categories[categoryKind][categoryEditTarget.pi].children.splice(categoryEditTarget.ci,1);
-    $('categoryEditDialog').close(); saveCategories(); remapCategoryPath(deletedPath,'',false); if($('categoryChildrenDialog').open)renderCategoryChildren();
+    $('categoryEditDialog').close(); saveCategories(); remapCategoryPath(deletedPath,''); if($('categoryChildrenDialog').open)renderCategoryChildren();
   });
   $('categoryEditSave').addEventListener('click',()=>{
     const item=categoryEditItem(); const name=$('categoryEditName').value.trim(); if(!item||!name)return;
@@ -3076,7 +3076,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('fieldIncomeCategoryBtn').addEventListener('click',()=>openCategory('income'));
   $('fieldExpenseCategoryBtn').addEventListener('click',()=>openCategory('expense'));
   $('categoryDone').addEventListener('click',()=>$('categoryDialog').close());
-  $('categoryAddParent').addEventListener('click',()=>{const name=prompt('새 대분류 이름');if(!name?.trim())return;categories[categoryKind].push({id:crypto.randomUUID(),name:name.trim(),children:[]});saveCategories();});
+  $('categoryAddParent').addEventListener('click',()=>{const name=prompt('새 대분류 이름');if(!name?.trim())return;if(categories[categoryKind].some(c=>c.name===name.trim())){alert('이미 있는 분류예요.');return;}categories[categoryKind].push({id:crypto.randomUUID(),name:name.trim(),children:[]});saveCategories();});
   $('categoryList').addEventListener('click',e=>{
     if(Date.now()-catDragEndedAt<250)return;
     const b=e.target.closest('button');if(!b)return;
@@ -3742,7 +3742,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const unlockToggle=$('themeUnlockToggle'); if(unlockToggle) unlockToggle.checked=themeUnlock;
     updateSeasonalThemeAvailability();
     const seasonal = SEASONAL_THEMES.find(theme => document.documentElement.classList.contains(theme.id + '-mode'));
-    if (!themeUnlockActive()) { document.documentElement.classList.remove('bunny-mode','cyber-mode','vip-mode','dark-mode'); }
+    if (!themeUnlockActive()) { const cl=document.documentElement.classList; if(cl.contains('cyber-mode')||cl.contains('vip-mode')) cl.remove('dark-mode'); cl.remove('bunny-mode','cyber-mode','vip-mode'); }
     const bunny = !seasonal && themeUnlockActive() && document.documentElement.classList.contains('bunny-mode');
     const bunnyBtn=$('themeBunny'); if(bunnyBtn){bunnyBtn.disabled=!themeUnlockActive();bunnyBtn.setAttribute('aria-disabled',String(!themeUnlockActive()));bunnyBtn.title=themeUnlockActive()?'':'관리자 모드에서 사용할 수 있어요.';bunnyBtn.querySelector('span').textContent='🐰 바니';bunnyBtn.classList.toggle('locked',!themeUnlockActive());}
     const cyber = !seasonal && !bunny && themeUnlockActive() && document.documentElement.classList.contains('cyber-mode');
@@ -3811,7 +3811,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       parts=Array.from({length:70},()=>({x:Math.random()*vipDust.width,y:Math.random()*vipDust.height,r:.6+Math.random()*1.8,s:8+Math.random()*22,ph:Math.random()*6.28,tw:.5+Math.random()*1.2})); }
     resize(); addEventListener('resize',resize);
     let lastT=performance.now();
-    (function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.05,(now-lastT)/1000||0); lastT=now;
+    (function loop(now){ requestAnimationFrame(loop); if(!document.documentElement.classList.contains('vip-mode')||document.hidden){ lastT=now; ctx.clearRect(0,0,vipDust.width,vipDust.height); return; } const dt=Math.min(.05,(now-lastT)/1000||0); lastT=now;
       if(!document.documentElement.classList.contains('vip-mode')||document.hidden){ ctx.clearRect(0,0,vipDust.width,vipDust.height); return; }
       ctx.clearRect(0,0,vipDust.width,vipDust.height);
       for(const p of parts){ p.y-=p.s*dt; p.ph+=p.tw*dt; p.x+=Math.sin(p.ph)*14*dt;
@@ -3882,10 +3882,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   const weatherPreview=new URLSearchParams(location.search).get('weather');
   let weatherChoice=localStorage.getItem('dohwa-note-weather-choice')||'auto';
-  let forcedWeather='auto';
+  let forcedWeather=weatherChoice;
   const weatherChoiceLabels={auto:'자동',none:'없음',rain:'🌧️ 비',snow:'❄️ 눈',sleet:'🌨️ 눈비',storm:'⛈️ 비+번개',cloud:'☁️ 구름'};
   if(!weatherChoiceLabels[weatherChoice]) weatherChoice='auto';
-  function weatherManualKind(){ if(forcedWeather&&forcedWeather!=='auto') return forcedWeather==='none'?null:forcedWeather; return undefined; }
+  function weatherManualKind(){ if(weatherPreview) return weatherPreview; if(forcedWeather&&forcedWeather!=='auto') return forcedWeather==='none'?null:(['rain','snow','sleet','storm','cloud'].includes(forcedWeather)?forcedWeather:undefined); return undefined; }
   function applyWeatherChoice(){
     const rowEl=$('weatherChoiceRow'); if(rowEl) rowEl.hidden=!showNmaxMenu;
     const adminGroup=$('adminSettingsGroup'); if(adminGroup) adminGroup.hidden=!showNmaxMenu;
@@ -3916,7 +3916,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     list.hidden=!list.hidden;
     toggle.setAttribute('aria-expanded',String(!list.hidden));
   });
-  function weatherActive(){ const c=document.documentElement.classList; return showWeatherFx && weatherKind && !c.contains('christmas-mode') && !c.contains('bunny-mode') && !c.contains('cyber-mode') && !document.hidden; }
+  function weatherActive(){ const c=document.documentElement.classList; return showWeatherFx && weatherKind && !c.contains('christmas-mode') && !c.contains('halloween-mode') && !c.contains('bunny-mode') && !c.contains('cyber-mode') && !c.contains('vip-mode') && !document.hidden; }
   function weatherDropCount(){ return (weatherKind==='rain'||weatherKind==='storm')?90:(weatherKind==='sleet'?110:(weatherKind==='cloud'?7:70)); }
   function weatherMakeDrops(w,h){
     weatherDrops=Array.from({length:weatherDropCount()},()=>{
@@ -6705,7 +6705,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       setSyncStatus(lastSyncStatus);
     } catch (error) {
       setSyncStatus(`동기화 실패: ${error.name === 'TimeoutError' ? '응답이 너무 늦어요. 다시 시도해주세요.' : error.message}`);
-      if (String(error.message).includes('동시에')) setTimeout(() => syncNow(), 500);
+      if (String(error.message).includes('동시에') && (window.__syncRetry=(window.__syncRetry||0)+1)<=4) setTimeout(() => syncNow(), 500*window.__syncRetry); else window.__syncRetry=0;
     } finally {
       syncing = false;
       if (syncQueued || (syncSucceeded && syncDirty)) {
