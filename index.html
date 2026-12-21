@@ -3749,9 +3749,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   const weatherPreview=new URLSearchParams(location.search).get('weather');
   let weatherChoice=localStorage.getItem('dohwa-note-weather-choice')||'auto';
+  let forcedWeather='auto';
   const weatherChoiceLabels={auto:'자동',none:'없음',rain:'🌧️ 비',snow:'❄️ 눈',sleet:'🌨️ 눈비',storm:'⛈️ 비+번개',cloud:'☁️ 구름'};
   if(!weatherChoiceLabels[weatherChoice]) weatherChoice='auto';
-  function weatherManualKind(){ return showNmaxMenu && weatherChoice!=='auto' ? (weatherChoice==='none'?null:weatherChoice) : undefined; }
+  function weatherManualKind(){ if(forcedWeather&&forcedWeather!=='auto') return forcedWeather==='none'?null:forcedWeather; return undefined; }
   function applyWeatherChoice(){
     const rowEl=$('weatherChoiceRow'); if(rowEl) rowEl.hidden=!showNmaxMenu;
     const adminGroup=$('adminSettingsGroup'); if(adminGroup) adminGroup.hidden=!showNmaxMenu;
@@ -3764,12 +3765,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(manual!==undefined){ setWeatherKind(manual); weatherResize(); weatherStart(); }
     else weatherFetch();
   }
-  document.querySelectorAll('[data-weather-choice]').forEach(b=>b.addEventListener('click',()=>{
-    weatherChoice=b.dataset.weatherChoice;
-    localStorage.setItem('dohwa-note-weather-choice',weatherChoice);
+  document.querySelectorAll('[data-weather-choice]').forEach(b=>b.addEventListener('click',async()=>{
+    const choice=b.dataset.weatherChoice;
     const list=$('weatherChoiceList'), toggle=$('weatherChoiceToggle');
     if(list) list.hidden=true;
     if(toggle) toggle.setAttribute('aria-expanded','false');
+    try{
+      await saveNotices(cur=>({notices:cur,weatherForce:choice}));
+      weatherChoice=choice; forcedWeather=choice;
+      localStorage.setItem('dohwa-note-weather-choice',weatherChoice);
+    }catch(e){ alert(e.message); }
     applyWeatherChoice();
   }));
   $('weatherChoiceToggle')?.addEventListener('click',()=>{
@@ -4102,6 +4107,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const list=Array.isArray(data)?data:data.notices;
       if(data&&Array.isArray(data.categories)&&data.categories.length) noticeCategories=data.categories;
       if(Array.isArray(list)){ notices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderNotices(); }
+      if(data&&data.weatherForce&&data.weatherForce!==forcedWeather){ forcedWeather=data.weatherForce; weatherChoice=forcedWeather; applyWeatherChoice(); }
       return true;
     }catch{ return false; }
   }
@@ -4113,7 +4119,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     let res, applied;
     for(let attempt=0;attempt<4;attempt++){
       const cur=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers,cache:'no-store'});
-      let sha, curNotices=[], curCats=noticeCategories;
+      let sha, curNotices=[], curCats=noticeCategories, curWeatherForce=forcedWeather;
       if(cur.ok){
         const file=await cur.json(); sha=file.sha;
         try{
@@ -4121,12 +4127,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           const list=Array.isArray(data)?data:data.notices;
           if(Array.isArray(list)) curNotices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
           if(data&&Array.isArray(data.categories)&&data.categories.length) curCats=data.categories;
+          if(data&&data.weatherForce) curWeatherForce=data.weatherForce;
         }catch{ throw new Error('현재 공지 파일을 읽지 못했어요. 잠시 뒤 다시 눌러주세요.'); }
       }else if(cur.status!==404){
         throw new Error(cur.status===401||cur.status===403?'토큰 권한을 확인해주세요.':`GitHub 오류 ${cur.status}`);
       }
       const built=build(curNotices,curCats);
-      applied={categories:built.categories||curCats,notices:built.notices,savedAt:Date.now()};
+      applied={categories:built.categories||curCats,notices:built.notices,weatherForce:built.weatherForce||curWeatherForce,savedAt:Date.now()};
       const content=btoa(unescape(encodeURIComponent(JSON.stringify(applied,null,2))));
       res=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json',{
         method:'PUT',headers:{...headers,'Content-Type':'application/json'},
@@ -4137,7 +4144,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }
     if(!res.ok) throw new Error(res.status===401||res.status===403?'토큰 권한을 확인해주세요.':res.status===409?'다른 변경과 겹쳤어요. 잠시 뒤 다시 눌러주세요.':`GitHub 오류 ${res.status}`);
     noticeFetchSeq++; lastNoticeSaveAt=Date.now();
-    notices=applied.notices; noticeCategories=applied.categories; try{localStorage.setItem('dohwa-note-notices-cache',JSON.stringify(applied));}catch{} renderNotices();
+    notices=applied.notices; noticeCategories=applied.categories; forcedWeather=applied.weatherForce||'auto'; weatherChoice=forcedWeather; try{localStorage.setItem('dohwa-note-notices-cache',JSON.stringify(applied));}catch{} renderNotices();
     return notices;
   }
   function fillNoticeCategories(selected){
