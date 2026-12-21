@@ -4411,6 +4411,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       </div>
       <div class="dash-actions">
         <button class="btn" id="dashNoticeBtn" type="button">📣 공지 관리</button>
+        <a class="btn" href="https://dohwa-note.goatcounter.com" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">📊 방문자 통계</a>
       </div>
       <h3 style="margin:16px 0 4px">전광판 출력</h3>
       ${notices.length?notices.map(n=>`<div class="dash-row"><span>${escapeHtml(n.title)}</span><button class="btn" type="button" data-dash-marquee="${escapeHtml(n.id)}">${n.marquee?'전광판 ON':'전광판 OFF'}</button></div>`).join(''):'<div class="dash-row"><span>공지사항이 없습니다</span></div>'}
@@ -6682,5 +6683,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     btn.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
   })();
 </script>
+<script data-goatcounter="https://dohwa-note.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
