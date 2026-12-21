@@ -1500,6 +1500,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.halloween-mode dialog{background:linear-gradient(160deg,#2a1450,#4a2408 160%);color:#fff3e0;border:1px solid rgba(255,150,50,.45)}
   html.halloween-mode input,html.halloween-mode textarea,html.halloween-mode select{background:#1e0f38!important;border-color:rgba(255,150,50,.4)!important;color:#fff3e0!important}
   .theme-choice button.locked::after{content:"🚫";display:grid;place-items:center;font-size:19px;opacity:1;border-color:transparent;background:transparent}
+  html.halloween-mode body.mobile-mode{background:#0d0518}
+  html.halloween-mode body.mobile-mode .wrap{background:linear-gradient(160deg,#1a0d30,#241038 55%,#150a24);box-shadow:0 0 0 1px rgba(255,150,50,.3),0 22px 60px rgba(0,0,0,.55)}
+  html.halloween-mode .btn,html.halloween-mode .actions button,html.halloween-mode #addTop{background:linear-gradient(145deg,rgba(255,243,224,.14),rgba(255,255,255,.05));border-color:rgba(255,150,50,.42);color:#fff3e0}
+  html.halloween-mode .memo-content{color:#e8dcf5}
+  html.halloween-mode .chip{background:rgba(255,243,224,.13);color:#ffe9cf}
+  html.halloween-mode .setting-card,html.halloween-mode .settings-card{background:linear-gradient(145deg,rgba(42,20,74,.96),rgba(26,12,48,.96));color:#fff3e0}
   html.bunny-mode body{--bg:#fff5f9;--card:#ffffff;--ink:#4a3542;--muted:#96707f;--line:#f3d3e0;--border:#f3d3e0;--accent:#e63950;--accent-soft:#ffe0ec;--green:#1f9d74;--red:#e63950;--blue:#2b8fd9;--shadow:0 14px 38px rgba(230,120,160,.18);background:radial-gradient(circle at 10% 0%,rgba(255,183,213,.5),transparent 36%),radial-gradient(circle at 90% 6%,rgba(168,224,255,.55),transparent 34%),radial-gradient(circle at 50% 110%,rgba(255,214,232,.5),transparent 44%),linear-gradient(160deg,#fff9fc,#ffeef6 55%,#eef7ff);color:#4a3542;min-height:100dvh}
   html.bunny-mode header{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,230,242,.94) 55%,rgba(224,242,255,.94));border:1px solid #f6c9dc;box-shadow:0 16px 42px rgba(230,120,160,.22),inset 0 1px 0 #fff}
   html.bunny-mode header::before{content:"";position:absolute;right:88px;top:-15px;width:74px;height:34px;pointer-events:none;background:radial-gradient(ellipse 13px 30px at 18px 16px,#fff 62%,#f6c9dc 64%,transparent 72%),radial-gradient(ellipse 13px 30px at 54px 16px,#dff2ff 62%,#a8d8f5 64%,transparent 72%);transform:rotate(6deg);filter:drop-shadow(0 3px 5px rgba(230,120,160,.3))}
@@ -3733,7 +3739,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       }
       if (name) name.textContent = `${theme.icon} ${theme.label}`;
       if (dday) dday.textContent = state.days === 0 ? 'D-DAY' : `D-${state.days}`;
-      if (state.locked && (savedTheme === theme.id || document.documentElement.classList.contains(theme.id + '-mode'))) {
+      if (state.locked && new URLSearchParams(location.search).get('theme')!==theme.id && (savedTheme === theme.id || document.documentElement.classList.contains(theme.id + '-mode'))) {
         document.documentElement.classList.remove(theme.id + '-mode', 'dark-mode');
       }
     }
@@ -3771,7 +3777,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function setTheme(theme,save=true){
     if ((theme === 'bunny' || theme === 'cyber' || theme === 'vip') && !themeUnlockActive()) return; // 바니 테마는 관리자 모드에서만
-    if (SEASONAL_THEMES.some(item => item.id === theme) && seasonalThemeState(theme).locked) { updateSeasonalThemeAvailability(); return; }
+    if (save && SEASONAL_THEMES.some(item => item.id === theme) && seasonalThemeState(theme).locked) { updateSeasonalThemeAvailability(); return; }
     document.documentElement.classList.toggle('dark-mode', theme === 'dark' || theme === 'cyber' || theme === 'vip');
     document.documentElement.classList.toggle('vip-mode', theme === 'vip');
     document.documentElement.classList.toggle('cyber-mode', theme === 'cyber');
