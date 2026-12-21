@@ -4407,6 +4407,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <div class="dash-card"><small>공지 토큰</small><strong>${noticeTok?'🔑 등록됨':'미등록'}</strong></div>
         <div class="dash-card"><small>동기화 토큰</small><strong>${syncTok?'🔑 등록됨':'미등록'}</strong></div>
         <div class="dash-card"><small>메모</small><strong>${memoCount}개</strong></div>
+        <div class="dash-card"><small>총 방문자</small><strong id="dashVisitors">…</strong></div>
         <div class="dash-card"><small>날씨 효과</small><strong>${escapeHtml(weatherChoiceLabels[weatherChoice]||'자동')}</strong></div>
       </div>
       <div class="dash-actions">
@@ -4418,6 +4419,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="dash-row"><span>테마 잠금 해제</span><label class="switch"><input id="dashThemeUnlock" type="checkbox" ${themeUnlock?'checked':''}><span></span></label></div>
       <div class="dash-row"><span>NMAX 메뉴</span><label class="switch"><input id="dashNmaxTab" type="checkbox" ${showNmaxTab?'checked':''}><span></span></label></div>
       <div class="notice-status" id="dashStatus"></div>`;
+    fetch('https://dohwa-note.goatcounter.com/counter/TOTAL.json').then(r=>r.ok?r.json():Promise.reject()).then(d=>{ const el=$('dashVisitors'); if(el) el.textContent=(d.count||'0')+'명'; }).catch(()=>{ const el=$('dashVisitors'); if(el) el.textContent='설정 필요'; });
     $('dashNoticeBtn').addEventListener('click',()=>{ $('adminDashDialog').close(); $('noticeStrip').click(); });
     body.querySelectorAll('[data-dash-marquee]').forEach(btn=>btn.addEventListener('click',async()=>{
       const target=notices.find(n=>String(n.id)===String(btn.dataset.dashMarquee)); const st=$('dashStatus');
