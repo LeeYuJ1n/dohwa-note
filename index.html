@@ -2243,6 +2243,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <p id="noticeDetailContent"></p>
       <div class="notice-admin-btns" id="noticeDetailBtns" hidden>
         <button class="btn" id="noticeMarqueeBtn" type="button">전광판 OFF</button>
+        <button class="btn" id="noticePinBtn" type="button">📌 고정 OFF</button>
         <button class="btn" id="noticeDetailEdit" type="button">수정</button>
         <button class="btn" id="noticeDetailDelete" type="button">삭제</button>
       </div>
@@ -4379,7 +4380,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         $('noticeDetailTitle').textContent=cur.title;
         $('noticeDetailDate').textContent=noticeDateText(cur);
         $('noticeDetailContent').innerHTML=formatNoticeText(cur.content||'');
-        $('noticeMarqueeBtn').textContent=cur.marquee?'전광판 ON':'전광판 OFF';
+        $('noticeMarqueeBtn').textContent=cur.marquee?'전광판 ON':'전광판 OFF'; $('noticePinBtn').textContent=cur.pinned?'📌 고정 ON':'📌 고정 OFF';
       }
     }
     const listKey=JSON.stringify(notices)+'|'+canManageNotices();
@@ -4387,7 +4388,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     body.dataset.noticeListKey=listKey;
     if(noticeView==='list') showNoticeView('list');
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
-    body.innerHTML=notices.map(n=>`<button class="notice-item" type="button" data-notice-open="${escapeHtml(n.id)}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}${n.marquee?' <span class="notice-marquee-badge">📣 전광판</span>':''}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
+    body.innerHTML=[...notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.createdAt||0)-(a.createdAt||0)).map(n=>`<button class="notice-item" type="button" data-notice-open="${escapeHtml(n.id)}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}${n.pinned?' <span class="notice-marquee-badge">📌 고정</span>':''}${n.marquee?' <span class="notice-marquee-badge">📣 전광판</span>':''}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
     body.querySelectorAll('[data-notice-open]').forEach(b=>b.addEventListener('click',()=>openNoticeDetail(b.dataset.noticeOpen)));
   }
   function openNoticeDetail(id){
@@ -4397,7 +4398,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('noticeDetailDate').textContent=noticeDateText(n);
     $('noticeDetailContent').innerHTML=formatNoticeText(n.content||'');
     $('noticeDetailBtns').hidden=!canManageNotices();
-    $('noticeMarqueeBtn').textContent=n.marquee?'전광판 ON':'전광판 OFF';
+    $('noticeMarqueeBtn').textContent=n.marquee?'전광판 ON':'전광판 OFF'; $('noticePinBtn').textContent=n.pinned?'📌 고정 ON':'📌 고정 OFF';
     $('noticeDetailStatus').textContent='';
     showNoticeView('detail');
   }
@@ -4610,6 +4611,21 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const turnOn=!!applied.find(n=>String(n.id)===String(id))?.marquee;
       openNoticeDetail(id);
       status.textContent=turnOn?'전광판에 출력해요.':'전광판 출력을 해제했어요.';
+    }catch(e){ status.textContent=e.message; }
+  });
+  $('noticePinBtn')?.addEventListener('click',async()=>{
+    const id=currentNoticeId; if(id==null) return;
+    const status=$('noticeDetailStatus');
+    try{
+      status.textContent='고정 상태 저장 중…';
+      const applied=await saveNotices(cur=>{
+        const target=cur.find(n=>String(n.id)===String(id));
+        if(!target) throw new Error('공지가 이미 삭제됐어요.');
+        return {notices:cur.map(n=>String(n.id)===String(id)?{...n,pinned:!target.pinned}:n)};
+      });
+      const pinned=!!applied.find(n=>String(n.id)===String(id))?.pinned;
+      openNoticeDetail(id);
+      status.textContent=pinned?'맨 위에 고정했어요.':'고정을 해제했어요.';
     }catch(e){ status.textContent=e.message; }
   });
   $('noticeDetailEdit')?.addEventListener('click',()=>startEditNotice(currentNoticeId));
