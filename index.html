@@ -1635,6 +1635,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .notice-color-label input{width:34px;height:28px;border:none;background:none;padding:0}
   #noticeDetailContent{white-space:pre-wrap;word-break:break-word;line-height:1.65}
   .nf-big{font-size:1.3em}.nf-small{font-size:.82em}
+  .nf-divider{border:none;border-top:2px solid currentColor;opacity:.35;margin:14px 0}
 </style>
 </head>
 <body>
@@ -2242,6 +2243,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <button class="btn" type="button" data-nfmt="small">작게</button>
         <label class="notice-color-label">색상 <input id="noticeColorInput" type="color" value="#e03131"></label>
         <button class="btn" type="button" data-nfmt="color">색상 적용</button>
+        <button class="btn" type="button" data-nfmt="divider">구분선</button>
       </div>
       <textarea id="noticeContentInput" placeholder="내용 (글자를 선택하고 위 버튼을 누르면 서식이 적용돼요)"></textarea>
       <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
@@ -4270,6 +4272,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function formatNoticeText(text){
     let h=escapeHtml(text||'');
+    h=h.replace(/^---$/gm,'<hr class="nf-divider">');
     h=h.replace(/\[color=(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/color\]/g,'<span style="color:$1">$2</span>');
     h=h.replace(/\[size=big\]([\s\S]*?)\[\/size\]/g,'<span class="nf-big">$1</span>');
     h=h.replace(/\[size=small\]([\s\S]*?)\[\/size\]/g,'<span class="nf-small">$1</span>');
@@ -4280,7 +4283,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     return h;
   }
   function plainNoticeText(text){
-    return String(text||'').replace(/\[color=#[0-9a-fA-F]{3,8}\]|\[\/color\]|\[size=(?:big|small)\]|\[\/size\]/g,'').replace(/\*\*|__|~~|\*/g,'');
+    return String(text||'').replace(/\[color=#[0-9a-fA-F]{3,8}\]|\[\/color\]|\[size=(?:big|small)\]|\[\/size\]/g,'').replace(/^---$/gm,'').replace(/\*\*|__|~~|\*/g,'');
   }
   function renderNotices(){
     const body=$('noticeBody'); if(!body) return;
@@ -4345,6 +4348,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   document.querySelectorAll('[data-nfmt]').forEach(btn=>btn.addEventListener('click',()=>{
     const ta=$('noticeContentInput'); if(!ta) return;
     const kind=btn.dataset.nfmt;
+    if(kind==='divider'){ const pos=ta.selectionStart??ta.value.length; const ins=(pos>0&&ta.value[pos-1]!=='\n'?'\n':'')+'---\n'; ta.value=ta.value.slice(0,pos)+ins+ta.value.slice(pos); ta.focus(); ta.setSelectionRange(pos+ins.length,pos+ins.length); return; }
     const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
     const sel=ta.value.slice(start,end)||'텍스트';
     const wrap={bold:['**','**'],italic:['*','*'],underline:['__','__'],strike:['~~','~~'],big:['[size=big]','[/size]'],small:['[size=small]','[/size]'],color:[`[color=${$('noticeColorInput').value}]`,'[/color]']}[kind];
