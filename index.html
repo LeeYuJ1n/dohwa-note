@@ -1636,6 +1636,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #noticeDetailContent{white-space:pre-wrap;word-break:break-word;line-height:1.65}
   .nf-big{font-size:1.3em}.nf-small{font-size:.82em}
   .nf-divider{border:none;border-top:2px solid currentColor;opacity:.35;margin:14px 0}
+  .repeat-dates-row{display:flex;gap:8px;align-items:center;margin:6px 0}
+  .repeat-dates-row input{flex:1}
+  .repeat-dates-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .repeat-date-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(124,93,250,.15);font-size:13px;font-weight:700}
+  .repeat-date-chip button{border:none;background:none;color:inherit;font-weight:900;cursor:pointer;padding:0}
 </style>
 </head>
 <body>
@@ -2079,12 +2084,18 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <option value="weekly">매주</option>
           <option value="monthly">1개월</option>
           <option value="yearly">1년</option>
+          <option value="dates">날짜 선택</option>
         </select>
       </div>
       <div>
         <label for="fieldRepeatEnd">반복 종료일</label>
         <div class="repeat-end-wrap"><span id="fieldRepeatEndText"></span><input id="fieldRepeatEnd" type="date"></div>
       </div>
+    </div>
+    <div id="repeatDatesWrap" hidden>
+      <label>반복할 날짜</label>
+      <div class="repeat-dates-row"><input id="fieldRepeatDatePick" type="date"><button class="btn" id="fieldRepeatDateAdd" type="button">날짜 추가</button></div>
+      <div id="fieldRepeatDatesList" class="repeat-dates-list"></div>
     </div>
     <p class="hint">종료일을 비워두면 계속 반복돼요. 반복 메모를 수정·삭제하면 전체 반복 일정에 적용돼요.</p>
     <label class="check"><input id="fieldDone" type="checkbox"> 완료</label>
@@ -2285,7 +2296,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 <script>
 (() => {
   const STORAGE_KEY = 'dohwa-note-v1';
-  const repeatLabels = {none:'반복 없음', daily:'매일', weekly:'매주', monthly:'1개월', yearly:'1년'};
+  const repeatLabels = {none:'반복 없음', daily:'매일', weekly:'매주', monthly:'1개월', yearly:'1년', dates:'날짜 선택'};
   const $ = id => document.getElementById(id);
   const pad = n => String(n).padStart(2,'0');
   const toKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -2332,9 +2343,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function occursOn(memo, key){
     if (memo.deletedAt) return false;
-    if (key < memo.date) return false;
-    if (memo.repeatEnd && key > memo.repeatEnd) return false;
+    if (memo.repeat !== 'dates' && key < memo.date) return false;
+    if (memo.repeat !== 'dates' && memo.repeatEnd && key > memo.repeatEnd) return false;
     if (!memo.repeat || memo.repeat === 'none') return key === memo.date;
+    if (memo.repeat === 'dates') return key === memo.date || (Array.isArray(memo.repeatDates) && memo.repeatDates.includes(key));
     const start = parseKey(memo.date), target = parseKey(key);
     if (memo.repeat === 'daily') return true;
     if (memo.repeat === 'weekly') return start.getDay() === target.getDay();
@@ -3179,6 +3191,20 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(b.dataset.catEditChild){const [pi,ci]=b.dataset.catEditChild.split(':').map(Number);openCategoryEdit(pi,ci);return;}
     if(b.dataset.catDeleteChild){const [pi,ci]=b.dataset.catDeleteChild.split(':').map(Number);const item=categories[categoryKind][pi].children[ci];if(!confirm(`'${item.name}' 소분류를 삭제할까요?`))return;categories[categoryKind][pi].children.splice(ci,1);saveCategories();}
   });
+  let fieldRepeatDates = [];
+  function renderFieldRepeatDates(){
+    const wrap=$('repeatDatesWrap'); if(wrap) wrap.hidden=$('fieldRepeat').value!=='dates';
+    const list=$('fieldRepeatDatesList'); if(!list) return;
+    list.innerHTML=fieldRepeatDates.length?fieldRepeatDates.map(d=>`<span class="repeat-date-chip">${d.replaceAll('-','.')} <button type="button" data-repeat-date-remove="${d}" aria-label="삭제">×</button></span>`).join(''):'<span class="hint">추가한 날짜가 없어요. 시작 날짜에만 표시돼요.</span>';
+    list.querySelectorAll('[data-repeat-date-remove]').forEach(b=>b.addEventListener('click',()=>{ fieldRepeatDates=fieldRepeatDates.filter(d=>d!==b.dataset.repeatDateRemove); renderFieldRepeatDates(); }));
+  }
+  $('fieldRepeat')?.addEventListener('change',renderFieldRepeatDates);
+  $('fieldRepeatDateAdd')?.addEventListener('click',()=>{
+    const v=$('fieldRepeatDatePick').value;
+    if(!v){ alert('날짜를 먼저 골라주세요.'); return; }
+    if(!fieldRepeatDates.includes(v)) fieldRepeatDates=[...fieldRepeatDates,v].sort();
+    renderFieldRepeatDates();
+  });
   let editingOccurrenceKey = '';
   function openDialog(memo = null, occurrenceKey = selectedKey){
     editingOccurrenceKey = occurrenceKey;
@@ -3196,6 +3222,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('fieldExpenseCategory').value = memo?.expenseCategory || (memo?'':defaultCategoryPath('expense'));
     updateCategoryButtons();
     $('fieldRepeat').value = memo?.repeat || 'none';
+    fieldRepeatDates = Array.isArray(memo?.repeatDates) ? [...memo.repeatDates].sort() : [];
+    renderFieldRepeatDates();
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
   updateRepeatEndText();
     $('fieldDone').checked = memo ? isDone(memo, editingOccurrenceKey) : false;
@@ -3265,7 +3293,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       expense: Math.max(0, Number($('fieldExpense').value.replace(/,/g,'') || 0)),
       expenseCategory: $('fieldExpenseCategory').value,
       repeat,
-      repeatEnd: repeat === 'none' ? '' : $('fieldRepeatEnd').value,
+      repeatEnd: (repeat === 'none' || repeat === 'dates') ? '' : $('fieldRepeatEnd').value,
+      repeatDates: repeat === 'dates' ? [...fieldRepeatDates] : [],
       done: repeat === 'none' ? doneChecked : false,
       completedDates: existing?.completedDates || []
     };
@@ -3508,7 +3537,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           expense:Math.max(0, Number(m.expense || 0) || 0),
           incomeCategory:typeof m.incomeCategory === 'string' ? m.incomeCategory : '',
           expenseCategory:typeof m.expenseCategory === 'string' ? m.expenseCategory : '',
-          repeat:['daily','weekly','monthly','yearly'].includes(m.repeat) ? m.repeat : 'none',
+          repeat:['daily','weekly','monthly','yearly','dates'].includes(m.repeat) ? m.repeat : 'none',
+          repeatDates:Array.isArray(m.repeatDates) ? [...new Set(m.repeatDates.filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)))].sort() : [],
           repeatEnd:/^\d{4}-\d{2}-\d{2}$/.test(m.repeatEnd || '') ? m.repeatEnd : '',
           done:!!m.done,
           completedDates:Array.isArray(m.completedDates) ? [...new Set(m.completedDates.filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)))] : [],
