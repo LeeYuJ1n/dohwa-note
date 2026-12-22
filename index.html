@@ -1647,6 +1647,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .repeat-cal-day{border:1px solid var(--line,rgba(0,0,0,.12));background:transparent;color:inherit;border-radius:10px;padding:9px 0;font:inherit;cursor:pointer}
   .repeat-cal-day.sel{background:#7c5dfa;color:#fff;font-weight:800;border-color:#7c5dfa}
   .repeat-cal-day.other{opacity:.35}
+  .memo-title-chip.cont-next{margin-right:-4px;width:calc(100% + 4px);max-width:calc(100% + 4px);border-top-right-radius:0;border-bottom-right-radius:0}
+  .memo-title-chip.cont-prev{margin-left:-4px;width:calc(100% + 4px);max-width:calc(100% + 4px);border-top-left-radius:0;border-bottom-left-radius:0;color:transparent!important;text-shadow:none!important}
+  .memo-title-chip.cont-prev.cont-next{width:calc(100% + 8px);max-width:calc(100% + 8px)}
+  @media(min-width:641px){
+    .memo-title-chip.cont-next{margin-right:-8px;width:calc(100% + 8px);max-width:calc(100% + 8px)}
+    .memo-title-chip.cont-prev{margin-left:-8px;width:calc(100% + 8px);max-width:calc(100% + 8px)}
+    .memo-title-chip.cont-prev.cont-next{width:calc(100% + 16px);max-width:calc(100% + 16px)}
+  }
 </style>
 </head>
 <body>
@@ -2686,7 +2694,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
-        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>`<span class="memo-title-chip ${isDone(m,key)?'done':''}" data-memo-id="${escapeHtml(m.id)}" title="${escapeHtml(m.title)}">${escapeHtml(m.title||'')}</span>`).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
+        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>{const prevKey=toKey(new Date(date.getFullYear(),date.getMonth(),date.getDate()-1));const nextKey=toKey(new Date(date.getFullYear(),date.getMonth(),date.getDate()+1));const contPrev=i%7!==0&&occursOn(m,prevKey);const contNext=i%7!==6&&occursOn(m,nextKey);return `<span class="memo-title-chip ${isDone(m,key)?'done':''}${contPrev?' cont-prev':''}${contNext?' cont-next':''}" data-memo-id="${escapeHtml(m.id)}" title="${escapeHtml(m.title)}">${escapeHtml(m.title||'')}</span>`;}).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
       </button>`;
     }
