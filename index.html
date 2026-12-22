@@ -95,6 +95,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .notice-item:last-child{border-bottom:0}
   .notice-pill{flex:0 0 auto;margin-top:2px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);background:var(--card)}
   .notice-item-main{flex:1;min-width:0}
+  .notice-item.pinned{background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(124,92,255,.10));border-radius:14px;padding-left:12px;padding-right:12px;border-bottom-color:transparent;margin-bottom:6px}
+  .dark-mode .notice-item.pinned,.vip-mode .notice-item.pinned,.cyber-mode .notice-item.pinned,.halloween-mode .notice-item.pinned{background:linear-gradient(135deg,rgba(124,92,255,.38),rgba(124,92,255,.16))}
   .notice-marquee-badge{display:inline-block;vertical-align:middle;font-size:11px;font-weight:800;color:#fff;background:#7c5cff;border-radius:999px;padding:2px 8px;margin-left:4px}
   .notice-item h3{margin:0 0 6px;font-size:16px;font-weight:600;line-height:1.45;word-break:keep-all}
   .notice-item time{color:var(--muted);font-size:13px}
@@ -4388,7 +4390,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     body.dataset.noticeListKey=listKey;
     if(noticeView==='list') showNoticeView('list');
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
-    body.innerHTML=[...notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.createdAt||0)-(a.createdAt||0)).map(n=>`<button class="notice-item" type="button" data-notice-open="${escapeHtml(n.id)}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}${n.pinned?' <span class="notice-marquee-badge">📌 고정</span>':''}${n.marquee?' <span class="notice-marquee-badge">📣 전광판</span>':''}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
+    body.innerHTML=[...notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.createdAt||0)-(a.createdAt||0)).map(n=>`<button class="notice-item${n.pinned?' pinned':''}" type="button" data-notice-open="${escapeHtml(n.id)}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}${n.marquee?' <span class="notice-marquee-badge">📣 전광판</span>':''}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
     body.querySelectorAll('[data-notice-open]').forEach(b=>b.addEventListener('click',()=>openNoticeDetail(b.dataset.noticeOpen)));
   }
   function openNoticeDetail(id){
