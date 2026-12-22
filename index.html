@@ -1641,6 +1641,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .repeat-dates-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   .repeat-date-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(124,93,250,.15);font-size:13px;font-weight:700}
   .repeat-date-chip button{border:none;background:none;color:inherit;font-weight:900;cursor:pointer;padding:0}
+  .repeat-cal-head{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+  .repeat-cal-week,.repeat-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+  .repeat-cal-week span{font-size:12px;opacity:.7;padding:2px 0}
+  .repeat-cal-day{border:1px solid var(--line,rgba(0,0,0,.12));background:transparent;color:inherit;border-radius:10px;padding:9px 0;font:inherit;cursor:pointer}
+  .repeat-cal-day.sel{background:#7c5dfa;color:#fff;font-weight:800;border-color:#7c5dfa}
+  .repeat-cal-day.other{opacity:.35}
 </style>
 </head>
 <body>
@@ -2094,7 +2100,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     </div>
     <div id="repeatDatesWrap" hidden>
       <label>반복할 날짜</label>
-      <div class="repeat-dates-row"><input id="fieldRepeatDatePick" type="date"><button class="btn" id="fieldRepeatDateAdd" type="button">날짜 추가</button></div>
+      <div class="repeat-cal-head"><button class="btn" id="repeatCalPrev" type="button">‹</button><strong id="repeatCalTitle"></strong><button class="btn" id="repeatCalNext" type="button">›</button></div>
+      <div class="repeat-cal-week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div id="repeatCalGrid" class="repeat-cal-grid"></div>
+      <p class="hint">날짜를 눌러 여러 개 선택할 수 있어요. 다시 누르면 해제돼요.</p>
       <div id="fieldRepeatDatesList" class="repeat-dates-list"></div>
     </div>
     <p class="hint">종료일을 비워두면 계속 반복돼요. 반복 메모를 수정·삭제하면 전체 반복 일정에 적용돼요.</p>
@@ -3192,19 +3201,33 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(b.dataset.catDeleteChild){const [pi,ci]=b.dataset.catDeleteChild.split(':').map(Number);const item=categories[categoryKind][pi].children[ci];if(!confirm(`'${item.name}' 소분류를 삭제할까요?`))return;categories[categoryKind][pi].children.splice(ci,1);saveCategories();}
   });
   let fieldRepeatDates = [];
+  let repeatCalView = null;
+  function renderRepeatCal(){
+    const grid=$('repeatCalGrid'); if(!grid) return;
+    if(!repeatCalView){ const base=parseKey($('fieldDate').value||toKey(new Date())); repeatCalView=new Date(base.getFullYear(),base.getMonth(),1); }
+    $('repeatCalTitle').textContent=`${repeatCalView.getFullYear()}년 ${repeatCalView.getMonth()+1}월`;
+    const first=new Date(repeatCalView.getFullYear(),repeatCalView.getMonth(),1);
+    const start=new Date(first); start.setDate(1-first.getDay());
+    let html='';
+    for(let i=0;i<42;i++){ const d=new Date(start); d.setDate(start.getDate()+i); const key=toKey(d);
+      html+=`<button type="button" class="repeat-cal-day${fieldRepeatDates.includes(key)?' sel':''}${d.getMonth()!==repeatCalView.getMonth()?' other':''}" data-repeat-cal-day="${key}">${d.getDate()}</button>`; }
+    grid.innerHTML=html;
+    grid.querySelectorAll('[data-repeat-cal-day]').forEach(b=>b.addEventListener('click',()=>{
+      const key=b.dataset.repeatCalDay;
+      fieldRepeatDates=fieldRepeatDates.includes(key)?fieldRepeatDates.filter(d=>d!==key):[...fieldRepeatDates,key].sort();
+      renderFieldRepeatDates();
+    }));
+  }
   function renderFieldRepeatDates(){
     const wrap=$('repeatDatesWrap'); if(wrap) wrap.hidden=$('fieldRepeat').value!=='dates';
     const list=$('fieldRepeatDatesList'); if(!list) return;
     list.innerHTML=fieldRepeatDates.length?fieldRepeatDates.map(d=>`<span class="repeat-date-chip">${d.replaceAll('-','.')} <button type="button" data-repeat-date-remove="${d}" aria-label="삭제">×</button></span>`).join(''):'<span class="hint">추가한 날짜가 없어요. 시작 날짜에만 표시돼요.</span>';
     list.querySelectorAll('[data-repeat-date-remove]').forEach(b=>b.addEventListener('click',()=>{ fieldRepeatDates=fieldRepeatDates.filter(d=>d!==b.dataset.repeatDateRemove); renderFieldRepeatDates(); }));
+    renderRepeatCal();
   }
   $('fieldRepeat')?.addEventListener('change',renderFieldRepeatDates);
-  $('fieldRepeatDateAdd')?.addEventListener('click',()=>{
-    const v=$('fieldRepeatDatePick').value;
-    if(!v){ alert('날짜를 먼저 골라주세요.'); return; }
-    if(!fieldRepeatDates.includes(v)) fieldRepeatDates=[...fieldRepeatDates,v].sort();
-    renderFieldRepeatDates();
-  });
+  $('repeatCalPrev')?.addEventListener('click',()=>{ if(repeatCalView) repeatCalView.setMonth(repeatCalView.getMonth()-1); renderRepeatCal(); });
+  $('repeatCalNext')?.addEventListener('click',()=>{ if(repeatCalView) repeatCalView.setMonth(repeatCalView.getMonth()+1); renderRepeatCal(); });
   let editingOccurrenceKey = '';
   function openDialog(memo = null, occurrenceKey = selectedKey){
     editingOccurrenceKey = occurrenceKey;
@@ -3222,7 +3245,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('fieldExpenseCategory').value = memo?.expenseCategory || (memo?'':defaultCategoryPath('expense'));
     updateCategoryButtons();
     $('fieldRepeat').value = memo?.repeat || 'none';
-    fieldRepeatDates = Array.isArray(memo?.repeatDates) ? [...memo.repeatDates].sort() : [];
+    fieldRepeatDates = Array.isArray(memo?.repeatDates) ? [...memo.repeatDates].sort() : []; repeatCalView=null;
     renderFieldRepeatDates();
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
   updateRepeatEndText();
