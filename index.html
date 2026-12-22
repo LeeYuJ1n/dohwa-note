@@ -1622,6 +1622,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.cyber-mode .tabs{clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
   html.cyber-mode .settings-display,html.cyber-mode .settings-backup,html.cyber-mode .sync-box,html.cyber-mode dialog{clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
   .admin-on-badge{flex:0 0 auto;padding:5px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:800}
+  #maintenanceScreen{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#17102e,#241547 55%,#120c26);color:#fff;text-align:center}
+  #maintenanceScreen.show{display:flex}
+  #maintenanceScreen .box{max-width:420px}
+  #maintenanceScreen .icon{font-size:56px;margin-bottom:14px}
+  #maintenanceScreen h2{margin:0 0 12px;font-size:26px}
+  #maintenanceScreen p{margin:6px 0;color:#d9d2f5;line-height:1.6}
+  #maintenanceScreen .time{margin-top:16px;display:inline-block;padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);font-weight:700}
 </style>
 </head>
 <body>
@@ -6884,5 +6891,21 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   })();
 </script>
 <script data-goatcounter="https://dohwa-note.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<div id="maintenanceScreen" role="alertdialog" aria-label="정기점검 안내"><div class="box"><div class="icon">🛠️</div><h2>정기점검 중입니다</h2><p>더 안정적인 서비스를 위해 점검을 진행하고 있어요.</p><p>점검 시간 동안에는 도화가 NOTE를 이용하실 수 없습니다.</p><div class="time">매주 수요일 새벽 2:00 ~ 6:00</div><p style="margin-top:16px">점검은 상황에 따라 조금 일찍 끝나거나 늦어질 수 있습니다.<br>이용에 불편을 드려 죄송합니다.</p></div></div>
+<script>
+(function(){
+  function kstNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul'}));}
+  function check(){
+    var preview=new URLSearchParams(location.search).get('maintenance')==='1';
+    var admin=false; try{admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on';}catch(e){}
+    var now=kstNow();
+    var inWindow=now.getDay()===3&&now.getHours()>=2&&now.getHours()<6;
+    var show=preview||(inWindow&&!admin);
+    document.getElementById('maintenanceScreen').classList.toggle('show',show);
+    document.body.style.overflow=show?'hidden':'';
+  }
+  check(); setInterval(check,30000);
+})();
+</script>
 </body>
 </html>
