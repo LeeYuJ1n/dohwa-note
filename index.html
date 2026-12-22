@@ -1838,10 +1838,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="setting-row">
         <div>
           <h3>점검 화면</h3>
-          <p>매주 수요일 새벽 2시부터 6시까지 점검 화면을 보여줘요. 끄면 점검 시간에도 서비스를 이용할 수 있어요.</p>
+          <p>켜면 즉시 모든 방문자에게 점검 화면이 떠요. 끄면 바로 해제돼요. (매주 수요일 새벽 2시~6시 정기점검은 자동으로 떠요)</p>
         </div>
         <label class="switch" aria-label="점검 화면">
-          <input id="maintenanceToggle" type="checkbox" checked>
+          <input id="maintenanceToggle" type="checkbox">
           <span></span>
         </label>
       </div>
@@ -3649,10 +3649,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     scheduleSync();
   });
   const maintToggle=$('maintenanceToggle');
-  if(maintToggle){ maintToggle.checked=localStorage.getItem('dohwa-note-maintenance-enabled')!=='off';
+  if(maintToggle){ maintToggle.checked=localStorage.getItem('dohwa-note-maintenance-manual')==='on';
     maintToggle.addEventListener('change', async event=>{
       const on=event.target.checked;
-      try{ await saveNotices(cur=>({notices:cur,maintenanceEnabled:on})); try{localStorage.setItem('dohwa-note-maintenance-enabled',on?'on':'off');}catch{} window.__checkMaintenance&&window.__checkMaintenance(); }
+      try{ await saveNotices(cur=>({notices:cur,maintenanceManual:on})); try{localStorage.setItem('dohwa-note-maintenance-manual',on?'on':'off');}catch{} window.__checkMaintenance&&window.__checkMaintenance(); }
       catch(e){ event.target.checked=!on; alert(e.message||'저장하지 못했어요.'); }
     }); }
   const DEFAULT_NMAX_MENU_PASSWORD_HASH = '8f87edbf7e3fbfba22df722036c493b7b8f35321b7d147f22c4789a9d0a4cbc1';
@@ -4336,7 +4336,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(data&&Array.isArray(data.categories)&&data.categories.length) noticeCategories=data.categories;
       if(Array.isArray(list)){ notices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); let mqSeen=false; notices=notices.map(n=>n.marquee?(mqSeen?{...n,marquee:false}:(mqSeen=true,n)):n); renderNotices(); }
       if(data&&data.weatherForce&&data.weatherForce!==forcedWeather){ forcedWeather=data.weatherForce; weatherChoice=forcedWeather; applyWeatherChoice(); }
-      if(data&&typeof data.maintenanceEnabled==='boolean'){ try{localStorage.setItem('dohwa-note-maintenance-enabled',data.maintenanceEnabled?'on':'off');}catch{} const mt=$('maintenanceToggle'); if(mt) mt.checked=data.maintenanceEnabled; window.__checkMaintenance&&window.__checkMaintenance(); }
+      if(data&&typeof data.maintenanceManual==='boolean'){ try{localStorage.setItem('dohwa-note-maintenance-manual',data.maintenanceManual?'on':'off');}catch{} const mt=$('maintenanceToggle'); if(mt) mt.checked=data.maintenanceManual; window.__checkMaintenance&&window.__checkMaintenance(); }
       return true;
     }catch{ return false; }
   }
@@ -4354,7 +4354,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     let res, applied;
     for(let attempt=0;attempt<4;attempt++){
       const cur=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers,cache:'no-store'});
-      let sha, curNotices=[], curCats=noticeCategories, curWeatherForce=forcedWeather, curMaintenance=localStorage.getItem('dohwa-note-maintenance-enabled')!=='off';
+      let sha, curNotices=[], curCats=noticeCategories, curWeatherForce=forcedWeather, curMaintenance=localStorage.getItem('dohwa-note-maintenance-manual')==='on';
       if(cur.ok){
         const file=await cur.json(); sha=file.sha;
         try{
@@ -4363,13 +4363,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           if(Array.isArray(list)) curNotices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
           if(data&&Array.isArray(data.categories)&&data.categories.length) curCats=data.categories;
           if(data&&data.weatherForce) curWeatherForce=data.weatherForce;
-          if(data&&typeof data.maintenanceEnabled==='boolean') curMaintenance=data.maintenanceEnabled;
+          if(data&&typeof data.maintenanceManual==='boolean') curMaintenance=data.maintenanceManual;
         }catch{ throw new Error('현재 공지 파일을 읽지 못했어요. 잠시 뒤 다시 눌러주세요.'); }
       }else if(cur.status!==404){
         throw new Error(cur.status===401||cur.status===403?'토큰 권한을 확인해주세요.':`GitHub 오류 ${cur.status}`);
       }
       const built=build(curNotices,curCats);
-      applied={categories:built.categories||curCats,notices:built.notices,weatherForce:built.weatherForce||curWeatherForce,maintenanceEnabled:typeof built.maintenanceEnabled==='boolean'?built.maintenanceEnabled:curMaintenance,savedAt:Date.now()};
+      applied={categories:built.categories||curCats,notices:built.notices,weatherForce:built.weatherForce||curWeatherForce,maintenanceManual:typeof built.maintenanceManual==='boolean'?built.maintenanceManual:curMaintenance,savedAt:Date.now()};
       const content=btoa(unescape(encodeURIComponent(JSON.stringify(applied,null,2))));
       res=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json',{
         method:'PUT',headers:{...headers,'Content-Type':'application/json'},
@@ -6919,8 +6919,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     var admin=false; try{admin=localStorage.getItem('dohwa-note-show-nmax-menu')==='on';}catch(e){}
     var now=kstNow();
     var inWindow=now.getDay()===3&&now.getHours()>=2&&now.getHours()<6;
-    var enabled=true; try{enabled=localStorage.getItem('dohwa-note-maintenance-enabled')!=='off';}catch(e){}
-    var show=preview||(enabled&&inWindow&&!admin);
+    var manual=false; try{manual=localStorage.getItem('dohwa-note-maintenance-manual')==='on';}catch(e){}
+    var show=preview||((manual||inWindow)&&!admin);
     document.getElementById('maintenanceScreen').classList.toggle('show',show);
     document.body.style.overflow=show?'hidden':'';
   }
