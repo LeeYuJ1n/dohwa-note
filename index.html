@@ -1629,6 +1629,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #maintenanceScreen h2{margin:0 0 12px;font-size:26px}
   #maintenanceScreen p{margin:6px 0;color:#d9d2f5;line-height:1.6}
   #maintenanceScreen .time{margin-top:16px;display:inline-block;padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);font-weight:700}
+  .notice-format-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+  .notice-format-bar .btn{padding:6px 10px;font-size:13px}
+  .notice-color-label{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+  .notice-color-label input{width:34px;height:28px;border:none;background:none;padding:0}
+  #noticeDetailContent{white-space:pre-wrap;word-break:break-word;line-height:1.65}
+  .nf-big{font-size:1.3em}.nf-small{font-size:.82em}
 </style>
 </head>
 <body>
@@ -2227,7 +2233,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <h3>공지 작성</h3>
       <select id="noticeCategoryInput" aria-label="분류"></select>
       <input id="noticeTitleInput" type="text" placeholder="제목" maxlength="100">
-      <textarea id="noticeContentInput" placeholder="내용"></textarea>
+      <div class="notice-format-bar">
+        <button class="btn" type="button" data-nfmt="bold"><b>굵게</b></button>
+        <button class="btn" type="button" data-nfmt="italic"><i>기울기</i></button>
+        <button class="btn" type="button" data-nfmt="underline"><u>밑줄</u></button>
+        <button class="btn" type="button" data-nfmt="strike"><s>취소선</s></button>
+        <button class="btn" type="button" data-nfmt="big">크게</button>
+        <button class="btn" type="button" data-nfmt="small">작게</button>
+        <label class="notice-color-label">색상 <input id="noticeColorInput" type="color" value="#e03131"></label>
+        <button class="btn" type="button" data-nfmt="color">색상 적용</button>
+      </div>
+      <textarea id="noticeContentInput" placeholder="내용 (글자를 선택하고 위 버튼을 누르면 서식이 적용돼요)"></textarea>
       <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
       <div class="notice-status" id="noticeStatus"></div>
     </div>
@@ -4252,13 +4268,27 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const pad=v=>String(v).padStart(2,'0');
     return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   }
+  function formatNoticeText(text){
+    let h=escapeHtml(text||'');
+    h=h.replace(/\[color=(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/color\]/g,'<span style="color:$1">$2</span>');
+    h=h.replace(/\[size=big\]([\s\S]*?)\[\/size\]/g,'<span class="nf-big">$1</span>');
+    h=h.replace(/\[size=small\]([\s\S]*?)\[\/size\]/g,'<span class="nf-small">$1</span>');
+    h=h.replace(/\*\*([\s\S]*?)\*\*/g,'<b>$1</b>');
+    h=h.replace(/__([\s\S]*?)__/g,'<u>$1</u>');
+    h=h.replace(/~~([\s\S]*?)~~/g,'<s>$1</s>');
+    h=h.replace(/\*([^\*]+?)\*/g,'<i>$1</i>');
+    return h;
+  }
+  function plainNoticeText(text){
+    return String(text||'').replace(/\[color=#[0-9a-fA-F]{3,8}\]|\[\/color\]|\[size=(?:big|small)\]|\[\/size\]/g,'').replace(/\*\*|__|~~|\*/g,'');
+  }
   function renderNotices(){
     const body=$('noticeBody'); if(!body) return;
     const strip=$('noticeStrip');
     if(strip){
       strip.hidden=false;
       const latest=notices.find(n=>n.marquee);
-      const text=latest?`${latest.title}${latest.content?' — '+latest.content.replace(/\s+/g,' '):''}`:'공지사항이 없습니다';
+      const text=latest?`${plainNoticeText(latest.title)}${latest.content?' — '+plainNoticeText(latest.content).replace(/\s+/g,' '):''}`:'공지사항이 없습니다';
       const box=$('noticeStripText');
       const stripKey=text+'|'+box.clientWidth;
       if(box.dataset.noticeStripKey!==stripKey){
@@ -4284,7 +4314,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       else{
         $('noticeDetailTitle').textContent=cur.title;
         $('noticeDetailDate').textContent=noticeDateText(cur);
-        $('noticeDetailContent').textContent=cur.content||'';
+        $('noticeDetailContent').innerHTML=formatNoticeText(cur.content||'');
         $('noticeMarqueeBtn').textContent=cur.marquee?'전광판 ON':'전광판 OFF';
       }
     }
@@ -4301,7 +4331,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     currentNoticeId=n.id;
     $('noticeDetailTitle').textContent=n.title;
     $('noticeDetailDate').textContent=noticeDateText(n);
-    $('noticeDetailContent').textContent=n.content||'';
+    $('noticeDetailContent').innerHTML=formatNoticeText(n.content||'');
     $('noticeDetailBtns').hidden=!canManageNotices();
     $('noticeMarqueeBtn').textContent=n.marquee?'전광판 ON':'전광판 OFF';
     $('noticeDetailStatus').textContent='';
@@ -4312,6 +4342,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const latest=notices.reduce((m,n)=>Math.max(m,n.updatedAt||0,n.createdAt||0),0);
     const badge=$('noticeN'); if(badge) badge.hidden=!(latest>seen);
   }
+  document.querySelectorAll('[data-nfmt]').forEach(btn=>btn.addEventListener('click',()=>{
+    const ta=$('noticeContentInput'); if(!ta) return;
+    const kind=btn.dataset.nfmt;
+    const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
+    const sel=ta.value.slice(start,end)||'텍스트';
+    const wrap={bold:['**','**'],italic:['*','*'],underline:['__','__'],strike:['~~','~~'],big:['[size=big]','[/size]'],small:['[size=small]','[/size]'],color:[`[color=${$('noticeColorInput').value}]`,'[/color]']}[kind];
+    if(!wrap) return;
+    ta.value=ta.value.slice(0,start)+wrap[0]+sel+wrap[1]+ta.value.slice(end);
+    ta.focus(); ta.setSelectionRange(start+wrap[0].length,start+wrap[0].length+sel.length);
+  }));
   async function fetchNotices(){
     const seq=++noticeFetchSeq;
     try{
