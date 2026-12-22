@@ -35,6 +35,6 @@
     }
   ],
   "weatherForce": "auto",
-  "maintenanceManual": false,
-  "savedAt": 1797930104692
+  "maintenanceManual": true,
+  "savedAt": 1797962318565
 }
