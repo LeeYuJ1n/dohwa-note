@@ -7,6 +7,8 @@
 <dialog id="diaryDialog">
     <div class="diary-dialog-head"><h3>📔 다이어리</h3><button class="btn" id="diaryDialogClose">닫기</button></div>
     <div class="diary-filters" id="diaryFilters"></div>
+    <div class="diary-cal-head"><button class="btn" id="diaryCalPrev">‹</button><b id="diaryCalTitle"></b><button class="btn" id="diaryCalNext">›</button></div>
+    <div class="diary-cal" id="diaryCal"></div>
     <div class="diary-list" id="diaryList"></div>
   </dialog>
 <script>
@@ -1667,6 +1669,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}
   .diary-dialog-head h3{margin:0}
   .diary-filters{display:flex;gap:6px;flex-wrap:wrap;padding:4px 18px 12px}
+  .diary-cal-head{display:flex;align-items:center;justify-content:space-between;padding:0 18px 8px}
+  .diary-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 18px 14px}
+  .diary-cal .dow{text-align:center;font-size:12px;opacity:.6;padding:2px 0}
+  .diary-cal-day{border:1px solid var(--line,rgba(0,0,0,.1));background:transparent;color:inherit;border-radius:10px;min-height:52px;padding:4px;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+  .diary-cal-day.other{opacity:.35}
+  .diary-cal-day .wx{display:block;font-size:15px;margin-top:2px}
+  .diary-cal-day.has{background:rgba(124,93,250,.14);border-color:#7c5dfa;font-weight:800}
+  .diary-cal-day.dim{opacity:.3}
   .diary-list{padding:0 18px 18px;display:grid;gap:10px;max-height:60dvh;overflow:auto}
   .diary-item{border:1px solid var(--line,rgba(0,0,0,.12));border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;background:transparent;color:inherit;font:inherit;width:100%}
   .diary-item b{display:block;margin-bottom:4px}
@@ -2374,6 +2384,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const diaryWeatherLabel=w=>(DIARY_WEATHERS.find(([k])=>k===w)||[])[1]||'';
   let diaryWeatherSel='sunny';
   let diaryFilter='all';
+  let diaryCalView=null;
   function renderDiaryWeather(){
     const box=$('diaryWeather'); if(!box) return;
     box.innerHTML=DIARY_WEATHERS.map(([k,label])=>`<button type="button" data-diary-weather="${k}" class="${diaryWeatherSel===k?'on':''}">${label}</button>`).join('');
@@ -2383,6 +2394,22 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const filters=$('diaryFilters'), list=$('diaryList'); if(!filters||!list) return;
     filters.innerHTML=[['all','전체'],...DIARY_WEATHERS].map(([k,label])=>`<button type="button" data-diary-filter="${k}" class="${diaryFilter===k?'on':''}">${label}</button>`).join('');
     filters.querySelectorAll('[data-diary-filter]').forEach(b=>b.addEventListener('click',()=>{diaryFilter=b.dataset.diaryFilter;renderDiaryList();}));
+    if(!diaryCalView){ const d0=parseKey(selectedKey); diaryCalView=new Date(d0.getFullYear(),d0.getMonth(),1); }
+    $('diaryCalTitle').textContent=`${diaryCalView.getFullYear()}년 ${diaryCalView.getMonth()+1}월`;
+    const cy=diaryCalView.getFullYear(), cm=diaryCalView.getMonth();
+    const firstDow=new Date(cy,cm,1).getDay();
+    let calHtml=['일','월','화','수','목','금','토'].map(d=>`<div class="dow">${d}</div>`).join('');
+    for(let i=0;i<42;i++){
+      const date=new Date(cy,cm,1-firstDow+i); const k=toKey(date); const entry=diaries[k];
+      const has=entry&&entry.text&&entry.text.trim();
+      const match=has&&(diaryFilter==='all'||entry.weather===diaryFilter);
+      calHtml+=`<button type="button" class="diary-cal-day ${date.getMonth()!==cm?'other':''} ${has?'has':''} ${has&&!match?'dim':''}" data-diary-cal="${k}">${date.getDate()}${has?`<span class="wx">${(diaryWeatherLabel(entry.weather)||'📔').split(' ')[0]}</span>`:''}</button>`;
+    }
+    $('diaryCal').innerHTML=calHtml;
+    $('diaryCal').querySelectorAll('[data-diary-cal]').forEach(b=>b.addEventListener('click',()=>{
+      selectedKey=b.dataset.diaryCal; const d=parseKey(selectedKey); view=new Date(d.getFullYear(),d.getMonth(),1);
+      $('diaryDialog').close(); render();
+    }));
     const entries=Object.entries(diaries).filter(([,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)).sort((a,b)=>b[0].localeCompare(a[0]));
     list.innerHTML=entries.length?entries.map(([k,v])=>`<button type="button" class="diary-item" data-diary-date="${k}"><b>${k} ${diaryWeatherLabel(v.weather)}</b><p>${escapeHtml(v.text)}</p></button>`).join(''):'<div class="empty">이 날씨의 다이어리가 없어요.</div>';
     list.querySelectorAll('[data-diary-date]').forEach(b=>b.addEventListener('click',()=>{
@@ -3429,6 +3456,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('diaryText').addEventListener('input',()=>{ $('diaryStatus').textContent='저장 안 됨'; });
   $('diaryListBtn').addEventListener('click',()=>{ renderDiaryList(); $('diaryDialog').showModal(); });
   $('diaryDialogClose').addEventListener('click',()=>$('diaryDialog').close());
+  $('diaryCalPrev').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()-1,1); renderDiaryList(); });
+  $('diaryCalNext').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()+1,1); renderDiaryList(); });
 
   let pickerView = new Date(view.getFullYear(), view.getMonth(), 1);
   function renderDatePicker(){
