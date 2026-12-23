@@ -1680,6 +1680,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-list{padding:0 18px 18px;display:grid;gap:10px;max-height:60dvh;overflow:auto}
   .diary-item{border:1px solid var(--line,rgba(0,0,0,.12));border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;background:transparent;color:inherit;font:inherit;width:100%}
   .diary-item b{display:block;margin-bottom:4px}
+  .diary-item-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
   .diary-item p{margin:0;white-space:pre-wrap;line-height:1.55;opacity:.85}
   #diaryText{width:100%;box-sizing:border-box;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:12px;padding:10px 12px;font:inherit;line-height:1.6;background:transparent;color:inherit;resize:vertical;min-height:120px}
   html .memo-title-chip.cont-next-week{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important;position:relative;z-index:2}
@@ -1750,7 +1751,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       </div>
       <div id="memoList"></div>
       <div class="diary-box">
-        <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diarySave">저장</button></div>
+        <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diaryDelete">삭제</button><button class="add-small" id="diarySave">저장</button></div>
         <div class="diary-weather" id="diaryWeather"></div>
         <textarea id="diaryText" placeholder="오늘 하루를 적어보세요." rows="6"></textarea>
       </div>
@@ -2411,10 +2412,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       $('diaryDialog').close(); render();
     }));
     const entries=Object.entries(diaries).filter(([,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)).sort((a,b)=>b[0].localeCompare(a[0]));
-    list.innerHTML=entries.length?entries.map(([k,v])=>`<button type="button" class="diary-item" data-diary-date="${k}"><b>${k} ${diaryWeatherLabel(v.weather)}</b><p>${escapeHtml(v.text)}</p></button>`).join(''):'<div class="empty">이 날씨의 다이어리가 없어요.</div>';
-    list.querySelectorAll('[data-diary-date]').forEach(b=>b.addEventListener('click',()=>{
-      selectedKey=b.dataset.diaryDate; const d=parseKey(selectedKey); view=new Date(d.getFullYear(),d.getMonth(),1);
-      $('diaryDialog').close(); render();
+    list.innerHTML=entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k} ${diaryWeatherLabel(v.weather)}</b><p>${escapeHtml(v.text)}</p><div class="diary-item-actions"><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):'<div class="empty">이 날씨의 다이어리가 없어요.</div>';
+    list.querySelectorAll('[data-diary-edit]').forEach(b=>b.addEventListener('click',()=>{
+      selectedKey=b.dataset.diaryEdit; const d=parseKey(selectedKey); view=new Date(d.getFullYear(),d.getMonth(),1);
+      $('diaryDialog').close(); render(); $('diaryText').focus();
+    }));
+    list.querySelectorAll('[data-diary-del]').forEach(b=>b.addEventListener('click',()=>{
+      if(!confirm('이 다이어리를 삭제할까요?')) return;
+      diaries[b.dataset.diaryDel]={text:'',weather:diaries[b.dataset.diaryDel]?.weather||'sunny',updatedAt:Date.now()};
+      saveDiaries(); renderDiaryList(); renderDiary();
     }));
   }
   function saveDiaries(){ try{localStorage.setItem('dohwa-note-diaries',JSON.stringify(diaries));}catch{} if(typeof scheduleSync==='function') scheduleSync(); }
@@ -3452,6 +3458,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     diaryShownKey=selectedKey;
     saveDiaries();
     $('diaryStatus').textContent='저장됨';
+  });
+  $('diaryDelete').addEventListener('click',()=>{
+    if(!diaries[selectedKey]?.text){ $('diaryText').value=''; $('diaryStatus').textContent=''; return; }
+    if(!confirm('이 날짜 다이어리를 삭제할까요?')) return;
+    diaries[selectedKey]={text:'',weather:diaryWeatherSel,updatedAt:Date.now()};
+    $('diaryText').value=''; diaryShownKey=selectedKey;
+    saveDiaries(); $('diaryStatus').textContent='삭제됨';
   });
   $('diaryText').addEventListener('input',()=>{ $('diaryStatus').textContent='저장 안 됨'; });
   $('diaryListBtn').addEventListener('click',()=>{ renderDiaryList(); $('diaryDialog').showModal(); });
