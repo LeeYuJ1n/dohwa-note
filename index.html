@@ -1650,6 +1650,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .repeat-cal-day.sel{background:#7c5dfa;color:#fff;font-weight:800;border-color:#7c5dfa}
   .repeat-cal-day.other{opacity:.35}
   html .memo-title-chip.cont-next,html .memo-title-chip.cont-prev{position:relative;z-index:2}
+  .day:has(.memo-title-chip.cont-next){position:relative;z-index:3}
+  .day:has(.memo-title-chip.cont-prev){position:relative;z-index:2}
   html .memo-title-chip.cont-next{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important}
   html .memo-title-chip.cont-prev{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important}
   html .memo-title-chip.cont-prev.cont-next{width:calc(100% + 10px);max-width:calc(100% + 10px)}
