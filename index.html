@@ -1652,6 +1652,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html .memo-title-chip.cont-next,html .memo-title-chip.cont-prev{position:relative;z-index:2}
   .day:has(.memo-title-chip.cont-next){position:relative;z-index:3}
   .day:has(.memo-title-chip.cont-prev){position:relative;z-index:2}
+  .diary-box{margin-top:18px;border-top:1px solid var(--line,rgba(0,0,0,.1));padding-top:14px}
+  .diary-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .diary-head h3{margin:0;font-size:16px}
+  .diary-status{flex:1;font-size:12px;opacity:.65;text-align:right}
+  #diaryText{width:100%;box-sizing:border-box;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:12px;padding:10px 12px;font:inherit;line-height:1.6;background:transparent;color:inherit;resize:vertical;min-height:120px}
   html .memo-title-chip.cont-next-week{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important;position:relative;z-index:2}
   html .memo-title-chip.cont-prev-week{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important;position:relative;z-index:2}
   @media(min-width:641px){
@@ -1718,6 +1723,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <button class="add-small" id="addSelected">+ 추가</button>
       </div>
       <div id="memoList"></div>
+      <div class="diary-box">
+        <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diarySave">저장</button></div>
+        <textarea id="diaryText" placeholder="오늘 하루를 적어보세요." rows="6"></textarea>
+      </div>
     </aside>
   </div>
   <section class="panel repeat-view" id="repeatView" hidden>
@@ -2342,6 +2351,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let memos = load();
   let view = new Date(); view.setDate(1);
   let selectedKey = toKey(new Date());
+  let diaries = (()=>{try{const d=JSON.parse(localStorage.getItem('dohwa-note-diaries'));return d&&typeof d==='object'&&!Array.isArray(d)?d:{}}catch{return{}}})();
+  let diaryShownKey = '';
+  function saveDiaries(){ try{localStorage.setItem('dohwa-note-diaries',JSON.stringify(diaries));}catch{} if(typeof scheduleSync==='function') scheduleSync(); }
+  function renderDiary(){
+    const ta=$('diaryText'); if(!ta) return;
+    if(diaryShownKey!==selectedKey || document.activeElement!==ta){
+      ta.value = diaries[selectedKey]?.text || '';
+      diaryShownKey = selectedKey;
+      $('diaryStatus').textContent = diaries[selectedKey]?.text ? '저장됨' : '';
+    }
+  }
 
   function load(){
     try {
@@ -2775,6 +2795,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const d = parseKey(selectedKey);
     const weekdays = ['일','월','화','수','목','금','토'];
     $('selectedTitle').textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${weekdays[d.getDay()]})`;
+    renderDiary();
     const list = sortMemosForDate(memosOn(selectedKey), selectedKey);
     if (!list.length) {
       $('memoList').innerHTML = '<div class="empty">아직 메모가 없어요.<br>+ 추가 버튼으로 첫 메모를 남겨보세요.</div>';
@@ -3358,6 +3379,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 
   $('cancelBtn').addEventListener('click', () => $('memoDialog').close());
   $('addSelected').addEventListener('click', () => openDialog());
+  $('diarySave').addEventListener('click',()=>{
+    const text=$('diaryText').value;
+    diaries[selectedKey]={text,updatedAt:Date.now()};
+    if(!text.trim()) delete diaries[selectedKey].text, diaries[selectedKey]={text:'',updatedAt:Date.now()};
+    diaryShownKey=selectedKey;
+    saveDiaries();
+    $('diaryStatus').textContent='저장됨';
+  });
+  $('diaryText').addEventListener('input',()=>{ $('diaryStatus').textContent='저장 안 됨'; });
 
   let pickerView = new Date(view.getFullYear(), view.getMonth(), 1);
   function renderDatePicker(){
@@ -6719,6 +6749,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       let remoteSettings = null;
       let remoteNmax = null;
       let remoteGoals = null;
+      let remoteDiaries = null;
       let sha = null;
       const refHeaders = {...headers};
       if (quiet && syncEtag && !syncDirty) refHeaders['If-None-Match'] = syncEtag;
@@ -6748,6 +6779,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
             remoteSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : null;
             remoteNmax = parsed.nmax && typeof parsed.nmax === 'object' ? parsed.nmax : null;
             remoteGoals = Array.isArray(parsed.goals) ? parsed.goals : null;
+            remoteDiaries = parsed.diaries && typeof parsed.diaries==='object' && !Array.isArray(parsed.diaries) ? parsed.diaries : null;
           }
         }
         lastRemoteCommitSha = commitSha;
@@ -6883,12 +6915,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const merged = mergeMemos(memos, remote);
       const mergedNmax = mergeNmax(nmaxData, remoteNmax);
       const mergedGoals = remoteGoals || [];
-      const mergedPayload = {memos:merged, settings:mergedSettings, nmax:mergedNmax, goals:mergedGoals};
-      const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings, nmax:remoteNmax ? normalizeNmax(remoteNmax) : null, goals:remoteGoals};
+      const mergedDiaries = {...diaries};
+      if(remoteDiaries) Object.entries(remoteDiaries).forEach(([k,v])=>{ if(v&&typeof v.text==='string'&&(!mergedDiaries[k]||(v.updatedAt||0)>=(mergedDiaries[k].updatedAt||0))) mergedDiaries[k]=v; });
+      const mergedPayload = {memos:merged, settings:mergedSettings, nmax:mergedNmax, goals:mergedGoals, diaries:mergedDiaries};
+      const remotePayload = {memos:mergeMemos(remote, []), settings:normalizedRemoteSettings, nmax:remoteNmax ? normalizeNmax(remoteNmax) : null, goals:remoteGoals, diaries:remoteDiaries};
       const mergedText = JSON.stringify(mergedPayload, null, 2);
       const remoteText = JSON.stringify(remotePayload, null, 2);
       const payloadChanged = mergedText !== window.__lastSyncedPayloadText;
       memos = merged;
+      diaries = mergedDiaries;
+      try{localStorage.setItem('dohwa-note-diaries',JSON.stringify(diaries));}catch{}
       nmaxData = mergedNmax;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
       localStorage.setItem(NMAX_STORAGE_KEY, JSON.stringify(nmaxData));
