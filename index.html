@@ -1652,6 +1652,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html .memo-title-chip.cont-next,html .memo-title-chip.cont-prev{position:relative;z-index:2}
   .day:has(.memo-title-chip.cont-next){position:relative;z-index:3}
   .day:has(.memo-title-chip.cont-prev){position:relative;z-index:2}
+  html .memo-title-chip.cont-next-week{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important;position:relative;z-index:2}
+  html .memo-title-chip.cont-prev-week{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important;position:relative;z-index:2}
+  @media(min-width:641px){
+    html .memo-title-chip.cont-next-week{margin-right:-9px;width:calc(100% + 9px);max-width:calc(100% + 9px)}
+    html .memo-title-chip.cont-prev-week{margin-left:-9px;width:calc(100% + 9px);max-width:calc(100% + 9px)}
+  }
   html .memo-title-chip.cont-next{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important}
   html .memo-title-chip.cont-prev{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important}
   html .memo-title-chip.cont-prev.cont-next{width:calc(100% + 10px);max-width:calc(100% + 10px)}
@@ -2700,7 +2706,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const classes = ['day', date.getMonth()!==month?'other':'', key===selectedKey?'selected':'', key===todayKey?'today':'', date.getDay()===0?'sun':'', date.getDay()===6?'sat':''].join(' ');
       html += `<button type="button" class="${classes}" data-date="${key}" aria-label="${key} 선택">
         <span class="day-head"><span class="day-num">${date.getDate()}</span>${showLunar?`<span class="lunar-date">${lunarLabel(date)}</span>`:''}</span>
-        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>{const prevKey=toKey(new Date(date.getFullYear(),date.getMonth(),date.getDate()-1));const nextKey=toKey(new Date(date.getFullYear(),date.getMonth(),date.getDate()+1));const contPrev=i%7!==0&&occursOn(m,prevKey);const contNext=i%7!==6&&occursOn(m,nextKey);return `<span class="memo-title-chip ${isDone(m,key)?'done':''}${contPrev?' cont-prev':''}${contNext?' cont-next':''}" data-memo-id="${escapeHtml(m.id)}" title="${escapeHtml(m.title)}">${escapeHtml(m.title||'')}</span>`;}).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
+        ${dayMemos.length?`<span class="memo-titles">${dayMemos.slice(0,2).map(m=>{const prevKey=toKey(new Date(date.getFullYear(),date.getMonth(),date.getDate()-1));const nextKey=toKey(new Date(date.getFullYear(),date.getMonth(),date.getDate()+1));const contPrev=i%7!==0&&occursOn(m,prevKey);const contNext=i%7!==6&&occursOn(m,nextKey);const contPrevWeek=i%7===0&&occursOn(m,prevKey);const contNextWeek=i%7===6&&occursOn(m,nextKey);return `<span class="memo-title-chip ${isDone(m,key)?'done':''}${contPrev?' cont-prev':''}${contNext?' cont-next':''}${contPrevWeek?' cont-prev-week':''}${contNextWeek?' cont-next-week':''}" data-memo-id="${escapeHtml(m.id)}" title="${escapeHtml(m.title)}">${escapeHtml(m.title||'')}</span>`;}).join('')}${dayMemos.length>2?`<span class="memo-more">+${dayMemos.length-2}</span>`:''}</span>`:''}
         ${(dayIncome||dayExpense)?`<span class="mini-money">${dayIncome?`<span class="income">+${Number(dayIncome).toLocaleString('ko-KR')}</span>`:''}${dayExpense?`<span class="expense">-${Number(dayExpense).toLocaleString('ko-KR')}</span>`:''}</span>`:''}
       </button>`;
     }
