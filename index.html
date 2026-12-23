@@ -1663,6 +1663,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
   .diary-head h3{margin:0;font-size:16px}
   .diary-status{flex:1;font-size:12px;opacity:.65;text-align:right}
+  .diary-format{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .diary-format button,.diary-format select{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer}
+  .diary-format input[type=color]{width:34px;height:30px;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:8px;background:transparent;padding:2px;cursor:pointer}
   .diary-weather{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
   .diary-weather button,.diary-filters button{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
   .diary-weather button.on,.diary-filters button.on{background:#7c5dfa;border-color:#7c5dfa;color:#fff;font-weight:800}
@@ -1753,6 +1756,23 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="diary-box">
         <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diaryDelete">삭제</button><button class="add-small" id="diarySave">저장</button></div>
         <div class="diary-weather" id="diaryWeather"></div>
+        <div class="diary-format" id="diaryFormat">
+          <button type="button" data-diary-fmt="bold"><b>굵게</b></button>
+          <button type="button" data-diary-fmt="italic"><i>기울기</i></button>
+          <button type="button" data-diary-fmt="underline"><u>밑줄</u></button>
+          <button type="button" data-diary-fmt="strike"><s>취소선</s></button>
+          <button type="button" data-diary-fmt="big">크게</button>
+          <button type="button" data-diary-fmt="small">작게</button>
+          <input type="color" id="diaryColorInput" value="#7c5dfa" aria-label="글자 색상">
+          <button type="button" data-diary-fmt="color">색상 적용</button>
+          <select id="diaryFontSel" aria-label="다이어리 폰트">
+            <option value="default">기본 폰트</option>
+            <option value="pretendard">프리텐다드</option>
+            <option value="nanum">나눔고딕</option>
+            <option value="jua">둥근 폰트</option>
+            <option value="myeongjo">명조체</option>
+          </select>
+        </div>
         <textarea id="diaryText" placeholder="오늘 하루를 적어보세요." rows="6"></textarea>
       </div>
     </aside>
@@ -2384,6 +2404,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const DIARY_WEATHERS=[['sunny','☀️ 맑음'],['cloud','☁️ 구름'],['rain','🌧️ 비'],['snow','❄️ 눈'],['sleet','🌨️ 눈비'],['storm','⛈️ 비+번개']];
   const diaryWeatherLabel=w=>(DIARY_WEATHERS.find(([k])=>k===w)||[])[1]||'';
   let diaryWeatherSel='sunny';
+  const DIARY_FONTS={default:'',pretendard:'"Pretendard Variable",Pretendard,sans-serif',nanum:'"Nanum Gothic",sans-serif',jua:'Jua,sans-serif',myeongjo:'"Nanum Myeongjo",serif'};
+  const DIARY_FONT_CSS={pretendard:'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css',nanum:'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap',jua:'https://fonts.googleapis.com/css2?family=Jua&display=swap',myeongjo:'https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap'};
+  let diaryFontSel='default';
+  function loadDiaryFont(key){ const css=DIARY_FONT_CSS[key]; if(!css||document.querySelector(`link[data-diary-font="${key}"]`))return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=css; l.dataset.diaryFont=key; document.head.appendChild(l); }
+  function applyDiaryFont(){ loadDiaryFont(diaryFontSel); const ta=$('diaryText'); if(ta) ta.style.fontFamily=DIARY_FONTS[diaryFontSel]||''; const sel=$('diaryFontSel'); if(sel) sel.value=diaryFontSel; }
   let diaryFilter='all';
   let diaryCalView=null;
   function renderDiaryWeather(){
@@ -2411,8 +2436,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       selectedKey=b.dataset.diaryCal; const d=parseKey(selectedKey); view=new Date(d.getFullYear(),d.getMonth(),1);
       $('diaryDialog').close(); render();
     }));
+    Object.values(diaries).forEach(v=>{ if(v&&v.font) loadDiaryFont(v.font); });
     const entries=Object.entries(diaries).filter(([,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)).sort((a,b)=>b[0].localeCompare(a[0]));
-    list.innerHTML=entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k} ${diaryWeatherLabel(v.weather)}</b><p>${escapeHtml(v.text)}</p><div class="diary-item-actions"><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):'<div class="empty">이 날씨의 다이어리가 없어요.</div>';
+    list.innerHTML=entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k} ${diaryWeatherLabel(v.weather)}</b><p style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</p><div class="diary-item-actions"><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):'<div class="empty">이 날씨의 다이어리가 없어요.</div>';
     list.querySelectorAll('[data-diary-edit]').forEach(b=>b.addEventListener('click',()=>{
       selectedKey=b.dataset.diaryEdit; const d=parseKey(selectedKey); view=new Date(d.getFullYear(),d.getMonth(),1);
       $('diaryDialog').close(); render(); $('diaryText').focus();
@@ -2429,6 +2455,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(diaryShownKey!==selectedKey || document.activeElement!==ta){
       ta.value = diaries[selectedKey]?.text || '';
       diaryWeatherSel = diaries[selectedKey]?.weather || 'sunny';
+      diaryFontSel = DIARY_FONTS.hasOwnProperty(diaries[selectedKey]?.font) ? diaries[selectedKey].font : 'default';
+      applyDiaryFont();
       renderDiaryWeather();
       diaryShownKey = selectedKey;
       $('diaryStatus').textContent = diaries[selectedKey]?.text ? '저장됨' : '';
@@ -3453,7 +3481,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('addSelected').addEventListener('click', () => openDialog());
   $('diarySave').addEventListener('click',()=>{
     const text=$('diaryText').value;
-    diaries[selectedKey]={text,weather:diaryWeatherSel,updatedAt:Date.now()};
+    diaries[selectedKey]={text,weather:diaryWeatherSel,font:diaryFontSel,updatedAt:Date.now()};
     if(!text.trim()) diaries[selectedKey]={text:'',weather:diaryWeatherSel,updatedAt:Date.now()};
     diaryShownKey=selectedKey;
     saveDiaries();
@@ -3467,6 +3495,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     saveDiaries(); $('diaryStatus').textContent='삭제됨';
   });
   $('diaryText').addEventListener('input',()=>{ $('diaryStatus').textContent='저장 안 됨'; });
+  document.querySelectorAll('[data-diary-fmt]').forEach(b=>b.addEventListener('click',()=>{
+    const ta=$('diaryText'); const kind=b.dataset.diaryFmt;
+    const wrap={bold:['**','**'],italic:['*','*'],underline:['__','__'],strike:['~~','~~'],big:['[size=big]','[/size]'],small:['[size=small]','[/size]'],color:[`[color=${$('diaryColorInput').value}]`,'[/color]']}[kind];
+    const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
+    const sel=ta.value.slice(start,end)||'텍스트';
+    ta.value=ta.value.slice(0,start)+wrap[0]+sel+wrap[1]+ta.value.slice(end);
+    ta.focus(); ta.setSelectionRange(start+wrap[0].length,start+wrap[0].length+sel.length);
+    $('diaryStatus').textContent='저장 안 됨';
+  }));
+  $('diaryFontSel').addEventListener('change',e=>{ diaryFontSel=e.target.value; applyDiaryFont(); $('diaryStatus').textContent='저장 안 됨'; });
   $('diaryListBtn').addEventListener('click',()=>{ renderDiaryList(); $('diaryDialog').showModal(); });
   $('diaryDialogClose').addEventListener('click',()=>$('diaryDialog').close());
   $('diaryCalPrev').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()-1,1); renderDiaryList(); });
