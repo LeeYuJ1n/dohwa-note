@@ -13,7 +13,7 @@
       "category": "공지",
       "createdAt": 1797914944143,
       "marquee": false,
-      "updatedAt": 1798049819995
+      "updatedAt": 1798053181062
     },
     {
       "id": 1797886439502,
@@ -37,5 +37,5 @@
   ],
   "weatherForce": "auto",
   "maintenanceManual": false,
-  "savedAt": 1798053064270
+  "savedAt": 1798053181062
 }
