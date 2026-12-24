@@ -60,17 +60,6 @@
       <p style="margin:0;font-size:13px;opacity:.75">태그를 누르면 이름이 바뀌고 다이어리에 붙은 태그도 같이 바뀌어요. ×를 누르면 태그가 삭제돼요.</p>
     </div>
   </dialog>
-<dialog id="compareDialog">
-  <h3 style="margin:0">비교할 달</h3>
-  <p style="margin:8px 0 0;opacity:.75;font-size:14px">이번달과 비교할 달을 골라주세요.</p>
-  <div class="cmp-row">
-    <input type="month" id="compareMonthInput" aria-label="비교할 달 선택">
-  </div>
-  <div class="cmp-row">
-    <button type="button" class="btn" id="compareReset" style="flex:1">저번달로 되돌리기</button>
-    <button type="button" class="btn" id="compareClose" style="flex:1">닫기</button>
-  </div>
-</dialog>
 <script>
 window.seasonalThemeWindow=function(theme,now=new Date()){
   const y=now.getFullYear();
@@ -1930,6 +1919,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #compareDialog{width:min(340px,calc(100vw - 32px));border-radius:18px;padding:22px;box-sizing:border-box}
   #compareDialog .cmp-row{display:flex;gap:8px;margin-top:14px}
   #compareDialog input[type=month]{flex:1}
+  .cmp-inline{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+  .cmp-inline span{font-size:13px;font-weight:700;opacity:.75}
+  .cmp-inline input[type=month]{width:auto;height:36px;box-sizing:border-box;padding:0 10px;border-radius:10px}
+  .cmp-inline button{height:36px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;cursor:pointer;font-size:13px}
 </style>
 </head>
 <body>
@@ -2534,6 +2527,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div><div class="detail-date" id="expenseListMonth"></div><h2>지출 내역</h2></div>
       <div class="expense-list-total" id="expenseListTotal"></div>
     </div>
+    <div class="cmp-inline"><span>비교 달</span><input type="month" class="cmp-month-input" aria-label="비교할 달 선택"><button type="button" class="cmp-reset-btn">저번달로</button></div>
     <div class="expense-top" id="expenseTop"></div>
     <div class="expense-list" id="expenseList"></div>
     <div class="detail-actions"><button class="btn" id="expenseClose" type="button">닫기</button></div>
@@ -2546,6 +2540,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div><div class="detail-date" id="incomeListMonth"></div><h2>수입 내역</h2></div>
       <div class="expense-list-total" id="incomeListTotal"></div>
     </div>
+    <div class="cmp-inline"><span>비교 달</span><input type="month" class="cmp-month-input" aria-label="비교할 달 선택"><button type="button" class="cmp-reset-btn">저번달로</button></div>
     <div class="expense-top" id="incomeTop"></div>
     <div class="expense-list" id="incomeList"></div>
     <div class="detail-actions"><button class="btn" id="incomeClose" type="button">닫기</button></div>
@@ -3415,23 +3410,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(e.key==='ArrowLeft'){ view=addMonths(view,-1); render(); animateCalendarMonth('prev'); }
     if(e.key==='ArrowRight'){ view=addMonths(view,1); render(); animateCalendarMonth('next'); }
   });
-  $('compareMonthInput')?.addEventListener('change',e=>{
+  document.querySelectorAll('.cmp-month-input').forEach(inp=>inp.addEventListener('change',e=>{
     if(e.target.value) localStorage.setItem('dohwa-note-compare-month',e.target.value);
-    $('compareDialog')?.close();
     render();
-  });
-  $('compareReset')?.addEventListener('click',()=>{
+  }));
+  document.querySelectorAll('.cmp-reset-btn').forEach(btn=>btn.addEventListener('click',()=>{
     localStorage.removeItem('dohwa-note-compare-month');
-    $('compareDialog')?.close();
     render();
-  });
-  $('compareClose')?.addEventListener('click',()=>$('compareDialog')?.close());
-  document.addEventListener('click',e=>{
-    if(e.target.closest('.cmp-pick')){
-      e.preventDefault(); e.stopPropagation();
-      const d=$('compareDialog'); if(d && !d.open) d.showModal();
-    }
-  },true);
+  }));
   function render(){
     const year = view.getFullYear(), month = view.getMonth();
     $('monthTitle').textContent = `${year}년 ${month+1}월`;
@@ -3446,8 +3432,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const prevYear = prevDate.getFullYear(), prevMonth = prevDate.getMonth();
     const cmpLabel = cmpMatch ? `${prevYear}년 ${prevMonth+1}월` : '저번달';
     const cmpShort = cmpMatch ? `${prevMonth+1}월` : '저번달';
-    const cmpInput=$('compareMonthInput');
-    if(cmpInput && document.activeElement!==cmpInput) cmpInput.value = cmpMatch ? cmpStored : `${prevYear}-${String(prevMonth+1).padStart(2,'0')}`;
+    document.querySelectorAll('.cmp-month-input').forEach(inp=>{
+      if(document.activeElement!==inp) inp.value = cmpMatch ? cmpStored : `${prevYear}-${String(prevMonth+1).padStart(2,'0')}`;
+    });
     const prevLastDay = new Date(prevYear, prevMonth+1, 0).getDate();
     let prevIncome = 0, prevExpense = 0;
     for (let day=1; day<=prevLastDay; day++){
@@ -3478,7 +3465,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const el=$(id); if(!el) return;
       const max=Math.max(Math.abs(cur),Math.abs(prev),1);
       const pct=v=>Math.max(2,Math.round(Math.abs(v)/max*100));
-      el.innerHTML=`<span class="bar-row"><span class="bar-label cmp-pick" title="비교할 달 바꾸기">${cmpShort}</span><span class="bar-track"><span class="bar-fill prev" style="width:${pct(prev)}%"></span></span><span class="bar-amount">${money(prev)}</span></span><span class="bar-row"><span class="bar-label">이번달</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${pct(cur)}%"></span></span><span class="bar-amount">${money(cur)}</span></span>`;
+      el.innerHTML=`<span class="bar-row"><span class="bar-label">${cmpShort}</span><span class="bar-track"><span class="bar-fill prev" style="width:${pct(prev)}%"></span></span><span class="bar-amount">${money(prev)}</span></span><span class="bar-row"><span class="bar-label">이번달</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${pct(cur)}%"></span></span><span class="bar-amount">${money(cur)}</span></span>`;
     };
     sumGraph('incomeGraph',income,prevIncome,'cur-income');
     sumGraph('expenseGraph',expense,prevExpense,'cur-expense');
