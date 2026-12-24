@@ -7,7 +7,6 @@
 <dialog id="diaryEditDialog">
       <div class="diary-box">
         <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diaryDelete">삭제</button><button class="add-small" id="diaryCancel">취소</button><button class="add-small" id="diarySave">저장</button></div>
-        <input id="diaryTitleInput" type="text" placeholder="제목 (선택)" style="width:100%;box-sizing:border-box;margin-bottom:8px">
         <div class="diary-date-row"><span>등록 날짜</span><input type="date" id="diaryDateInput" aria-label="다이어리 등록 날짜"><button type="button" id="diaryNoDateBtn">날짜 없음</button><button type="button" id="diaryNewBtn">새 글</button><button type="button" id="diaryTemplateBtn">양식 OFF</button></div>
         <div class="diary-weather" id="diaryWeather"></div>
         <div class="diary-format" id="diaryFormat">
@@ -29,6 +28,7 @@
           </select>
         </div>
         <div class="diary-icons" id="diaryIcons"></div>
+        <input id="diaryTitleInput" type="text" placeholder="제목 (선택)" style="width:100%;box-sizing:border-box;margin-bottom:8px">
         <textarea id="diaryText" placeholder="오늘 하루를 적어보세요." rows="6"></textarea>
         <div class="diary-preview" id="diaryPreview"></div>
       </div>
