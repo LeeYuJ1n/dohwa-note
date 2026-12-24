@@ -2040,6 +2040,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.bunny-mode .memo{background:transparent!important}
   html.cyber-mode .memo,html.vip-mode .memo{background:transparent!important}
   html.halloween-mode .memo{background:transparent!important}
+  html.vip-mode h1 span{font-size:0}
+  html.vip-mode h1 span::after{content:'NOTE : VIP';font-size:22px}
+  @media(max-width:640px){html.vip-mode h1 span::after{font-size:20px}}
+  body.mobile-mode html.vip-mode h1 span::after{font-size:20px}
 </style>
 </head>
 <body>
