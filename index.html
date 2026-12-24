@@ -1973,8 +1973,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-date-wrap input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
   .dates-chip{border:0;font:inherit;cursor:pointer}
   .dates-chip.expanded{white-space:normal;text-align:left;line-height:1.5}
-  #snowPile{display:none;position:fixed;left:0;right:0;bottom:0;height:64px;z-index:40;pointer-events:none;filter:drop-shadow(0 -3px 10px rgba(160,190,255,.45))}
-  #snowPile svg{width:100%;height:100%;display:block}
+  #snowPile{display:none;position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+  #snowPile svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:86px;display:block;filter:drop-shadow(0 -3px 10px rgba(160,190,255,.45))}
+  #snowPile .flake{position:absolute;top:-4vh;color:#fff;text-shadow:0 0 6px rgba(190,220,255,.9);animation:snowFall linear infinite;will-change:transform}
+  @keyframes snowFall{0%{transform:translate3d(0,-4vh,0) rotate(0deg)}25%{transform:translate3d(2.2vw,26vh,0) rotate(90deg)}50%{transform:translate3d(-1.6vw,52vh,0) rotate(180deg)}75%{transform:translate3d(1.8vw,78vh,0) rotate(270deg)}100%{transform:translate3d(0,104vh,0) rotate(360deg)}}
   #snowPile .sp{position:absolute;bottom:16px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px rgba(190,220,255,.95);animation:snowSparkle 2.6s ease-in-out infinite}
   @keyframes snowSparkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
   html.snow-pile:not(.christmas-mode):not(.halloween-mode):not(.bunny-mode):not(.cyber-mode):not(.vip-mode) #snowPile{display:block}
@@ -4878,6 +4880,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const snowToggle=$('snowPileToggle');
   function applySnowPile(on){ document.documentElement.classList.toggle('snow-pile',!!on||new URLSearchParams(location.search).get('snowpile')==='1'); const t=$('snowPileToggle'); if(t) t.checked=!!on; }
   window.__applySnowPile=applySnowPile;
+  (function(){ const box=$('snowPile'); if(!box||box.querySelector('.flake')) return; const glyphs=['❄','❅','❆','•']; for(let i=0;i<70;i++){ const f=document.createElement('i'); f.className='flake'; f.textContent=glyphs[i%4]; f.style.left=(Math.random()*100)+'vw'; f.style.fontSize=(8+Math.random()*16)+'px'; f.style.opacity=(.45+Math.random()*.55).toFixed(2); f.style.animationDuration=(7+Math.random()*9)+'s'; f.style.animationDelay=(-Math.random()*14)+'s'; box.appendChild(f); } })();
   applySnowPile(localStorage.getItem('dohwa-note-snow-pile')==='on');
   if(snowToggle){ snowToggle.addEventListener('change', async event=>{
       const on=event.target.checked;
