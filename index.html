@@ -11,13 +11,6 @@
     <div class="diary-cal" id="diaryCal"></div>
     <div class="diary-list" id="diaryList"></div>
   </dialog>
-<dialog id="diaryCopyDialog">
-  <div class="diary-dialog-head"><h3>다이어리 복사</h3><button class="btn" id="diaryCopyClose">닫기</button></div>
-  <p class="diary-copy-guide">같은 내용을 등록할 날짜를 여러 개 고르세요.</p>
-  <div class="diary-cal-head"><button class="btn" id="diaryCopyPrev">‹</button><b id="diaryCopyTitle"></b><button class="btn" id="diaryCopyNext">›</button></div>
-  <div class="diary-cal" id="diaryCopyCal"></div>
-  <div class="diary-copy-foot"><span id="diaryCopyCount"></span><button class="btn" id="diaryCopyCancel">취소</button><button class="btn primary" id="diaryCopyApply">등록</button></div>
-</dialog>
 <script>
 window.seasonalThemeWindow=function(theme,now=new Date()){
   const y=now.getFullYear();
@@ -7464,5 +7457,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   });
 })();
 </script>
+<dialog id="diaryCopyDialog">
+  <div class="diary-dialog-head"><h3>다이어리 복사</h3><button class="btn" id="diaryCopyClose">닫기</button></div>
+  <p class="diary-copy-guide">같은 내용을 등록할 날짜를 여러 개 고르세요.</p>
+  <div class="diary-cal-head"><button class="btn" id="diaryCopyPrev">‹</button><b id="diaryCopyTitle"></b><button class="btn" id="diaryCopyNext">›</button></div>
+  <div class="diary-cal" id="diaryCopyCal"></div>
+  <div class="diary-copy-foot"><span id="diaryCopyCount"></span><button class="btn" id="diaryCopyCancel">취소</button><button class="btn primary" id="diaryCopyApply">등록</button></div>
+</dialog>
 </body>
 </html>
