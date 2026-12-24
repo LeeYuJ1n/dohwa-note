@@ -4787,6 +4787,47 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function setWeatherKind(kind){
     if(kind!==weatherKind){ weatherKind=kind; lightningNext=0; lightningUntil=0; weatherMakeDrops(weatherW||300,weatherH||80); }
   }
+  function makeCloudSprite(r){
+    const W=Math.ceil(r*4.6), H=Math.ceil(r*2.6);
+    const c=document.createElement('canvas'); c.width=W; c.height=H;
+    const g=c.getContext('2d');
+    const puffs=[];
+    const n=30;
+    for(let i=0;i<n;i++){
+      const t=i/(n-1);
+      const dome=Math.sin(t*Math.PI);
+      const px=W*(0.14+0.72*t)+(Math.random()-0.5)*r*0.35;
+      const py=H*(0.62-0.34*dome)+(Math.random()-0.5)*r*0.22;
+      const pr=r*(0.34+0.42*dome)*(0.75+Math.random()*0.5);
+      puffs.push([px,py,pr]);
+    }
+    // bottom shadow layer
+    for(const [px,py,pr] of puffs){
+      const grad=g.createRadialGradient(px,py+pr*0.35,pr*0.1,px,py+pr*0.35,pr);
+      grad.addColorStop(0,'rgba(105,112,132,0.55)');
+      grad.addColorStop(0.7,'rgba(120,127,148,0.32)');
+      grad.addColorStop(1,'rgba(130,137,158,0)');
+      g.fillStyle=grad; g.beginPath(); g.arc(px,py+pr*0.35,pr,0,Math.PI*2); g.fill();
+    }
+    // main body
+    for(const [px,py,pr] of puffs){
+      const grad=g.createRadialGradient(px-pr*0.25,py-pr*0.35,pr*0.08,px,py,pr);
+      grad.addColorStop(0,'rgba(255,255,255,0.95)');
+      grad.addColorStop(0.45,'rgba(232,235,244,0.82)');
+      grad.addColorStop(0.78,'rgba(178,184,201,0.5)');
+      grad.addColorStop(1,'rgba(160,167,188,0)');
+      g.fillStyle=grad; g.beginPath(); g.arc(px,py,pr,0,Math.PI*2); g.fill();
+    }
+    // top highlights
+    for(const [px,py,pr] of puffs){
+      if(Math.random()<0.45) continue;
+      const grad=g.createRadialGradient(px-pr*0.2,py-pr*0.45,1,px-pr*0.2,py-pr*0.45,pr*0.55);
+      grad.addColorStop(0,'rgba(255,255,255,0.85)');
+      grad.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle=grad; g.beginPath(); g.arc(px-pr*0.2,py-pr*0.45,pr*0.55,0,Math.PI*2); g.fill();
+    }
+    return c;
+  }
   function weatherTick(now=0){
     if(!weatherActive()){weatherRunning=false;weatherCtx.clearRect(0,0,weatherCanvas.width,weatherCanvas.height);return;}
     if(weatherLast&&now-weatherLast<33){requestAnimationFrame(weatherTick);return;}
@@ -4826,12 +4867,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     for(const d of weatherDrops){
       if(weatherKind==='cloud'){
         d.x+=d.speed*step; d.sway+=.01*step;
-        if(d.x-d.r*2>w){d.x=-d.r*2;d.y=Math.random()*h;}
+        if(d.x-d.r*2.6>w){d.x=-d.r*2.6;d.y=Math.random()*h;d.sprite=null;}
         const cy=d.y+Math.sin(d.sway)*3;
-        weatherCtx.fillStyle=dark?'rgba(155,163,185,.17)':'rgba(158,166,188,.48)';
-        for(const [ox,oy,or] of [[0,0,1],[-.9,.25,.7],[.9,.25,.75],[-.45,-.3,.65],[.45,-.3,.7]]){
-          weatherCtx.beginPath();weatherCtx.arc(d.x+ox*d.r,cy+oy*d.r,d.r*or,0,Math.PI*2);weatherCtx.fill();
-        }
+        if(!d.sprite) d.sprite=makeCloudSprite(d.r);
+        weatherCtx.globalAlpha=dark?0.5:0.92;
+        weatherCtx.drawImage(d.sprite,d.x-d.sprite.width/2,cy-d.sprite.height/2);
+        weatherCtx.globalAlpha=1;
         continue;
       }
       d.y+=d.speed*step; d.sway+=.02*step;
