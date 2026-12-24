@@ -1669,6 +1669,19 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-format{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
   .diary-format button,.diary-format select{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer}
   .diary-format input[type=color]{width:34px;height:30px;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:8px;background:transparent;padding:2px;cursor:pointer}
+  .diary-box .diary-head{margin-bottom:6px}
+  .diary-box .diary-head .add-small{padding:6px 14px;font-size:13px}
+  .diary-date-row{flex-wrap:nowrap}
+  .diary-date-row input[type=date]{flex:1;min-width:0}
+  .diary-date-row button{white-space:nowrap;padding:5px 10px;font-size:12px}
+  .diary-weather{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
+  .diary-weather::-webkit-scrollbar{display:none}
+  .diary-weather button{white-space:nowrap;padding:4px 10px;font-size:12px}
+  .diary-format{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
+  .diary-format::-webkit-scrollbar{display:none}
+  .diary-format button,.diary-format select{white-space:nowrap;padding:4px 9px;font-size:12px}
+  .diary-format input[type=color]{flex:0 0 auto;width:30px;height:26px}
+  .diary-format select{max-width:104px}
   .diary-date-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
   .diary-date-row input[type=date]{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
   .diary-date-row button{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
