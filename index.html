@@ -2750,7 +2750,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function renderDiaryList(){
     const filters=$('diaryFilters'), list=$('diaryList'); if(!filters||!list) return;
+    filters.classList.remove('folding');
     const tagBox=$('diaryTagFilters');
+    if(tagBox) tagBox.classList.remove('folding');
     if(tagBox){
       const allTags=allDiaryTags();
       if(diaryTagFilter!=='all'&&!allTags.includes(diaryTagFilter)) diaryTagFilter='all';
