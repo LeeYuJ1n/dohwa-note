@@ -637,7 +637,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .expense-top-amount{color:var(--red);font-weight:900;white-space:nowrap}
 
   #expenseDialog,#incomeDialog{overflow:hidden}
-  #expenseDialog .expense-list-wrap,#incomeDialog .expense-list-wrap{max-height:min(94dvh,820px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}
+  #expenseDialog .expense-list-wrap,#incomeDialog .expense-list-wrap{max-height:min(94dvh,820px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable both-edges}
   #expenseDialog .expense-list,#incomeDialog .expense-list{max-height:none;overflow:visible}
   @media(max-width:640px){#expenseDialog .expense-list-wrap,#incomeDialog .expense-list-wrap{max-height:94dvh}}
   body.mobile-mode #expenseDialog .expense-list-wrap,#incomeDialog .expense-list-wrap{max-height:94dvh}
