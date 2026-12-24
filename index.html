@@ -2596,7 +2596,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function loadDiaryFont(key){ const css=DIARY_FONT_CSS[key]; if(!css||document.querySelector(`link[data-diary-font="${key}"]`))return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=css; l.dataset.diaryFont=key; document.head.appendChild(l); }
   function applyDiaryFont(){ loadDiaryFont(diaryFontSel); const ta=$('diaryText'); if(ta) ta.style.fontFamily=DIARY_FONTS[diaryFontSel]||''; const sel=$('diaryFontSel'); if(sel) sel.value=diaryFontSel; }
   let diaryFilter='all', diaryFiltersOpen=false;
-  let diaryTags=[], diaryTagFilter='all', diaryTagFiltersOpen=false;
+  let diaryTags=[], diaryTagFilter='all', diaryTagFiltersOpen=false, diaryFromList=false;
   let diaryTagList=(()=>{ try{ const v=JSON.parse(localStorage.getItem('dohwa-note-diary-tag-list')||'null'); return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x):[]; }catch{ return []; } })();
   function saveDiaryTagList(){ localStorage.setItem('dohwa-note-diary-tag-list',JSON.stringify(diaryTagList)); if(typeof markSettingChanged==='function') markSettingChanged('diaryTagList'); }
   function allDiaryTags(){ return [...new Set([...diaryTagList,...Object.values(diaries).flatMap(v=>(v&&v.text&&v.text.trim()&&Array.isArray(v.tags))?v.tags:[])])].sort(); }
@@ -2730,6 +2730,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       renderDiaryCopyCal(); $('diaryCopyDialog').showModal();
     }));
     list.querySelectorAll('[data-diary-edit]').forEach(b=>b.addEventListener('click',()=>{
+      diaryFromList=true;
       const k=b.dataset.diaryEdit;
       if(k.startsWith('nodate-')){
         diaryNoDate=true; diaryEditId=k; diaryCleared=false;
@@ -3854,8 +3855,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('diaryStatus').textContent='';
   }
   function openDiaryEditor(){ const d=$('diaryEditDialog'); if(!d.open) d.showModal(); renderDiaryDateRow(); renderDiaryPreview(); }
-  $('diaryAddBtn')?.addEventListener('click',()=>{ diaryTargetKey=selectedKey; openDiaryEditor(); });
-  $('diaryCancel').addEventListener('click',()=>{ clearDiaryEditor(); $('diaryEditDialog').close(); });
+  function closeDiaryEditor(){ $('diaryEditDialog').close(); if(diaryFromList){ diaryFromList=false; renderDiaryList(); const d=$('diaryDialog'); if(!d.open) d.showModal(); } }
+  $('diaryAddBtn')?.addEventListener('click',()=>{ diaryFromList=false; diaryTargetKey=selectedKey; openDiaryEditor(); });
+  $('diaryCancel').addEventListener('click',()=>{ clearDiaryEditor(); closeDiaryEditor(); });
   $('diaryTagAdd')?.addEventListener('click',addDiaryTag);
   $('diaryTagManageAdd')?.addEventListener('click',addManagedTag);
   $('diaryTagManageInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addManagedTag(); } });
@@ -3866,7 +3868,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(diaryNoDate){
       const key=diaryEditId||('nodate-'+Date.now()+'-'+Math.random().toString(36).slice(2,8));
       diaries[key]={text:text.trim()?text:'',title:$('diaryTitleInput').value.trim(),tags:[...diaryTags],weather:diaryWeatherSel,font:diaryFontSel,updatedAt:Date.now()};
-      saveDiaries(); clearDiaryEditor(); $('diaryEditDialog').close();
+      saveDiaries(); clearDiaryEditor(); closeDiaryEditor();
       return;
     }
     const target=diaryTargetKey||selectedKey;
@@ -3874,7 +3876,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(!confirm(target+'에 이미 다이어리가 있어요. 덮어쓸까요?')) return;
     }
     diaries[target]={text:text.trim()?text:'',title:$('diaryTitleInput').value.trim(),tags:[...diaryTags],weather:diaryWeatherSel,font:diaryFontSel,updatedAt:Date.now()};
-    saveDiaries(); clearDiaryEditor(); $('diaryEditDialog').close();
+    saveDiaries(); clearDiaryEditor(); closeDiaryEditor();
   });
   $('diaryDelete').addEventListener('click',()=>{
     const key=diaryNoDate?diaryEditId:(diaryTargetKey||selectedKey);
