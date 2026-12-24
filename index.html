@@ -2074,6 +2074,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.vip-mode .diary-weather-btn.active,html.vip-mode .diary-tag-btn.active,html.vip-mode .cmp-month-btn.active{background:linear-gradient(135deg,#c9a45c,#f4e3b2)!important;color:#241a05!important}
   html.cyber-mode body::after{z-index:1!important}
   .theme-choice button.active::after{color:#5b3df5!important}
+  dialog{box-sizing:border-box!important;margin:auto!important;max-width:calc(100vw - 16px)!important}
+  #diaryDialog{width:min(720px,calc(100vw - 16px))!important;max-height:92dvh!important;overflow:auto!important}
+  #diaryDialog .diary-item-body{font-size:15px!important;line-height:1.75!important}
+  @media(max-width:640px){#diaryDialog{width:calc(100vw - 12px)!important;padding:14px!important}}
 </style>
 </head>
 <body>
