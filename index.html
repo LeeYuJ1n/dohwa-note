@@ -1899,7 +1899,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
             <p>켜두면 다이어리 작성 칸에 양식이 자동으로 채워져요.</p>
           </div>
           <label class="switch" aria-label="다이어리 양식 사용">
-            <input id="diaryTemplateToggle" type="checkbox" checked>
+            <input id="diaryTemplateToggle" type="checkbox">
             <span></span>
           </label>
         </div>
@@ -2430,7 +2430,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let diaries = (()=>{try{const d=JSON.parse(localStorage.getItem('dohwa-note-diaries'));return d&&typeof d==='object'&&!Array.isArray(d)?d:{}}catch{return{}}})();
   let diaryShownKey = '';
   let diaryTemplate = localStorage.getItem('dohwa-note-diary-template') ?? '[ 다이어리 양식 ]\n• 내용 : ';
-  let diaryTemplateOn = localStorage.getItem('dohwa-note-diary-template-on') !== 'off';
+  let diaryTemplateOn = localStorage.getItem('dohwa-note-diary-template-on') === 'on';
   const diaryTemplateText = () => diaryTemplateOn ? diaryTemplate : '';
   let diaryNoDate=false, diaryEditId=null, diaryTargetKey='', diaryLastSelected='', diaryCleared=false, diaryEditingKey=null;
   const DIARY_WEATHERS=[['sunny','☀️ 맑음'],['cloud','☁️ 구름'],['rain','🌧️ 비'],['snow','❄️ 눈'],['sleet','🌨️ 눈비'],['storm','⛈️ 비+번개']];
