@@ -1751,6 +1751,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-preview{border:none;background:rgba(124,93,250,.06);border-radius:16px;padding:14px}
   body.dark-mode .diary-date-row,body.dark-mode .diary-weather,body.dark-mode .diary-format,body.dark-mode .diary-preview{background:rgba(255,255,255,.07)}
   body.dark-mode .diary-date-row input[type=date],body.dark-mode #diaryText{background:rgba(255,255,255,.06)}
+  .diary-format{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible;gap:4px}
+  .diary-format button,.diary-format select{width:100%;min-width:0;padding:4px 2px;font-size:12px;text-align:center}
+  .diary-format input[type=color]{width:100%;min-width:0}
+  .diary-format select{max-width:none}
   html .memo-title-chip.cont-next-week{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important;position:relative;z-index:2}
   html .memo-title-chip.cont-prev-week{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important;position:relative;z-index:2}
   @media(min-width:641px){
