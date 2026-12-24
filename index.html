@@ -54,9 +54,6 @@
   </dialog>
 <dialog id="diaryTagDialog">
     <div class="diary-dialog-head"><h3>🏷️ 태그 관리</h3><button class="btn" id="diaryTagDialogClose">닫기</button></div>
-  $('diaryWeatherDialogClose')?.addEventListener('click',()=>$('diaryWeatherDialog')?.close());
-  $('diaryWeatherManageAdd')?.addEventListener('click',addManagedWeather);
-  $('diaryWeatherManageInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addManagedWeather(); } });
     <div style="padding:4px 18px 18px">
       <div class="diary-tags" id="diaryTagManageList"></div>
       <div class="diary-tag-row"><input id="diaryTagManageInput" type="text" placeholder="새 태그 입력 후 Enter"><button type="button" class="btn" id="diaryTagManageAdd">추가</button></div>
@@ -4256,6 +4253,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('diaryTagManageAdd')?.addEventListener('click',addManagedTag);
   $('diaryTagManageInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addManagedTag(); } });
   $('diaryTagDialogClose')?.addEventListener('click',()=>$('diaryTagDialog').close());
+  $('diaryWeatherDialogClose')?.addEventListener('click',()=>$('diaryWeatherDialog')?.close());
+  $('diaryWeatherManageAdd')?.addEventListener('click',addManagedWeather);
+  $('diaryWeatherManageInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addManagedWeather(); } });
   $('diaryTagInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addDiaryTag(); } });
   $('diarySave').addEventListener('click',()=>{ addDiaryTag();
     const text=$('diaryText').value;
