@@ -2046,6 +2046,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   body.mobile-mode html.vip-mode h1 span::after{font-size:20px}
   .vip-only-group{display:none}
   html.vip-mode .vip-only-group{display:block}
+  .tabs{padding:4px!important;gap:4px!important}
+  .tabs .tab{min-width:72px!important;padding:8px 16px!important;font-size:14px!important;line-height:1.2!important}
+  .tab-liquid,.tab-liquid-trail{top:6px!important;height:calc(100% - 12px)!important}
+  @media(max-width:640px){.tabs .tab{min-width:0!important;padding:9px 8px!important}}
+  body.mobile-mode .tabs .tab{min-width:0!important;padding:9px 8px!important}
 </style>
 </head>
 <body>
