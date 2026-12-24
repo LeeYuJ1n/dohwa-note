@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#7c5cff">
-<dialog id="diaryEditDialog">
+<dialog id="emojiPickerDialog">
+    <h3 style="margin:0 0 10px">이모지 선택</h3>
+    <input class="emoji-picker-search" id="emojiPickerSearch" type="text" placeholder="🔍 검색 (예: 체크, 하트, 불)">
+    <div class="emoji-picker-cats" id="emojiPickerCats"></div>
+    <div class="emoji-picker-grid" id="emojiPickerGrid"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" id="emojiPickerClose" type="button">닫기</button></div>
+  </dialog>
+  <dialog id="diaryEditDialog">
       <div class="diary-box">
         <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diaryDelete">삭제</button><button class="add-small" id="diaryCancel">취소</button><button class="add-small" id="diarySave">저장</button></div>
         <div class="diary-date-row"><span>등록 날짜</span><input type="date" id="diaryDateInput" aria-label="다이어리 등록 날짜"><button type="button" id="diaryNoDateBtn">날짜 없음</button><button type="button" id="diaryNewBtn">새 글</button><button type="button" id="diaryTemplateBtn">양식 OFF</button></div>
@@ -1878,6 +1885,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .sum-graph .bar-fill.cur-income{background:#1677ff}
   .sum-graph .bar-fill.cur-expense{background:#f04438}
   .sum-graph .bar-fill.cur-balance{background:#7c5dfa}
+  #emojiPickerDialog{width:min(420px,calc(100vw - 24px));border:none;border-radius:18px;padding:16px}
+  #emojiPickerDialog::backdrop{background:rgba(20,16,40,.45)}
+  .emoji-picker-search{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #d9d4f5;font-size:15px}
+  .emoji-picker-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:12px;max-height:46dvh;overflow:auto}
+  .emoji-picker-grid button{border:none;background:transparent;font-size:24px;padding:7px 0;border-radius:10px;cursor:pointer;line-height:1.2}
+  .emoji-picker-grid button:hover{background:rgba(124,93,250,.14)}
+  .emoji-picker-cats{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+  .emoji-picker-cats button{border:1px solid #e2ddf7;background:transparent;border-radius:99px;padding:5px 10px;font-size:13px;cursor:pointer;color:inherit}
+  .emoji-picker-cats button.active{background:#7c5dfa;color:#fff;border-color:#7c5dfa}
+  html.dark-mode #emojiPickerDialog{background:#17142b;color:#eef}
+  html.dark-mode .emoji-picker-search{background:#221e3d;color:#eef;border-color:#3a3464}
 </style>
 </head>
 <body>
@@ -2675,6 +2693,48 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       box.querySelector('[data-color-fav-edit]').addEventListener('click',()=>{ diaryColorFavsEditing=!diaryColorFavsEditing; renderDiaryColorFavs(); });
     });
   }
+
+  const EMOJI_CATS=[
+    ['자주 쓰는','✅ ❌ ⭕ ⭐ 📌 🔥 ❤️ 👍 👎 👏 🙏 💯 ⚠️ 🔔 📣 📅 ⏰ 💰 🎁 🎉'],
+    ['표정','😀 😁 😂 🤣 😊 😍 😘 😎 🤔 😴 😭 😡 🥳 😱 🤯 🥰 😇 🙃 😅 😆 😉 😋 😜 🤪 😐 🙄 😬 🤫 🤭 🫡'],
+    ['손·몸','👍 👎 👏 🙏 🤝 ✌️ 🤞 👌 🤏 👊 ✊ 🖐️ 👋 🤙 💪 👀 👂 👃 🧠'],
+    ['하트·기호','❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💖 💕 ✨ ⭐ 🌟 💫 ⚡ 🔥 💥 ❄️ ☀️ 🌙 ☁️ 🌧️ ⛈️ 🌈'],
+    ['체크·표시','✅ ☑️ ✔️ ❌ ✖️ ❎ ⭕ 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🔺 🔻 ➕ ➖ ❗ ❓ 💤 🔇 🔊'],
+    ['물건','📱 💻 ⌨️ 🖱️ 🎮 🎧 📷 🔋 🔌 💡 🔦 📦 ✉️ 📝 📌 📎 ✂️ 🔑 🔒 🔓 🛒 💳 💵 🪙'],
+    ['탈것·장소','🏍️ 🚗 🚕 🚌 🚲 🛵 ✈️ 🚀 🏠 🏢 🏥 🏪 ⛽ 🗺️ 📍 🧭'],
+    ['음식','🍚 🍜 🍕 🍔 🍟 🍗 🥩 🍣 🍺 🍻 ☕ 🧋 🍰 🎂 🍎 🍓'],
+    ['동물·자연','🐶 🐱 🐰 🐻 🦊 🐼 🐸 🦋 🌸 🌻 🌲 🍀 🐾']
+  ];
+  const EMOJI_KEYWORDS={'체크':'✅ ☑️ ✔️','엑스':'❌ ✖️ ❎','하트':'❤️ 💖 💕 💔','불':'🔥','별':'⭐ 🌟 ✨','돈':'💰 💵 💳 🪙','시계':'⏰','달력':'📅','알림':'🔔 📣','게임':'🎮','오토바이':'🏍️ 🛵','배달':'🛵 📦','음식':'🍚 🍜 🍕','웃음':'😂 🤣 😆','울음':'😭','화남':'😡','사랑':'😍 ❤️','최고':'👍 💯','경고':'⚠️ ❗','고정':'📌','날씨':'☀️ 🌧️ ❄️ ⛈️ ☁️'};
+  let emojiPickCallback=null, emojiPickCat=0;
+  function renderEmojiPicker(){
+    const q=($('emojiPickerSearch')?.value||'').trim();
+    const cats=$('emojiPickerCats'), grid=$('emojiPickerGrid'); if(!cats||!grid) return;
+    cats.innerHTML=EMOJI_CATS.map((c,i)=>`<button type="button" data-emoji-cat="${i}" class="${i===emojiPickCat&&!q?'active':''}">${c[0]}</button>`).join('');
+    cats.querySelectorAll('[data-emoji-cat]').forEach(b=>b.addEventListener('click',()=>{ emojiPickCat=Number(b.dataset.emojiCat); $('emojiPickerSearch').value=''; renderEmojiPicker(); }));
+    let list;
+    if(q){
+      const hits=new Set();
+      Object.entries(EMOJI_KEYWORDS).forEach(([k,v])=>{ if(k.includes(q)||q.includes(k)) v.split(' ').forEach(e=>hits.add(e)); });
+      EMOJI_CATS.forEach(([name,emojis])=>{ if(name.includes(q)) emojis.split(' ').forEach(e=>hits.add(e)); });
+      list=[...hits];
+    } else list=EMOJI_CATS[emojiPickCat][1].split(' ');
+    grid.innerHTML=list.length?list.map(e=>`<button type="button" data-emoji-pick="${e}">${e}</button>`).join(''):'<div style="grid-column:1/-1;text-align:center;color:#999;padding:16px">검색 결과가 없어요</div>';
+    grid.querySelectorAll('[data-emoji-pick]').forEach(b=>b.addEventListener('click',()=>{
+      const e=b.dataset.emojiPick;
+      $('emojiPickerDialog').close();
+      if(emojiPickCallback) emojiPickCallback(e);
+    }));
+  }
+  function openEmojiPicker(cb){
+    emojiPickCallback=cb;
+    const d=$('emojiPickerDialog');
+    if($('emojiPickerSearch')) $('emojiPickerSearch').value='';
+    renderEmojiPicker();
+    if(!d.open) d.showModal();
+  }
+  $('emojiPickerSearch')?.addEventListener('input',renderEmojiPicker);
+  $('emojiPickerClose')?.addEventListener('click',()=>$('emojiPickerDialog').close());
   function saveDiaryIcons(){ localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); if(typeof markSettingChanged==='function') markSettingChanged('diaryIcons'); renderDiaryIcons(); if(typeof renderDiaryTemplateIcons==='function') renderDiaryTemplateIcons(); }
   function renderDiaryIcons(){
     const box=$('diaryIcons'); if(!box) return;
@@ -2693,9 +2753,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       diaryCleared=false; $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview(); });
     }));
     $('diaryIconAdd').addEventListener('click',()=>{
-      const v=prompt('즐겨찾기에 넣을 아이콘을 입력하세요. (예: ✅)');
-      if(!v||!v.trim()) return;
-      diaryIcons.push(v.trim()); saveDiaryIcons();
+      openEmojiPicker(e=>{ diaryIcons.push(e); saveDiaryIcons(); });
     });
     $('diaryIconEdit').addEventListener('click',()=>{ diaryIconsEditing=!diaryIconsEditing; renderDiaryIcons(); });
   }
@@ -4383,9 +4441,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       ta.focus({preventScroll:true}); ta.setSelectionRange(start+ic.length,start+ic.length); renderDiaryTemplatePreview(); });
     }));
     box.querySelector('[data-tpl-icon-add]').addEventListener('click',()=>{
-      const v=prompt('즐겨찾기에 넣을 아이콘을 입력하세요. (예: ✅)');
-      if(!v||!v.trim()) return;
-      diaryIcons.push(v.trim()); saveDiaryIcons();
+      openEmojiPicker(e=>{ diaryIcons.push(e); saveDiaryIcons(); });
     });
     box.querySelector('[data-tpl-icon-edit]').addEventListener('click',()=>{ diaryIconsEditing=!diaryIconsEditing; renderDiaryIcons(); renderDiaryTemplateIcons(); if(typeof renderMemoTemplateIcons==='function') renderMemoTemplateIcons(); });
   }
@@ -4432,9 +4488,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       ta.focus({preventScroll:true}); ta.setSelectionRange(start+ic.length,start+ic.length); renderMemoTemplatePreview(); });
     }));
     box.querySelector('[data-mtpl-icon-add]').addEventListener('click',()=>{
-      const v=prompt('즐겨찾기에 넣을 아이콘을 입력하세요. (예: ✅)');
-      if(!v||!v.trim()) return;
-      diaryIcons.push(v.trim()); saveDiaryIcons(); renderMemoTemplateIcons();
+      openEmojiPicker(e=>{ diaryIcons.push(e); saveDiaryIcons(); }); renderMemoTemplateIcons();
     });
     box.querySelector('[data-mtpl-icon-edit]').addEventListener('click',()=>{ diaryIconsEditing=!diaryIconsEditing; renderDiaryIcons(); renderDiaryTemplateIcons(); renderMemoTemplateIcons(); });
   }
