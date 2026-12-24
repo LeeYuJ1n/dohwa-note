@@ -3016,8 +3016,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function renderRepeat(){
     const items = memos
-      .filter(m => !m.deletedAt && m.repeat && m.repeat !== 'none')
-      .map(memo => ({memo, next: repeatTargetOccurrence(memo)}))
+      .filter(m => !m.deletedAt)
+      .map(memo => ({memo, next: (memo.repeat && memo.repeat !== 'none') ? repeatTargetOccurrence(memo) : memo.date}))
+      .filter(item => {
+        if (item.memo.repeat && item.memo.repeat !== 'none') return true;
+        const diff = Math.round((parseKey(item.next) - parseKey(toKey(new Date()))) / 86400000);
+        if (diff > 7) return false;
+        if (diff < 0 && isDone(item.memo, item.next)) return false;
+        return true;
+      })
       .sort((a,b) => {
         const aOrder = Number.isFinite(Number(a.memo.sortOrder)) && a.memo.sortOrder !== undefined && a.memo.sortOrder !== null ? Number(a.memo.sortOrder) : Infinity;
         const bOrder = Number.isFinite(Number(b.memo.sortOrder)) && b.memo.sortOrder !== undefined && b.memo.sortOrder !== null ? Number(b.memo.sortOrder) : Infinity;
@@ -3038,8 +3045,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       ...item,
       diff: item.next ? Math.round((parseKey(item.next) - today) / 86400000) : Infinity
     }));
-    const urgentItems = withDiff.filter(item => item.diff <= 7);
-    const otherItems = withDiff.filter(item => item.diff > 7).sort((a,b) => {
+    const urgentItems = withDiff.filter(item => item.diff <= 7).sort((a,b)=>a.diff-b.diff);
+    const otherItems = withDiff.filter(item => item.diff > 7 && item.memo.repeat && item.memo.repeat !== 'none').sort((a,b) => {
       if (a.diff !== b.diff) return a.diff - b.diff;
       const aOrder = Number.isFinite(Number(a.memo.sortOrder)) && a.memo.sortOrder !== undefined && a.memo.sortOrder !== null ? Number(a.memo.sortOrder) : Infinity;
       const bOrder = Number.isFinite(Number(b.memo.sortOrder)) && b.memo.sortOrder !== undefined && b.memo.sortOrder !== null ? Number(b.memo.sortOrder) : Infinity;
@@ -3060,7 +3067,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <div class="repeat-main">
           <div class="repeat-title">${escapeHtml(memo.title)}</div>
           <div class="repeat-meta">
-            <span class="chip">${repeatLabels[memo.repeat]}</span>
+            <span class="chip">${(memo.repeat==='dates'||!memo.repeat||memo.repeat==='none')?'반복 X':repeatLabels[memo.repeat]}</span>
             ${Number(memo.income)?`<span class="chip income">수입${memo.incomeCategory ? ` · ${escapeHtml(memo.incomeCategory)}` : ''} ${money(memo.income)}</span>`:''}
             ${Number(memo.expense)?`<span class="chip expense">지출${memo.expenseCategory ? ` · ${escapeHtml(memo.expenseCategory)}` : ''} ${money(memo.expense)}</span>`:''}
             <span class="chip">${next ? (done?'완료':'미완료') : '종료됨'}</span>
