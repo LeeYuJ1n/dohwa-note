@@ -2570,7 +2570,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let diaryFontSel='default';
   function loadDiaryFont(key){ const css=DIARY_FONT_CSS[key]; if(!css||document.querySelector(`link[data-diary-font="${key}"]`))return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=css; l.dataset.diaryFont=key; document.head.appendChild(l); }
   function applyDiaryFont(){ loadDiaryFont(diaryFontSel); const ta=$('diaryText'); if(ta) ta.style.fontFamily=DIARY_FONTS[diaryFontSel]||''; const sel=$('diaryFontSel'); if(sel) sel.value=diaryFontSel; }
-  let diaryFilter='all';
+  let diaryFilter='all', diaryFiltersOpen=false;
   let diaryDateFilter=null;
   let diaryCalView=null;
   function renderDiaryWeather(){
@@ -2599,8 +2599,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function renderDiaryList(){
     const filters=$('diaryFilters'), list=$('diaryList'); if(!filters||!list) return;
-    filters.innerHTML=[['all','전체'],...DIARY_WEATHERS].map(([k,label])=>`<button type="button" data-diary-filter="${k}" class="${diaryFilter===k?'on':''}">${label}</button>`).join('');
-    filters.querySelectorAll('[data-diary-filter]').forEach(b=>b.addEventListener('click',()=>{diaryFilter=b.dataset.diaryFilter;renderDiaryList();}));
+    const allFilters=[['all','전체'],...DIARY_WEATHERS];
+    const shownFilters=(diaryFilter==='all'||diaryFiltersOpen)?allFilters:allFilters.filter(([k])=>k==='all'||k===diaryFilter);
+    filters.innerHTML=shownFilters.map(([k,label])=>`<button type="button" data-diary-filter="${k}" class="${diaryFilter===k?'on':''}">${label}</button>`).join('');
+    filters.querySelectorAll('[data-diary-filter]').forEach(b=>b.addEventListener('click',()=>{
+      const k=b.dataset.diaryFilter;
+      if(k==='all'&&diaryFilter!=='all'&&!diaryFiltersOpen){ diaryFiltersOpen=true; renderDiaryList(); return; }
+      diaryFilter=k; diaryFiltersOpen=false; renderDiaryList();
+    }));
     if(!diaryCalView){ const d0=parseKey(selectedKey); diaryCalView=new Date(d0.getFullYear(),d0.getMonth(),1); }
     $('diaryCalTitle').textContent=`${diaryCalView.getFullYear()}년 ${diaryCalView.getMonth()+1}월`;
     const cy=diaryCalView.getFullYear(), cm=diaryCalView.getMonth();
