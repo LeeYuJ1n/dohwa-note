@@ -1945,6 +1945,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #cmpPickerGrid button.selected{background:#7c5dfa;border-color:#7c5dfa;color:#fff}
   #cmpPickerDialog .cmp-foot{display:flex;gap:8px;margin-top:14px}
   #cmpPickerDialog .cmp-foot button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;cursor:pointer;font-size:13px;font-weight:700}
+  .bal-row{display:flex;justify-content:space-between;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line)}
+  .bal-row b{font-size:15px}
+  .bal-row .bal-vals{text-align:right}
+  .bal-row .bal-cur{font-weight:900;font-size:16px}
+  .bal-row .bal-prev{display:block;font-size:12px;opacity:.65;margin-top:2px}
+  #balanceDialog .expense-list-total{color:#7c5dfa}
 </style>
 </head>
 <body>
@@ -1971,7 +1977,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
     <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong><span class="sum-diff" id="incomeDiff"></span><span class="sum-graph" id="incomeGraph"></span></button>
     <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong><span class="sum-diff" id="expenseDiff"></span><span class="sum-graph" id="expenseGraph"></span></button>
-    <div class="sum"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong><span class="sum-diff" id="balanceDiff"></span><span class="sum-graph" id="balanceGraph"></span></div>
+    <button class="sum" id="balanceSummary" type="button" title="순수익 비교 보기"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong><span class="sum-diff" id="balanceDiff"></span><span class="sum-graph" id="balanceGraph"></span></button>
   </section>
 
   <div class="toolbar" id="calendarToolbar">
@@ -2566,6 +2572,18 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     <div class="expense-top" id="incomeTop"></div>
     <div class="expense-list" id="incomeList"></div>
     <div class="detail-actions"><button class="btn" id="incomeClose" type="button">닫기</button></div>
+  </div>
+</dialog>
+
+<dialog id="balanceDialog">
+  <div class="expense-list-wrap">
+    <div class="expense-list-head">
+      <div><div class="detail-date" id="balanceListMonth"></div><h2>순수익</h2></div>
+      <div class="expense-list-total" id="balanceListTotal"></div>
+    </div>
+    <div class="cmp-inline"><span>비교 달</span><button type="button" class="cmp-month-btn" aria-label="비교할 달 선택"></button><button type="button" class="cmp-reset-btn">저번달로</button></div>
+    <div id="balanceRows"></div>
+    <div class="detail-actions"><button class="btn" id="balanceClose" type="button">닫기</button></div>
   </div>
 </dialog>
 
@@ -3432,6 +3450,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(e.key==='ArrowLeft'){ view=addMonths(view,-1); render(); animateCalendarMonth('prev'); }
     if(e.key==='ArrowRight'){ view=addMonths(view,1); render(); animateCalendarMonth('next'); }
   });
+  $('balanceSummary')?.addEventListener('click',()=>{ const d=$('balanceDialog'); if(d && !d.open) d.showModal(); });
+  $('balanceClose')?.addEventListener('click',()=>$('balanceDialog')?.close());
   let cmpPickerYear = new Date().getFullYear();
   const renderCmpPicker=()=>{
     $('cmpYearLabel').textContent = `${cmpPickerYear}년`;
@@ -3516,6 +3536,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     sumGraph('incomeGraph',income,prevIncome,'cur-income');
     sumGraph('expenseGraph',expense,prevExpense,'cur-expense');
     sumGraph('balanceGraph',income-expense,prevIncome-prevExpense,'cur-balance');
+    if($('balanceListMonth')){
+      $('balanceListMonth').textContent = `${year}년 ${month+1}월`;
+      $('balanceListTotal').textContent = money(income-expense);
+      const balRow=(label,cur,prev,color)=>`<div class="bal-row"><b>${label}</b><span class="bal-vals"><span class="bal-cur" style="color:${color}">${money(cur)}</span><span class="bal-prev">${cmpLabel} ${money(prev)}</span></span></div>`;
+      $('balanceRows').innerHTML =
+        balRow('수입',income,prevIncome,'#1677ff') +
+        balRow('지출',expense,prevExpense,'#f04438') +
+        balRow('순수익',income-expense,prevIncome-prevExpense,'#7c5dfa');
+    }
     renderUserSummary();
     document.querySelectorAll('#calendar .day').forEach(el => {
       el.querySelectorAll('.memo-title-chip').forEach(chip => {
