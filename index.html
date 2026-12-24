@@ -5744,7 +5744,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="dash-grid">
         <div class="dash-card"><small>공지</small><strong>${notices.length}개</strong></div>
         <div class="dash-card"><small>전광판</small><strong>${mq?'ON':'OFF'}</strong><div class="dash-sub">${mq?escapeHtml(mq.title):'공지사항이 없습니다'}</div></div>
-        <div class="dash-card"><small>메모</small><strong>${memoCount}개</strong></div>
+        <div class="dash-card"><small>메모</small><strong>${memoCount}개</strong><div class="dash-sub">📔 다이어리 ${Object.values(diaries).filter(d=>d&&d.text&&d.text.trim()).length}개</div></div>
         <div class="dash-card"><small>날씨 효과</small><strong>${escapeHtml(weatherChoiceLabels[weatherChoice]||'자동')}</strong></div>
         <div class="dash-card"><small>공지 토큰</small><strong>${noticeTok?'🔑 등록됨':'미등록'}</strong></div>
         <div class="dash-card"><small>동기화 토큰</small><strong>${syncTok?'🔑 등록됨':'미등록'}</strong></div>
