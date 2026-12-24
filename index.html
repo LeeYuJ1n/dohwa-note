@@ -1782,7 +1782,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       </div>
       <div id="memoList"></div>
       <div class="diary-box">
-        <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diaryDelete">삭제</button><button class="add-small" id="diarySave">저장</button></div>
+        <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diaryDelete">삭제</button><button class="add-small" id="diaryCancel">취소</button><button class="add-small" id="diarySave">저장</button></div>
         <div class="diary-date-row"><span>등록 날짜</span><input type="date" id="diaryDateInput" aria-label="다이어리 등록 날짜"><button type="button" id="diaryNoDateBtn">날짜 없음</button><button type="button" id="diaryNewBtn">새 글</button><button type="button" id="diaryTemplateBtn">양식 OFF</button></div>
         <div class="diary-weather" id="diaryWeather"></div>
         <div class="diary-format" id="diaryFormat">
@@ -3611,6 +3611,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     applyDiaryFont(); renderDiaryWeather(); renderDiaryPreview(); renderDiaryDateRow();
     $('diaryStatus').textContent='';
   }
+  $('diaryCancel').addEventListener('click',()=>{ clearDiaryEditor(); });
   $('diarySave').addEventListener('click',()=>{
     const text=$('diaryText').value;
     if(diaryNoDate){
