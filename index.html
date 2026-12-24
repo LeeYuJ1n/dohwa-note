@@ -3595,7 +3595,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const tg=$('diaryTemplateToggle'); if(tg) tg.checked=diaryTemplateOn;
     const ta=$('diaryText');
     if(diaryTemplateOn && !ta.value.trim()){ ta.value=diaryTemplate; renderDiaryPreview(); }
-    if(!diaryTemplateOn && ta.value===diaryTemplate){ ta.value=''; renderDiaryPreview(); }
+    if(!diaryTemplateOn){ ta.value=''; renderDiaryPreview(); }
     renderDiaryDateRow();
   });
   $('diaryNewBtn').addEventListener('click',()=>{
