@@ -133,7 +133,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #noticeDialog .btn:focus{outline:none}
   #adminDashDialog .forecast-wrap{padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;overflow:auto;max-height:94dvh}
   .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
-  .dash-card{border:1px solid var(--line,#e3e0f5);border-radius:16px;padding:12px 14px;min-height:76px;box-sizing:border-box;background:var(--card,#fff)}
+  .dash-card{border:1px solid var(--line,#e3e0f5);border-radius:16px;padding:12px 14px;height:92px;box-sizing:border-box;background:var(--card,#fff);display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden}
+  .dash-card .dash-sub{margin-top:4px;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dash-card small{display:block;opacity:.65;margin-bottom:6px}
   .dash-card strong{font-size:18px}
   .dash-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
@@ -5742,13 +5743,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     body.innerHTML=`
       <div class="dash-grid">
         <div class="dash-card"><small>공지</small><strong>${notices.length}개</strong></div>
-        <div class="dash-card"><small>전광판</small><strong>${mq?'ON':'OFF'}</strong><div>${mq?escapeHtml(mq.title):'공지사항이 없습니다'}</div></div>
+        <div class="dash-card"><small>전광판</small><strong>${mq?'ON':'OFF'}</strong><div class="dash-sub">${mq?escapeHtml(mq.title):'공지사항이 없습니다'}</div></div>
+        <div class="dash-card"><small>메모</small><strong>${memoCount}개</strong></div>
+        <div class="dash-card"><small>날씨 효과</small><strong>${escapeHtml(weatherChoiceLabels[weatherChoice]||'자동')}</strong></div>
         <div class="dash-card"><small>공지 토큰</small><strong>${noticeTok?'🔑 등록됨':'미등록'}</strong></div>
         <div class="dash-card"><small>동기화 토큰</small><strong>${syncTok?'🔑 등록됨':'미등록'}</strong></div>
-        <div class="dash-card"><small>메모</small><strong>${memoCount}개</strong></div>
         <div class="dash-card"><small>총 방문자</small><strong id="dashVisitors">…</strong></div>
         <div class="dash-card"><small>오늘 방문자</small><strong id="dashTodayVisitors">…</strong></div>
-        <div class="dash-card"><small>날씨 효과</small><strong>${escapeHtml(weatherChoiceLabels[weatherChoice]||'자동')}</strong></div>
       </div>
       <div class="dash-actions">
         <button class="btn" id="dashNoticeBtn" type="button">📣 공지 관리</button>
