@@ -1897,14 +1897,19 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .emoji-picker-cats button.active{background:#7c5dfa;color:#fff;border-color:#7c5dfa}
   html.dark-mode #emojiPickerDialog{background:#17142b;color:#eef}
   html.dark-mode .emoji-picker-search{background:#221e3d;color:#eef;border-color:#3a3464}
-  .user-summary{margin-top:14px}
-  .user-summary h3{margin:0 0 10px;font-size:16px}
-  .user-summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-  .user-summary-card{border:1px solid var(--line,#e3e0f5);border-radius:16px;padding:12px 14px;box-sizing:border-box;background:var(--card,#fff);min-height:78px}
-  .user-summary-card small{display:block;opacity:.65;margin-bottom:6px;font-size:12px}
-  .user-summary-card strong{font-size:18px}
-  .user-summary-card .dash-sub{margin-top:4px;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  @media (max-width:640px){.user-summary-grid{grid-template-columns:1fr 1fr}}
+  .user-summary{margin-top:14px;padding:18px;border-radius:22px;background:linear-gradient(135deg,rgba(124,93,250,.10),rgba(22,119,255,.06));border:1px solid rgba(124,93,250,.18)}
+  .user-summary h3{margin:0 0 14px;font-size:16px;display:flex;align-items:center;gap:8px}
+  .user-summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .user-summary-card{border-radius:18px;padding:16px;box-sizing:border-box;background:var(--card,#fff);box-shadow:0 6px 18px rgba(60,40,140,.08);display:flex;flex-direction:column;gap:2px;min-height:104px}
+  .user-summary-card .us-icon{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:8px}
+  .user-summary-card small{opacity:.6;font-size:12px;font-weight:600}
+  .user-summary-card strong{font-size:22px;line-height:1.15}
+  .user-summary-card .dash-sub{margin-top:3px;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .us-bar{height:6px;border-radius:99px;background:rgba(124,93,250,.15);margin-top:8px;overflow:hidden}
+  .us-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c5dfa,#1677ff)}
+  html.dark-mode .user-summary{background:linear-gradient(135deg,rgba(124,93,250,.16),rgba(22,119,255,.08));border-color:rgba(150,130,255,.25)}
+  html.dark-mode .user-summary-card{background:rgba(255,255,255,.045);box-shadow:none;border:1px solid rgba(160,145,255,.16)}
+  @media (max-width:640px){.user-summary-grid{grid-template-columns:1fr 1fr}.user-summary{padding:14px}}
 </style>
 </head>
 <body>
@@ -3381,10 +3386,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const donePct=alive.length?Math.round(doneCount/alive.length*100):0;
     const syncOn=!!localStorage.getItem('dohwa-note-github-token');
     grid.innerHTML=`
-      <div class="user-summary-card"><small>메모</small><strong>${alive.length}개</strong><div class="dash-sub">📔 다이어리 ${diaryCount}개</div></div>
-      <div class="user-summary-card"><small>다가오는 일정 (7일)</small><strong>${upcoming.length}개</strong><div class="dash-sub">${nearest?escapeHtml(nearest.memo.title)+' · '+(nearest.diff===0?'오늘':nearest.diff>0?'D-'+nearest.diff:'D+'+Math.abs(nearest.diff)):'없음'}</div></div>
-      <div class="user-summary-card"><small>완료한 메모</small><strong>${donePct}%</strong><div class="dash-sub">${doneCount} / ${alive.length}개</div></div>
-      <div class="user-summary-card"><small>동기화</small><strong>${syncOn?'🔗 연결됨':'미연결'}</strong><div class="dash-sub">${syncOn?'PC·휴대폰 동기화 중':'설정에서 연결할 수 있어요'}</div></div>`;
+      <div class="user-summary-card"><span class="us-icon" style="background:rgba(124,93,250,.14)">📝</span><small>메모</small><strong>${alive.length}개</strong><div class="dash-sub">📔 다이어리 ${diaryCount}개</div></div>
+      <div class="user-summary-card"><span class="us-icon" style="background:rgba(240,140,0,.15)">📅</span><small>다가오는 일정 (7일)</small><strong>${upcoming.length}개</strong><div class="dash-sub">${nearest?escapeHtml(nearest.memo.title)+' · '+(nearest.diff===0?'오늘':nearest.diff>0?'D-'+nearest.diff:'D+'+Math.abs(nearest.diff)):'없음'}</div></div>
+      <div class="user-summary-card"><span class="us-icon" style="background:rgba(47,158,68,.15)">✅</span><small>완료한 메모</small><strong>${donePct}%</strong><div class="us-bar"><i style="width:${donePct}%"></i></div><div class="dash-sub">${doneCount} / ${alive.length}개 완료</div></div>
+      <div class="user-summary-card"><span class="us-icon" style="background:rgba(22,119,255,.14)">🔗</span><small>동기화</small><strong>${syncOn?'연결됨':'미연결'}</strong><div class="dash-sub">${syncOn?'PC·휴대폰 동기화 중':'설정에서 연결할 수 있어요'}</div></div>`;
   }
   function render(){
     const year = view.getFullYear(), month = view.getMonth();
