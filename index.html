@@ -3899,6 +3899,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview();
   }));
   $('diaryFontSel').addEventListener('change',e=>{ diaryFontSel=e.target.value; applyDiaryFont(); renderDiaryPreview(); $('diaryStatus').textContent='저장 안 됨'; });
+  (function enableSpellcheck(){
+    const apply=el=>{ if(el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&(!el.type||el.type==='text')))){ el.setAttribute('spellcheck','true'); el.setAttribute('lang','ko'); } };
+    document.querySelectorAll('textarea,input').forEach(apply);
+    new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1){ apply(n); n.querySelectorAll?.('textarea,input').forEach(apply); } }))).observe(document.body,{childList:true,subtree:true});
+  })();
   $('diaryListBtn').addEventListener('click',()=>{ diaryDateFilter=null; diaryFiltersOpen=true; diaryTagFiltersOpen=true; renderDiaryList(); $('diaryDialog').showModal(); });
   $('diaryCopyClose').addEventListener('click',()=>$('diaryCopyDialog').close());
   $('diaryCopyCancel').addEventListener('click',()=>$('diaryCopyDialog').close());
