@@ -2044,6 +2044,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.vip-mode h1 span::after{content:'NOTE : VIP';font-size:22px}
   @media(max-width:640px){html.vip-mode h1 span::after{font-size:20px}}
   body.mobile-mode html.vip-mode h1 span::after{font-size:20px}
+  .vip-only-group{display:none}
+  html.vip-mode .vip-only-group{display:block}
 </style>
 </head>
 <body>
@@ -2183,6 +2185,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         </label>
       </div>
 
+      </div>
+    </div>
+    <div class="settings-group vip-only-group">
+      <h3 class="settings-group-title">👑 VIP 전용</h3>
+      <div class="settings-display">
+        <div class="setting-row"><div><strong>VIP 테마 사용 중</strong><p>VIP 전용 설정은 여기에 표시돼요.</p></div></div>
       </div>
     </div>
     <div class="settings-group">
