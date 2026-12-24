@@ -27,6 +27,7 @@
             <option value="myeongjo">명조체</option>
           </select>
         </div>
+        <div class="diary-icons" id="diaryColorFavs"></div>
         <div class="diary-icons" id="diaryIcons"></div>
         <input id="diaryTitleInput" type="text" placeholder="제목 (선택)" style="width:100%;box-sizing:border-box;margin-bottom:8px">
         <div class="diary-tags" id="diaryTags"></div>
@@ -1763,6 +1764,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-item>b{display:block;margin-bottom:4px}
   .diary-item-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
   .diary-item-body{margin:0;white-space:pre-wrap;line-height:1.55;opacity:.85;word-break:break-word}
+  .diary-color-swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}
   .diary-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
   .diary-tags:empty{display:none}
   .diary-tag-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(124,93,250,.14);color:#6a45e8;border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;font-weight:800;cursor:pointer;border:none}
@@ -2572,6 +2574,28 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let diaryIcons=(()=>{ try{ const v=JSON.parse(localStorage.getItem('dohwa-note-diary-icons')||'null'); return Array.isArray(v)&&v.length?v.filter(x=>typeof x==='string'&&x):['✅','❌','⭕','⭐','📌','🔥','❤️','👍']; }catch{ return ['✅','❌','⭕','⭐','📌','🔥','❤️','👍']; } })();
   let diaryIconsEditing=false;
   function keepScroll(fn){ const dlg=$('diaryEditDialog'); const st=dlg?dlg.scrollTop:0, sy=window.scrollY; fn(); const restore=()=>{ if(dlg) dlg.scrollTop=st; window.scrollTo(0,sy); }; requestAnimationFrame(restore); setTimeout(restore,60); }
+  let diaryColorFavs=(()=>{ try{ const v=JSON.parse(localStorage.getItem('dohwa-note-diary-color-favs')||'null'); return Array.isArray(v)&&v.length?v.filter(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)):['#7c5dfa','#e03131','#1971c2','#2f9e44','#f08c00','#000000']; }catch{ return ['#7c5dfa','#e03131','#1971c2','#2f9e44','#f08c00','#000000']; } })();
+  let diaryColorFavsEditing=false;
+  function saveDiaryColorFavs(){ localStorage.setItem('dohwa-note-diary-color-favs',JSON.stringify(diaryColorFavs)); if(typeof markSettingChanged==='function') markSettingChanged('diaryColorFavs'); renderDiaryColorFavs(); }
+  function renderDiaryColorFavs(){
+    const box=$('diaryColorFavs'); if(!box) return;
+    box.innerHTML='<span class="diary-icons-label">🎨 색상</span>'
+      +diaryColorFavs.map((c,i)=>`<button type="button" class="diary-color-swatch" data-color-fav="${i}" style="background:${c}" title="${diaryColorFavsEditing?'눌러서 삭제':c}"></button>`).join('')
+      +`<button type="button" class="diary-icon-tool" id="diaryColorFavAdd">＋ 추가</button>`
+      +`<button type="button" class="diary-icon-tool" id="diaryColorFavEdit">${diaryColorFavsEditing?'완료':'삭제'}</button>`;
+    box.querySelectorAll('[data-color-fav]').forEach(b=>b.addEventListener('click',()=>{
+      const i=Number(b.dataset.colorFav);
+      if(diaryColorFavsEditing){ diaryColorFavs.splice(i,1); saveDiaryColorFavs(); return; }
+      $('diaryColorInput').value=diaryColorFavs[i];
+      document.querySelector('[data-diary-fmt="color"]')?.click();
+    }));
+    $('diaryColorFavAdd').addEventListener('click',()=>{
+      const c=$('diaryColorInput').value;
+      if(!diaryColorFavs.includes(c)) diaryColorFavs.push(c);
+      saveDiaryColorFavs();
+    });
+    $('diaryColorFavEdit').addEventListener('click',()=>{ diaryColorFavsEditing=!diaryColorFavsEditing; renderDiaryColorFavs(); });
+  }
   function saveDiaryIcons(){ localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); if(typeof markSettingChanged==='function') markSettingChanged('diaryIcons'); renderDiaryIcons(); if(typeof renderDiaryTemplateIcons==='function') renderDiaryTemplateIcons(); }
   function renderDiaryIcons(){
     const box=$('diaryIcons'); if(!box) return;
@@ -3864,7 +3888,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     applyDiaryFont(); renderDiaryWeather(); renderDiaryPreview(); renderDiaryDateRow();
     $('diaryStatus').textContent='';
   }
-  function openDiaryEditor(){ const d=$('diaryEditDialog'); if(!d.open) d.showModal(); renderDiaryDateRow(); renderDiaryPreview(); }
+  function openDiaryEditor(){ const d=$('diaryEditDialog'); if(!d.open) d.showModal(); renderDiaryDateRow(); renderDiaryPreview(); renderDiaryColorFavs(); }
   function closeDiaryEditor(){ $('diaryEditDialog').close(); if(diaryFromList){ diaryFromList=false; renderDiaryList(); const d=$('diaryDialog'); if(!d.open) d.showModal(); } }
   $('diaryAddBtn')?.addEventListener('click',()=>{ diaryFromList=false; diaryTargetKey=selectedKey; openDiaryEditor(); });
   $('diaryCancel').addEventListener('click',()=>{ clearDiaryEditor(); closeDiaryEditor(); });
@@ -7415,6 +7439,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryIconsUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryIcons-updated-at')||0),
         diaryTagList,
         diaryTagListUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryTagList-updated-at')||0),
+        diaryColorFavs,
+        diaryColorFavsUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryColorFavs-updated-at')||0),
         updatedAt:legacyLocalUpdatedAt
       };
       const normalizedRemoteSettings = remoteSettings ? {
@@ -7452,11 +7478,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryIconsUpdatedAt:Number(remoteSettings.diaryIconsUpdatedAt || 0),
         diaryTagList:Array.isArray(remoteSettings.diaryTagList)?remoteSettings.diaryTagList.filter(x=>typeof x==='string'&&x):null,
         diaryTagListUpdatedAt:Number(remoteSettings.diaryTagListUpdatedAt || 0),
+        diaryColorFavs:Array.isArray(remoteSettings.diaryColorFavs)?remoteSettings.diaryColorFavs.filter(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)):null,
+        diaryColorFavsUpdatedAt:Number(remoteSettings.diaryColorFavsUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','diaryTemplate','diaryTemplateOn','spellCheckOn','diaryIcons','diaryTagList'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','diaryTemplate','diaryTemplateOn','spellCheckOn','diaryIcons','diaryTagList','diaryColorFavs'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[key]!==null && normalizedRemoteSettings[key]!==undefined && normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -7516,6 +7544,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-setting-diaryIcons-updated-at', String(mergedSettings.diaryIconsUpdatedAt||0));
       if(Array.isArray(mergedSettings.diaryTagList) && JSON.stringify(mergedSettings.diaryTagList)!==JSON.stringify(diaryTagList)){ diaryTagList=mergedSettings.diaryTagList; localStorage.setItem('dohwa-note-diary-tag-list',JSON.stringify(diaryTagList)); if(document.getElementById('diaryDialog')?.open) renderDiaryList(); }
       localStorage.setItem('dohwa-note-setting-diaryTagList-updated-at', String(mergedSettings.diaryTagListUpdatedAt||0));
+      if(Array.isArray(mergedSettings.diaryColorFavs) && JSON.stringify(mergedSettings.diaryColorFavs)!==JSON.stringify(diaryColorFavs)){ diaryColorFavs=mergedSettings.diaryColorFavs; localStorage.setItem('dohwa-note-diary-color-favs',JSON.stringify(diaryColorFavs)); renderDiaryColorFavs(); }
+      localStorage.setItem('dohwa-note-setting-diaryColorFavs-updated-at', String(mergedSettings.diaryColorFavsUpdatedAt||0));
       nmaxPasswordHash = mergedSettings.nmaxPasswordHash;
       localStorage.setItem('dohwa-note-nmax-password-hash', nmaxPasswordHash);
       localStorage.setItem('dohwa-note-setting-nmaxPasswordHash-updated-at', String(mergedSettings.nmaxPasswordHashUpdatedAt));
