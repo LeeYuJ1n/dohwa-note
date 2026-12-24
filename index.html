@@ -4921,9 +4921,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       let dome=0;
       for(const bc of bumpCenters) dome=Math.max(dome,Math.exp(-Math.pow((t-bc)/0.22,2)));
       dome*=0.55+0.45*Math.exp(-Math.pow((t-peak)/0.45,2));
-      const px=W*(0.1+0.8*t)+(Math.random()-0.5)*r*0.5;
-      const py=H*(0.66-0.42*dome)+(Math.random()-0.5)*r*0.3;
-      const pr=r*(0.26+0.55*dome)*(0.6+Math.random()*0.8);
+      const px=W*(0.2+0.6*t)+(Math.random()-0.5)*r*0.3;
+      const py=H*(0.58-0.3*dome)+(Math.random()-0.5)*r*0.2;
+      const pr=r*(0.2+0.42*dome)*(0.6+Math.random()*0.7);
       puffs.push([px,py,pr]);
     }
     // merge puffs into one silhouette so overlaps blend without seams
@@ -4999,11 +4999,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(weatherKind==='cloud'){
         d.x+=d.speed*step; d.sway+=.01*step;
         if(d.x-d.r*2.6>w){d.x=-d.r*2.6;d.y=Math.random()*h;d.sprite=null;}
-        const cy=d.y+Math.sin(d.sway)*3;
         if(!d.sprite) d.sprite=makeCloudSprite(d.r);
+        const maxH=h*0.96, scale=Math.min(1,maxH/d.sprite.height);
+        const dw=d.sprite.width*scale, dh=d.sprite.height*scale;
+        const cy=Math.min(Math.max(d.y+Math.sin(d.sway)*3,dh/2+2),h-dh/2-2);
         weatherCtx.globalAlpha=dark?0.85:0.92;
         if(dark) weatherCtx.filter='brightness(0.42) saturate(0.7)';
-        weatherCtx.drawImage(d.sprite,d.x-d.sprite.width/2,cy-d.sprite.height/2);
+        weatherCtx.drawImage(d.sprite,d.x-dw/2,cy-dh/2,dw,dh);
         weatherCtx.filter='none';
         weatherCtx.globalAlpha=1;
         continue;
