@@ -5700,8 +5700,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <button class="btn" id="dashNoticeBtn" type="button">📣 공지 관리</button>
         <button class="btn" id="dashStatsBtn" type="button">📊 방문자 통계</button>
       </div>
-      <h3 style="margin:16px 0 4px">전광판 출력</h3>
-      ${notices.length?notices.map(n=>`<div class="dash-row"><span>${escapeHtml(n.title)}</span><button class="btn" type="button" data-dash-marquee="${escapeHtml(n.id)}">${n.marquee?'전광판 ON':'전광판 OFF'}</button></div>`).join(''):'<div class="dash-row"><span>공지사항이 없습니다</span></div>'}
+      <h3 style="margin:16px 0 4px">공지 현황</h3>
+      <div class="dash-row"><span>등록된 공지사항</span><strong>${notices.length}개</strong></div>
+      <div class="dash-row"><span>전광판 공지</span><strong>${mq?escapeHtml(mq.title):'없음'}</strong></div>
+      <div class="dash-row"><span>상단 고정 공지</span><strong>${notices.filter(n=>n.pinned).length?notices.filter(n=>n.pinned).map(n=>escapeHtml(n.title)).join(', '):'없음'}</strong></div>
       <div class="dash-row"><span>테마 잠금 해제</span><label class="switch"><input id="dashThemeUnlock" type="checkbox" ${themeUnlock?'checked':''}><span></span></label></div>
       <div class="dash-row"><span>NMAX 메뉴</span><label class="switch"><input id="dashNmaxTab" type="checkbox" ${showNmaxTab?'checked':''}><span></span></label></div>
       <div class="notice-status" id="dashStatus"></div>`;
