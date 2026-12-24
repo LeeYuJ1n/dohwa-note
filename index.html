@@ -1840,6 +1840,32 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     html .memo-title-chip.cont-prev{margin-left:-9px;width:calc(100% + 9px);max-width:calc(100% + 9px)}
     html .memo-title-chip.cont-prev.cont-next{width:calc(100% + 18px);max-width:calc(100% + 18px)}
   }
+
+  /* 분류 시트 정리 */
+  .category-dialog{background:#f7f7fb}
+  .category-head h2{font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .category-head button{background:#efeaff;border:0;color:#7c5dfa}
+  .category-list{gap:6px}
+  .category-row{background:#fff;border:1px solid #ececf4;border-radius:16px;min-height:58px;padding:6px 8px 6px 16px!important;box-shadow:0 1px 2px rgba(30,27,60,.04)}
+  .category-row .name{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;color:#23233a;padding:10px 0}
+  .category-row .cat-dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .category-row .cat-dot.none{background:transparent;border:1.5px solid #c9c9d6;width:7px;height:7px}
+  .category-row .cat-chev{margin-left:auto;color:#b9b9c9;font-size:18px;font-weight:400;padding-right:4px}
+  .category-row .cat-check{margin-left:auto;color:#7c5dfa;font-weight:800;padding-right:4px}
+  .category-row .mini{width:38px;height:38px;border-radius:50%;background:#f4f4f9;color:#8a8aa3}
+  .category-row .mini svg{width:17px;height:17px}
+  .category-row.selected{outline:0;border-color:#c9b8ff;background:#f3efff}
+  .category-row.selected .name{color:#5b3df0}
+  .category-row.child{margin-left:22px;background:#fbfbfe}
+  .category-done{height:54px;border-radius:16px;background:linear-gradient(135deg,#8b6cff,#6d4bf0);font-size:16px;box-shadow:0 8px 20px rgba(109,75,240,.28)}
+  html.dark-mode .category-dialog{background:#14141f}
+  html.dark-mode .category-row{background:#1e1e2e;border-color:#2c2c40}
+  html.dark-mode .category-row .name{color:#eceaf6}
+  html.dark-mode .category-row.child{background:#1a1a28}
+  html.dark-mode .category-row.selected{background:#2a2145;border-color:#5b439e}
+  html.dark-mode .category-row.selected .name{color:#c4b0ff}
+  html.dark-mode .category-row .mini{background:#26263a;color:#a5a5c0}
+  html.dark-mode .category-head button{background:#2a2145;color:#c4b0ff}
 </style>
 </head>
 <body>
@@ -3541,13 +3567,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const editIcon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg>`;
     $('categoryTitle').textContent=categoryKind==='income'?'수입 분류 항목':'지출 분류 항목';
     const ordered=categories[categoryKind].map((parent,pi)=>({parent,pi})).sort((a,b)=>(b.parent.pinned?1:0)-(a.parent.pinned?1:0));
-    const rows=[`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select="">○ 분류 안 함</button></div>`];
+    const rows=[`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select=""><span class="cat-dot none"></span>분류 안 함${!selected?'<span class="cat-check">✓</span>':''}</button></div>`];
     ordered.forEach(({parent,pi})=>{
       const expanded=categoryParentIndex===pi;
-      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}" data-drag-parent="${pi}"><button type="button" class="name" data-cat-parent="${pi}"><span style="color:${parent.color||(categoryKind==='income'?'#1677ff':'#f04438')}">●</span> ${escapeHtml(parent.name)}${(parent.children||[]).length?(expanded?' ⌄':' ›'):''}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
+      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}" data-drag-parent="${pi}"><button type="button" class="name" data-cat-parent="${pi}"><span class="cat-dot" style="background:${parent.color||(categoryKind==='income'?'#1677ff':'#f04438')}"></span>${escapeHtml(parent.name)}${selected===parent.name?'<span class="cat-check">✓</span>':((parent.children||[]).length?`<span class="cat-chev">${expanded?'⌄':'›'}</span>`:'')}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
       if(expanded)(parent.children||[]).forEach((child,ci)=>{
         const path=`${parent.name} > ${child.name}`;
-        rows.push(`<div class="category-row child ${selected===path?'selected':''}" data-drag-child="${pi}:${ci}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}"><span style="color:${child.color||parent.color||(categoryKind==='income'?'#1677ff':'#f04438')}">○</span> ${escapeHtml(child.name)}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="수정">${editIcon}</button></div>`);
+        rows.push(`<div class="category-row child ${selected===path?'selected':''}" data-drag-child="${pi}:${ci}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}"><span class="cat-dot" style="background:${child.color||parent.color||(categoryKind==='income'?'#1677ff':'#f04438')}"></span>${escapeHtml(child.name)}${selected===path?'<span class="cat-check">✓</span>':''}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="수정">${editIcon}</button></div>`);
       });
     });
     $('categoryList').innerHTML=rows.join('');
