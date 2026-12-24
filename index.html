@@ -2536,7 +2536,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const diaryTemplateText = () => diaryTemplateOn ? diaryTemplate : '';
   let diaryIcons=(()=>{ try{ const v=JSON.parse(localStorage.getItem('dohwa-note-diary-icons')||'null'); return Array.isArray(v)&&v.length?v.filter(x=>typeof x==='string'&&x):['✅','❌','⭕','⭐','📌','🔥','❤️','👍']; }catch{ return ['✅','❌','⭕','⭐','📌','🔥','❤️','👍']; } })();
   let diaryIconsEditing=false;
-  function keepScroll(fn){ const dlg=$('diaryEditDialog'); const st=dlg?dlg.scrollTop:0, sy=window.scrollY; fn(); requestAnimationFrame(()=>{ if(dlg) dlg.scrollTop=st; window.scrollTo(0,sy); }); }
+  function keepScroll(fn){ const dlg=$('diaryEditDialog'); const st=dlg?dlg.scrollTop:0, sy=window.scrollY; fn(); const restore=()=>{ if(dlg) dlg.scrollTop=st; window.scrollTo(0,sy); }; requestAnimationFrame(restore); setTimeout(restore,60); }
   function saveDiaryIcons(){ localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); if(typeof markSettingChanged==='function') markSettingChanged('diaryIcons'); renderDiaryIcons(); if(typeof renderDiaryTemplateIcons==='function') renderDiaryTemplateIcons(); }
   function renderDiaryIcons(){
     const box=$('diaryIcons'); if(!box) return;
