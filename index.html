@@ -4576,7 +4576,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   function formatNoticeText(text){
     let h=escapeHtml(text||'');
-    h=h.replace(/^---$/gm,'<hr class="nf-divider">');
+    h=h.replace(/\n?^---$\n?/gm,'<hr class="nf-divider">');
     h=h.replace(/\[color=(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/color\]/g,'<span style="color:$1">$2</span>');
     h=h.replace(/\[size=big\]([\s\S]*?)\[\/size\]/g,'<span class="nf-big">$1</span>');
     h=h.replace(/\[size=small\]([\s\S]*?)\[\/size\]/g,'<span class="nf-small">$1</span>');
