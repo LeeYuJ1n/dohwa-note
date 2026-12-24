@@ -12,7 +12,7 @@
       "content": "[color=#7531ff]**[ 테마 ]**[/color]\n• 설정에서 크리스마스 테마를 이벤트 기간동안 무료로 사용하실 수 있습니다.\n---\n안녕하세요, 도화가 NOTE입니다.\n즐거운 크리스마스 보내세요. 🎄\n\n기간제 크리스마스 테마는 1월 18일까지 설정에서 선택하실 수 있습니다.\n따뜻하고 행복한 연말 되시길 바랍니다.\n\n감사합니다.",
       "category": "공지",
       "createdAt": 1798089509257,
-      "marquee": false
+      "marquee": true
     },
     {
       "id": 1797914943857521,
@@ -40,10 +40,10 @@
       "createdAt": 1797745794054,
       "updatedAt": 1797748324724,
       "category": "OBT",
-      "marquee": true
+      "marquee": false
     }
   ],
   "weatherForce": "auto",
   "maintenanceManual": false,
-  "savedAt": 1798098826202
+  "savedAt": 1798098830688
 }
