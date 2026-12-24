@@ -1702,6 +1702,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-cal-day.has{background:rgba(124,93,250,.14);border-color:#7c5dfa;font-weight:800}
   .diary-cal-day.dim{opacity:.3}
   .diary-cal-day.today{border:2px solid #7c5dfa;font-weight:900}
+  .diary-cal-day.sel{background:rgba(124,93,250,.28);border-color:#7c5dfa;box-shadow:inset 0 0 0 2px #7c5dfa}
+  .diary-date-filter{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+  .diary-date-filter button{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:999px;padding:4px 11px;font:inherit;font-size:12px;cursor:pointer}
   .diary-cal-day .today-tag{display:inline-block;background:#7c5dfa;color:#fff;border-radius:999px;font-size:10px;font-weight:800;padding:1px 6px;margin-left:4px;vertical-align:1px}
   #diaryDialog[open]{display:flex;flex-direction:column;max-height:92dvh}
   #diaryDialog .diary-dialog-head,#diaryDialog .diary-filters,#diaryDialog .diary-cal-head,#diaryDialog .diary-cal{flex:0 0 auto}
@@ -2457,6 +2460,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function loadDiaryFont(key){ const css=DIARY_FONT_CSS[key]; if(!css||document.querySelector(`link[data-diary-font="${key}"]`))return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=css; l.dataset.diaryFont=key; document.head.appendChild(l); }
   function applyDiaryFont(){ loadDiaryFont(diaryFontSel); const ta=$('diaryText'); if(ta) ta.style.fontFamily=DIARY_FONTS[diaryFontSel]||''; const sel=$('diaryFontSel'); if(sel) sel.value=diaryFontSel; }
   let diaryFilter='all';
+  let diaryDateFilter=null;
   let diaryCalView=null;
   function renderDiaryWeather(){
     const box=$('diaryWeather'); if(!box) return;
@@ -2476,16 +2480,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const date=new Date(cy,cm,1-firstDow+i); const k=toKey(date); const entry=diaries[k];
       const has=entry&&entry.text&&entry.text.trim();
       const match=has&&(diaryFilter==='all'||entry.weather===diaryFilter);
-      calHtml+=`<button type="button" class="diary-cal-day ${date.getMonth()!==cm?'other':''} ${has?'has':''} ${has&&!match?'dim':''} ${k===toKey(new Date())?'today':''}" data-diary-cal="${k}">${date.getDate()}${k===toKey(new Date())?'<span class="today-tag">오늘</span>':''}${has?`<span class="wx">📔 1개</span>`:''}</button>`;
+      calHtml+=`<button type="button" class="diary-cal-day ${date.getMonth()!==cm?'other':''} ${has?'has':''} ${has&&!match?'dim':''} ${k===toKey(new Date())?'today':''} ${diaryDateFilter===k?'sel':''}" data-diary-cal="${k}">${date.getDate()}${k===toKey(new Date())?'<span class="today-tag">오늘</span>':''}${has?`<span class="wx">📔 1개</span>`:''}</button>`;
     }
     $('diaryCal').innerHTML=calHtml;
     $('diaryCal').querySelectorAll('[data-diary-cal]').forEach(b=>b.addEventListener('click',()=>{
-      selectedKey=b.dataset.diaryCal; const d=parseKey(selectedKey); view=new Date(d.getFullYear(),d.getMonth(),1);
-      $('diaryDialog').close(); render();
+      diaryDateFilter = diaryDateFilter===b.dataset.diaryCal ? null : b.dataset.diaryCal;
+      renderDiaryList();
     }));
     Object.values(diaries).forEach(v=>{ if(v&&v.font) loadDiaryFont(v.font); });
-    const entries=Object.entries(diaries).filter(([,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)).sort((a,b)=>{const an=a[0].startsWith('nodate-'),bn=b[0].startsWith('nodate-'); if(an!==bn) return an?1:-1; return an?(b[1].updatedAt||0)-(a[1].updatedAt||0):b[0].localeCompare(a[0]);});
-    list.innerHTML=entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b><p style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</p><div class="diary-item-actions"><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):'<div class="empty">이 날씨의 다이어리가 없어요.</div>';
+    const entries=Object.entries(diaries).filter(([k,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)&&(!diaryDateFilter||k===diaryDateFilter)).sort((a,b)=>{const an=a[0].startsWith('nodate-'),bn=b[0].startsWith('nodate-'); if(an!==bn) return an?1:-1; return an?(b[1].updatedAt||0)-(a[1].updatedAt||0):b[0].localeCompare(a[0]);});
+    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><span>${diaryDateFilter} 다이어리만 보는 중</span><button type="button" id="diaryDateFilterClear">전체 보기</button></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b><p style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</p><div class="diary-item-actions"><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
+    $('diaryDateFilterClear')?.addEventListener('click',()=>{ diaryDateFilter=null; renderDiaryList(); });
     list.querySelectorAll('[data-diary-edit]').forEach(b=>b.addEventListener('click',()=>{
       const k=b.dataset.diaryEdit;
       if(k.startsWith('nodate-')){
@@ -3642,7 +3647,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview();
   }));
   $('diaryFontSel').addEventListener('change',e=>{ diaryFontSel=e.target.value; applyDiaryFont(); renderDiaryPreview(); $('diaryStatus').textContent='저장 안 됨'; });
-  $('diaryListBtn').addEventListener('click',()=>{ renderDiaryList(); $('diaryDialog').showModal(); });
+  $('diaryListBtn').addEventListener('click',()=>{ diaryDateFilter=null; renderDiaryList(); $('diaryDialog').showModal(); });
   $('diaryDialogClose').addEventListener('click',()=>$('diaryDialog').close());
   $('diaryCalPrev').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()-1,1); renderDiaryList(); });
   $('diaryCalNext').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()+1,1); renderDiaryList(); });
