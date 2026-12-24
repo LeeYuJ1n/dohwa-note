@@ -2934,7 +2934,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function renderDiaryWeather(){
     const box=$('diaryWeather'); if(!box) return;
     box.innerHTML=diaryWeatherList.map(([k,label])=>`<button type="button" data-diary-weather="${k}" class="${diaryWeatherSel===k?'on':''}">${label}</button>`).join('');
-    box.querySelectorAll('[data-diary-weather]').forEach(b=>b.addEventListener('click',()=>{diaryWeatherSel=b.dataset.diaryWeather;renderDiaryWeather();$('diaryStatus').textContent='저장 안 됨';}));
+    box.querySelectorAll('[data-diary-weather]').forEach(b=>b.addEventListener('click',()=>{diaryWeatherSel=diaryWeatherSel===b.dataset.diaryWeather?'':b.dataset.diaryWeather;renderDiaryWeather();$('diaryStatus').textContent='저장 안 됨';}));
   }
   let diaryCopySource=null, diaryCopyDates=new Set(), diaryCopyView=new Date();
   function renderDiaryCopyCal(){
