@@ -2646,7 +2646,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           else { diaryTagFiltersOpen=true; renderDiaryList(); }
           return;
         }
-        diaryTagFilter=k;
+        diaryTagFilter=(diaryTagFilter===k?'all':k);
         tagBox.classList.add('folding'); setTimeout(()=>{ diaryTagFiltersOpen=false; renderDiaryList(); },260);
       }));
     }
@@ -2660,7 +2660,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         else { diaryFiltersOpen=true; renderDiaryList(); }
         return;
       }
-      diaryFilter=k;
+      diaryFilter=(diaryFilter===k?'all':k);
       filters.classList.add('folding'); setTimeout(()=>{ diaryFiltersOpen=false; renderDiaryList(); },260);
     }));
     if(!diaryCalView){ const d0=parseKey(selectedKey); diaryCalView=new Date(d0.getFullYear(),d0.getMonth(),1); }
