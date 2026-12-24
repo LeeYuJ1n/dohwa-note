@@ -2536,6 +2536,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   const diaryTemplateText = () => diaryTemplateOn ? diaryTemplate : '';
   let diaryIcons=(()=>{ try{ const v=JSON.parse(localStorage.getItem('dohwa-note-diary-icons')||'null'); return Array.isArray(v)&&v.length?v.filter(x=>typeof x==='string'&&x):['✅','❌','⭕','⭐','📌','🔥','❤️','👍']; }catch{ return ['✅','❌','⭕','⭐','📌','🔥','❤️','👍']; } })();
   let diaryIconsEditing=false;
+  function keepScroll(fn){ const dlg=$('diaryEditDialog'); const st=dlg?dlg.scrollTop:0, sy=window.scrollY; fn(); requestAnimationFrame(()=>{ if(dlg) dlg.scrollTop=st; window.scrollTo(0,sy); }); }
   function saveDiaryIcons(){ localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); if(typeof markSettingChanged==='function') markSettingChanged('diaryIcons'); renderDiaryIcons(); if(typeof renderDiaryTemplateIcons==='function') renderDiaryTemplateIcons(); }
   function renderDiaryIcons(){
     const box=$('diaryIcons'); if(!box) return;
@@ -2549,9 +2550,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(diaryIconsEditing){ diaryIcons.splice(i,1); saveDiaryIcons(); return; }
       const ta=$('diaryText'), ic=diaryIcons[i];
       const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
-      ta.value=ta.value.slice(0,start)+ic+ta.value.slice(end);
+      keepScroll(()=>{ ta.value=ta.value.slice(0,start)+ic+ta.value.slice(end);
       ta.focus({preventScroll:true}); ta.setSelectionRange(start+ic.length,start+ic.length);
-      diaryCleared=false; $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview();
+      diaryCleared=false; $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview(); });
     }));
     $('diaryIconAdd').addEventListener('click',()=>{
       const v=prompt('즐겨찾기에 넣을 아이콘을 입력하세요. (예: ✅)');
@@ -4087,8 +4088,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     box.querySelectorAll('[data-tpl-icon]').forEach(b=>b.addEventListener('click',()=>{
       const ta=diaryTemplateInput, ic=diaryIcons[Number(b.dataset.tplIcon)];
       const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
-      ta.value=ta.value.slice(0,start)+ic+ta.value.slice(end);
-      ta.focus({preventScroll:true}); ta.setSelectionRange(start+ic.length,start+ic.length); renderDiaryTemplatePreview();
+      keepScroll(()=>{ ta.value=ta.value.slice(0,start)+ic+ta.value.slice(end);
+      ta.focus({preventScroll:true}); ta.setSelectionRange(start+ic.length,start+ic.length); renderDiaryTemplatePreview(); });
     }));
   }
   document.querySelectorAll('[data-tpl-fmt]').forEach(b=>b.addEventListener('click',()=>{
