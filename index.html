@@ -60,6 +60,18 @@
       <p style="margin:0;font-size:13px;opacity:.75">태그를 누르면 이름이 바뀌고 다이어리에 붙은 태그도 같이 바뀌어요. ×를 누르면 태그가 삭제돼요.</p>
     </div>
   </dialog>
+<dialog id="cmpPickerDialog">
+  <div class="cmp-year">
+    <button type="button" id="cmpYearPrev" aria-label="이전 해">‹</button>
+    <strong id="cmpYearLabel"></strong>
+    <button type="button" id="cmpYearNext" aria-label="다음 해">›</button>
+  </div>
+  <div id="cmpPickerGrid"></div>
+  <div class="cmp-foot">
+    <button type="button" id="cmpPickerReset">저번달로</button>
+    <button type="button" id="cmpPickerClose">닫기</button>
+  </div>
+</dialog>
 <script>
 window.seasonalThemeWindow=function(theme,now=new Date()){
   const y=now.getFullYear();
@@ -1923,6 +1935,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .cmp-inline span{font-size:13px;font-weight:700;opacity:.75}
   .cmp-inline input[type=month]{width:auto;height:36px;box-sizing:border-box;padding:0 10px;border-radius:10px}
   .cmp-inline button{height:36px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;cursor:pointer;font-size:13px}
+  .cmp-month-btn{height:36px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;cursor:pointer;font-size:14px;font-weight:700}
+  #cmpPickerDialog{width:min(320px,calc(100vw - 32px));border-radius:18px;padding:20px;box-sizing:border-box}
+  #cmpPickerDialog .cmp-year{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  #cmpPickerDialog .cmp-year strong{font-size:17px}
+  #cmpPickerDialog .cmp-year button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;cursor:pointer;font-size:16px}
+  #cmpPickerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  #cmpPickerGrid button{height:42px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;cursor:pointer;font-size:14px;font-weight:700}
+  #cmpPickerGrid button.selected{background:#7c5dfa;border-color:#7c5dfa;color:#fff}
+  #cmpPickerDialog .cmp-foot{display:flex;gap:8px;margin-top:14px}
+  #cmpPickerDialog .cmp-foot button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;cursor:pointer;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -2527,7 +2549,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div><div class="detail-date" id="expenseListMonth"></div><h2>지출 내역</h2></div>
       <div class="expense-list-total" id="expenseListTotal"></div>
     </div>
-    <div class="cmp-inline"><span>비교 달</span><input type="month" class="cmp-month-input" aria-label="비교할 달 선택"><button type="button" class="cmp-reset-btn">저번달로</button></div>
+    <div class="cmp-inline"><span>비교 달</span><button type="button" class="cmp-month-btn" aria-label="비교할 달 선택"></button><button type="button" class="cmp-reset-btn">저번달로</button></div>
     <div class="expense-top" id="expenseTop"></div>
     <div class="expense-list" id="expenseList"></div>
     <div class="detail-actions"><button class="btn" id="expenseClose" type="button">닫기</button></div>
@@ -2540,7 +2562,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div><div class="detail-date" id="incomeListMonth"></div><h2>수입 내역</h2></div>
       <div class="expense-list-total" id="incomeListTotal"></div>
     </div>
-    <div class="cmp-inline"><span>비교 달</span><input type="month" class="cmp-month-input" aria-label="비교할 달 선택"><button type="button" class="cmp-reset-btn">저번달로</button></div>
+    <div class="cmp-inline"><span>비교 달</span><button type="button" class="cmp-month-btn" aria-label="비교할 달 선택"></button><button type="button" class="cmp-reset-btn">저번달로</button></div>
     <div class="expense-top" id="incomeTop"></div>
     <div class="expense-list" id="incomeList"></div>
     <div class="detail-actions"><button class="btn" id="incomeClose" type="button">닫기</button></div>
@@ -3410,10 +3432,33 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(e.key==='ArrowLeft'){ view=addMonths(view,-1); render(); animateCalendarMonth('prev'); }
     if(e.key==='ArrowRight'){ view=addMonths(view,1); render(); animateCalendarMonth('next'); }
   });
-  document.querySelectorAll('.cmp-month-input').forEach(inp=>inp.addEventListener('change',e=>{
-    if(e.target.value) localStorage.setItem('dohwa-note-compare-month',e.target.value);
-    render();
+  let cmpPickerYear = new Date().getFullYear();
+  const renderCmpPicker=()=>{
+    $('cmpYearLabel').textContent = `${cmpPickerYear}년`;
+    const stored = localStorage.getItem('dohwa-note-compare-month');
+    $('cmpPickerGrid').innerHTML = Array.from({length:12},(_,i)=>{
+      const key = `${cmpPickerYear}-${String(i+1).padStart(2,'0')}`;
+      return `<button type="button" data-cmp-month="${key}" class="${stored===key?'selected':''}">${i+1}월</button>`;
+    }).join('');
+    $('cmpPickerGrid').querySelectorAll('[data-cmp-month]').forEach(b=>b.addEventListener('click',()=>{
+      localStorage.setItem('dohwa-note-compare-month', b.dataset.cmpMonth);
+      $('cmpPickerDialog')?.close();
+      render();
+    }));
+  };
+  document.querySelectorAll('.cmp-month-btn').forEach(btn=>btn.addEventListener('click',()=>{
+    cmpPickerYear = Number(btn.dataset.year) || new Date().getFullYear();
+    renderCmpPicker();
+    const d=$('cmpPickerDialog'); if(d && !d.open) d.showModal();
   }));
+  $('cmpYearPrev')?.addEventListener('click',()=>{ cmpPickerYear--; renderCmpPicker(); });
+  $('cmpYearNext')?.addEventListener('click',()=>{ cmpPickerYear++; renderCmpPicker(); });
+  $('cmpPickerClose')?.addEventListener('click',()=>$('cmpPickerDialog')?.close());
+  $('cmpPickerReset')?.addEventListener('click',()=>{
+    localStorage.removeItem('dohwa-note-compare-month');
+    $('cmpPickerDialog')?.close();
+    render();
+  });
   document.querySelectorAll('.cmp-reset-btn').forEach(btn=>btn.addEventListener('click',()=>{
     localStorage.removeItem('dohwa-note-compare-month');
     render();
@@ -3432,8 +3477,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const prevYear = prevDate.getFullYear(), prevMonth = prevDate.getMonth();
     const cmpLabel = cmpMatch ? `${prevYear}년 ${prevMonth+1}월` : '저번달';
     const cmpShort = cmpMatch ? `${prevMonth+1}월` : '저번달';
-    document.querySelectorAll('.cmp-month-input').forEach(inp=>{
-      if(document.activeElement!==inp) inp.value = cmpMatch ? cmpStored : `${prevYear}-${String(prevMonth+1).padStart(2,'0')}`;
+    document.querySelectorAll('.cmp-month-btn').forEach(btn=>{
+      btn.textContent = `${prevYear}년 ${prevMonth+1}월`;
+      btn.dataset.year = prevYear; btn.dataset.month = prevMonth+1;
     });
     const prevLastDay = new Date(prevYear, prevMonth+1, 0).getDate();
     let prevIncome = 0, prevExpense = 0;
