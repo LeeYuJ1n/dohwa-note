@@ -1755,6 +1755,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-format button,.diary-format select{width:100%;min-width:0;padding:4px 2px;font-size:12px;text-align:center}
   .diary-format input[type=color]{width:100%;min-width:0}
   .diary-format select{max-width:none}
+  .diary-icons{display:flex;align-items:center;gap:4px;flex-wrap:wrap;background:rgba(124,93,250,.07);border-radius:14px;padding:6px;margin-bottom:8px}
+  .diary-icons .diary-icons-label{font-size:12px;font-weight:800;opacity:.7;padding:0 4px 0 8px;white-space:nowrap}
+  .diary-icons button{border:none;background:transparent;border-radius:10px;min-width:38px;height:36px;padding:4px 6px;font-size:18px;cursor:pointer}
+  .diary-icons button:active{background:rgba(124,93,250,.18)}
+  .diary-icons .diary-icon-tool{font-size:12px;font-weight:800;min-width:0;padding:4px 10px;opacity:.8}
+  .diary-icons.editing button[data-diary-icon]{background:rgba(229,72,77,.14)}
+  body.dark-mode .diary-icons{background:rgba(255,255,255,.07)}
+  #diaryText{font-size:15px;line-height:1.7;min-height:170px;overflow:hidden}
   html .memo-title-chip.cont-next-week{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important;position:relative;z-index:2}
   html .memo-title-chip.cont-prev-week{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important;position:relative;z-index:2}
   @media(min-width:641px){
@@ -1844,6 +1852,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
             <option value="myeongjo">명조체</option>
           </select>
         </div>
+        <div class="diary-icons" id="diaryIcons"></div>
         <textarea id="diaryText" placeholder="오늘 하루를 적어보세요." rows="6"></textarea>
         <div class="diary-preview" id="diaryPreview"></div>
       </div>
@@ -2498,6 +2507,32 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let diaryTemplate = localStorage.getItem('dohwa-note-diary-template') ?? '[ 다이어리 양식 ]\n• 내용 : ';
   let diaryTemplateOn = localStorage.getItem('dohwa-note-diary-template-on') === 'on';
   const diaryTemplateText = () => diaryTemplateOn ? diaryTemplate : '';
+  let diaryIcons=(()=>{ try{ const v=JSON.parse(localStorage.getItem('dohwa-note-diary-icons')||'null'); return Array.isArray(v)&&v.length?v.filter(x=>typeof x==='string'&&x):['✅','❌','⭕','⭐','📌','🔥','❤️','👍']; }catch{ return ['✅','❌','⭕','⭐','📌','🔥','❤️','👍']; } })();
+  let diaryIconsEditing=false;
+  function saveDiaryIcons(){ localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); if(typeof markSettingChanged==='function') markSettingChanged('diaryIcons'); renderDiaryIcons(); }
+  function renderDiaryIcons(){
+    const box=$('diaryIcons'); if(!box) return;
+    box.classList.toggle('editing',diaryIconsEditing);
+    box.innerHTML='<span class="diary-icons-label">⭐ 즐겨찾기</span>'
+      +diaryIcons.map((ic,i)=>`<button type="button" data-diary-icon="${i}" title="${diaryIconsEditing?'눌러서 삭제':'눌러서 넣기'}">${escapeHtml(ic)}</button>`).join('')
+      +'<button type="button" class="diary-icon-tool" id="diaryIconAdd">＋ 추가</button>'
+      +`<button type="button" class="diary-icon-tool" id="diaryIconEdit">${diaryIconsEditing?'완료':'편집'}</button>`;
+    box.querySelectorAll('[data-diary-icon]').forEach(b=>b.addEventListener('click',()=>{
+      const i=Number(b.dataset.diaryIcon);
+      if(diaryIconsEditing){ diaryIcons.splice(i,1); saveDiaryIcons(); return; }
+      const ta=$('diaryText'), ic=diaryIcons[i];
+      const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
+      ta.value=ta.value.slice(0,start)+ic+ta.value.slice(end);
+      ta.focus(); ta.setSelectionRange(start+ic.length,start+ic.length);
+      diaryCleared=false; $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview();
+    }));
+    $('diaryIconAdd').addEventListener('click',()=>{
+      const v=prompt('즐겨찾기에 넣을 아이콘을 입력하세요. (예: ✅)');
+      if(!v||!v.trim()) return;
+      diaryIcons.push(v.trim()); saveDiaryIcons();
+    });
+    $('diaryIconEdit').addEventListener('click',()=>{ diaryIconsEditing=!diaryIconsEditing; renderDiaryIcons(); });
+  }
   let diaryNoDate=false, diaryEditId=null, diaryTargetKey='', diaryLastSelected='', diaryCleared=false, diaryEditingKey=null;
   const DIARY_WEATHERS=[['sunny','☀️ 맑음'],['cloud','☁️ 구름'],['rain','🌧️ 비'],['snow','❄️ 눈'],['sleet','🌨️ 눈비'],['storm','⛈️ 비+번개']];
   const diaryWeatherLabel=w=>(DIARY_WEATHERS.find(([k])=>k===w)||[])[1]||'';
@@ -2594,6 +2629,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function saveDiaries(){ try{localStorage.setItem('dohwa-note-diaries',JSON.stringify(diaries));}catch{} if(typeof scheduleSync==='function') scheduleSync(); }
   function renderDiaryPreview(){
     const pv=$('diaryPreview'), ta=$('diaryText'); if(!pv||!ta) return;
+    ta.style.height='auto'; ta.style.height=Math.max(170,ta.scrollHeight)+'px';
     pv.innerHTML=ta.value.trim()?formatNoticeText(ta.value):'';
     pv.style.fontFamily=DIARY_FONTS[diaryFontSel]||'';
   }
@@ -2602,6 +2638,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     inp.value=diaryTargetKey||selectedKey;
     inp.disabled=diaryNoDate;
     btn.classList.toggle('on',diaryNoDate);
+    renderDiaryIcons();
     const tb=$('diaryTemplateBtn');
     if(tb){ tb.textContent=diaryTemplateOn?'양식 ON':'양식 OFF'; tb.classList.toggle('on',diaryTemplateOn); }
   }
@@ -7188,6 +7225,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryTemplateUpdatedAt:localSettingTime('diaryTemplate'),
         diaryTemplateOn,
         diaryTemplateOnUpdatedAt:localSettingTime('diaryTemplateOn'),
+        diaryIcons,
+        diaryIconsUpdatedAt:localSettingTime('diaryIcons'),
         updatedAt:legacyLocalUpdatedAt
       };
       const normalizedRemoteSettings = remoteSettings ? {
@@ -7219,11 +7258,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryTemplateUpdatedAt:Number(remoteSettings.diaryTemplateUpdatedAt || 0),
         diaryTemplateOn:typeof remoteSettings.diaryTemplateOn==='boolean'?remoteSettings.diaryTemplateOn:null,
         diaryTemplateOnUpdatedAt:Number(remoteSettings.diaryTemplateOnUpdatedAt || 0),
+        diaryIcons:Array.isArray(remoteSettings.diaryIcons)?remoteSettings.diaryIcons.filter(x=>typeof x==='string'&&x):null,
+        diaryIconsUpdatedAt:Number(remoteSettings.diaryIconsUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','diaryTemplate','diaryTemplateOn'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','diaryTemplate','diaryTemplateOn','diaryIcons'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[key]!==null && normalizedRemoteSettings[key]!==undefined && normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -7277,6 +7318,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-setting-diaryTemplate-updated-at', String(mergedSettings.diaryTemplateUpdatedAt||0));
       if(typeof mergedSettings.diaryTemplateOn==='boolean' && mergedSettings.diaryTemplateOn!==diaryTemplateOn){ diaryTemplateOn=mergedSettings.diaryTemplateOn; localStorage.setItem('dohwa-note-diary-template-on',diaryTemplateOn?'on':'off'); if(diaryTemplateToggle) diaryTemplateToggle.checked=diaryTemplateOn; }
       localStorage.setItem('dohwa-note-setting-diaryTemplateOn-updated-at', String(mergedSettings.diaryTemplateOnUpdatedAt||0));
+      if(Array.isArray(mergedSettings.diaryIcons) && JSON.stringify(mergedSettings.diaryIcons)!==JSON.stringify(diaryIcons)){ diaryIcons=mergedSettings.diaryIcons; localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); renderDiaryIcons(); }
+      localStorage.setItem('dohwa-note-setting-diaryIcons-updated-at', String(mergedSettings.diaryIconsUpdatedAt||0));
       nmaxPasswordHash = mergedSettings.nmaxPasswordHash;
       localStorage.setItem('dohwa-note-nmax-password-hash', nmaxPasswordHash);
       localStorage.setItem('dohwa-note-setting-nmaxPasswordHash-updated-at', String(mergedSettings.nmaxPasswordHashUpdatedAt));
