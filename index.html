@@ -2444,6 +2444,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   </form>
 </dialog>
 <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="맨 위로 올라가기" title="맨 위로" onclick="window.scrollTo({top:0,behavior:'smooth'});document.documentElement.scrollTo({top:0,behavior:'smooth'});document.body.scrollTo({top:0,behavior:'smooth'})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+<dialog id="diaryCopyDialog">
+  <div class="diary-dialog-head"><h3>다이어리 복사</h3><button class="btn" id="diaryCopyClose">닫기</button></div>
+  <p class="diary-copy-guide">같은 내용을 등록할 날짜를 여러 개 고르세요.</p>
+  <div class="diary-cal-head"><button class="btn" id="diaryCopyPrev">‹</button><b id="diaryCopyTitle"></b><button class="btn" id="diaryCopyNext">›</button></div>
+  <div class="diary-cal" id="diaryCopyCal"></div>
+  <div class="diary-copy-foot"><span id="diaryCopyCount"></span><button class="btn" id="diaryCopyCancel">취소</button><button class="btn primary" id="diaryCopyApply">등록</button></div>
+</dialog>
 <script>
 (() => {
   const STORAGE_KEY = 'dohwa-note-v1';
@@ -7457,12 +7464,5 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   });
 })();
 </script>
-<dialog id="diaryCopyDialog">
-  <div class="diary-dialog-head"><h3>다이어리 복사</h3><button class="btn" id="diaryCopyClose">닫기</button></div>
-  <p class="diary-copy-guide">같은 내용을 등록할 날짜를 여러 개 고르세요.</p>
-  <div class="diary-cal-head"><button class="btn" id="diaryCopyPrev">‹</button><b id="diaryCopyTitle"></b><button class="btn" id="diaryCopyNext">›</button></div>
-  <div class="diary-cal" id="diaryCopyCal"></div>
-  <div class="diary-copy-foot"><span id="diaryCopyCount"></span><button class="btn" id="diaryCopyCancel">취소</button><button class="btn primary" id="diaryCopyApply">등록</button></div>
-</dialog>
 </body>
 </html>
