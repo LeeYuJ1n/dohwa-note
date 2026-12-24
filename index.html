@@ -2003,6 +2003,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <span></span>
         </label>
       </div>
+      <div class="setting-row">
+        <div>
+          <h3>일출·일몰 자동 테마</h3>
+          <p id="autoThemeDesc">해가 떠 있으면 밝은 테마, 지면 어두운 테마로 자동 전환해요.</p>
+        </div>
+        <label class="switch" aria-label="일출·일몰 자동 테마">
+          <input id="autoThemeToggle" type="checkbox" checked>
+          <span></span>
+        </label>
+      </div>
 
       </div>
     </div>
@@ -4694,6 +4704,50 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if (list) list.hidden = true;
     $('themeToggle')?.setAttribute('aria-expanded', 'false');
   }
+  let autoThemeOn = localStorage.getItem('dohwa-note-auto-theme') !== 'off';
+  let sunTimesCache = null;
+  async function fetchSunTimes(){
+    const todayKey = toKey(new Date());
+    try { const c = JSON.parse(localStorage.getItem('dohwa-note-sun-times')||'null'); if (c && c.date===todayKey) { sunTimesCache=c; return c; } } catch {}
+    try {
+      const lat = (typeof weatherRegion!=='undefined' && weatherRegion) ? weatherRegion.lat : 37.7381;
+      const lon = (typeof weatherRegion!=='undefined' && weatherRegion) ? weatherRegion.lon : 127.0337;
+      const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1`);
+      const data = await res.json();
+      const sunrise = data?.daily?.sunrise?.[0], sunset = data?.daily?.sunset?.[0];
+      if (sunrise && sunset) {
+        sunTimesCache = {date:todayKey, sunrise, sunset};
+        try { localStorage.setItem('dohwa-note-sun-times', JSON.stringify(sunTimesCache)); } catch {}
+        return sunTimesCache;
+      }
+    } catch {}
+    return sunTimesCache;
+  }
+  async function applyAutoTheme(){
+    const tg=$('autoThemeToggle'); if(tg) tg.checked=autoThemeOn;
+    if (!autoThemeOn) return;
+    if (new URLSearchParams(location.search).get('theme')) return;
+    const cl=document.documentElement.classList;
+    if (cl.contains('christmas-mode')||cl.contains('halloween-mode')||cl.contains('bunny-mode')||cl.contains('cyber-mode')||cl.contains('vip-mode')) return;
+    const sun = await fetchSunTimes();
+    if (!sun) return;
+    const now = new Date();
+    const isDay = now >= new Date(sun.sunrise) && now < new Date(sun.sunset);
+    const desc=$('autoThemeDesc');
+    if (desc) desc.textContent = `오늘 일출 ${sun.sunrise.slice(11,16)} · 일몰 ${sun.sunset.slice(11,16)} — 해가 떠 있으면 밝은 테마, 지면 어두운 테마로 자동 전환해요.`;
+    const target = isDay ? 'light' : 'dark';
+    const current = cl.contains('dark-mode') ? 'dark' : 'light';
+    if (current !== target) setTheme(target);
+  }
+  $('autoThemeToggle')?.addEventListener('change', e=>{
+    autoThemeOn = e.target.checked;
+    localStorage.setItem('dohwa-note-auto-theme', autoThemeOn?'on':'off');
+    if (typeof markSettingChanged==='function') markSettingChanged('autoThemeOn');
+    applyAutoTheme();
+  });
+  setTimeout(applyAutoTheme, 300);
+  setInterval(applyAutoTheme, 60000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) applyAutoTheme(); });
   $('themeToggle').addEventListener('click', () => {
     const list = $('themeList');
     const open = list.hidden;
@@ -7600,6 +7654,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryTemplateOnUpdatedAt:localSettingTime('diaryTemplateOn'),
         spellCheckOn,
         spellCheckOnUpdatedAt:localSettingTime('spellCheckOn'),
+        autoThemeOn,
+        autoThemeOnUpdatedAt:localSettingTime('autoThemeOn'),
         diaryIcons,
         diaryIconsUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryIcons-updated-at')||0),
         diaryTagList,
@@ -7639,6 +7695,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryTemplateOnUpdatedAt:Number(remoteSettings.diaryTemplateOnUpdatedAt || 0),
         spellCheckOn:typeof remoteSettings.spellCheckOn==='boolean'?remoteSettings.spellCheckOn:null,
         spellCheckOnUpdatedAt:Number(remoteSettings.spellCheckOnUpdatedAt || 0),
+        autoThemeOn:typeof remoteSettings.autoThemeOn==='boolean'?remoteSettings.autoThemeOn:null,
+        autoThemeOnUpdatedAt:Number(remoteSettings.autoThemeOnUpdatedAt || 0),
         diaryIcons:Array.isArray(remoteSettings.diaryIcons)?remoteSettings.diaryIcons.filter(x=>typeof x==='string'&&x):null,
         diaryIconsUpdatedAt:Number(remoteSettings.diaryIconsUpdatedAt || 0),
         diaryTagList:Array.isArray(remoteSettings.diaryTagList)?remoteSettings.diaryTagList.filter(x=>typeof x==='string'&&x):null,
@@ -7649,7 +7707,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','diaryTemplate','diaryTemplateOn','spellCheckOn','diaryIcons','diaryTagList','diaryColorFavs'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','diaryTemplate','diaryTemplateOn','spellCheckOn','autoThemeOn','diaryIcons','diaryTagList','diaryColorFavs'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[key]!==null && normalizedRemoteSettings[key]!==undefined && normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -7704,6 +7762,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(typeof mergedSettings.diaryTemplateOn==='boolean' && mergedSettings.diaryTemplateOn!==diaryTemplateOn){ diaryTemplateOn=mergedSettings.diaryTemplateOn; localStorage.setItem('dohwa-note-diary-template-on',diaryTemplateOn?'on':'off'); if(diaryTemplateToggle) diaryTemplateToggle.checked=diaryTemplateOn; if(typeof applyDiaryTemplateEditor==='function') applyDiaryTemplateEditor(); }
       localStorage.setItem('dohwa-note-setting-diaryTemplateOn-updated-at', String(mergedSettings.diaryTemplateOnUpdatedAt||0));
       if(typeof mergedSettings.spellCheckOn==='boolean' && mergedSettings.spellCheckOn!==spellCheckOn){ spellCheckOn=mergedSettings.spellCheckOn; localStorage.setItem('dohwa-note-spellcheck',spellCheckOn?'on':'off'); applySpellcheck(); }
+      if(typeof mergedSettings.autoThemeOn==='boolean' && mergedSettings.autoThemeOn!==autoThemeOn){ autoThemeOn=mergedSettings.autoThemeOn; localStorage.setItem('dohwa-note-auto-theme',autoThemeOn?'on':'off'); applyAutoTheme(); }
       localStorage.setItem('dohwa-note-setting-spellCheckOn-updated-at', String(mergedSettings.spellCheckOnUpdatedAt||0));
       if(Array.isArray(mergedSettings.diaryIcons) && JSON.stringify(mergedSettings.diaryIcons)!==JSON.stringify(diaryIcons)){ diaryIcons=mergedSettings.diaryIcons; localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); renderDiaryIcons(); }
       localStorage.setItem('dohwa-note-setting-diaryIcons-updated-at', String(mergedSettings.diaryIconsUpdatedAt||0));
