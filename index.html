@@ -1869,6 +1869,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .repeat-meta .dates-chip{border:0;font:inherit;cursor:pointer}
   .repeat-meta .dates-chip.expanded{white-space:normal;text-align:left;line-height:1.5}
   .repeat-meta:has(.dates-chip.expanded){flex-wrap:wrap}
+  .sum-graph{display:block;margin-top:8px}
+  .sum-graph .bar-row{display:flex;align-items:center;gap:6px;margin-top:3px}
+  .sum-graph .bar-label{flex:0 0 34px;font-size:10px;color:#9a9ab0;text-align:left}
+  .sum-graph .bar-track{flex:1;height:7px;background:rgba(124,93,250,.1);border-radius:99px;overflow:hidden}
+  .sum-graph .bar-fill{display:block;height:100%;border-radius:99px;transition:width .5s ease}
+  .sum-graph .bar-fill.prev{background:#c9c9d8}
+  .sum-graph .bar-fill.cur-income{background:#1677ff}
+  .sum-graph .bar-fill.cur-expense{background:#f04438}
+  .sum-graph .bar-fill.cur-balance{background:#7c5dfa}
 </style>
 </head>
 <body>
@@ -1893,9 +1902,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   </button>
 
   <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
-    <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong><span class="sum-diff" id="incomeDiff"></span></button>
-    <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong><span class="sum-diff" id="expenseDiff"></span></button>
-    <div class="sum"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong><span class="sum-diff" id="balanceDiff"></span></div>
+    <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong><span class="sum-diff" id="incomeDiff"></span><span class="sum-graph" id="incomeGraph"></span></button>
+    <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong><span class="sum-diff" id="expenseDiff"></span><span class="sum-graph" id="expenseGraph"></span></button>
+    <div class="sum"><small>순수익</small><strong class="balance" id="sumBalance">0원</strong><span class="sum-diff" id="balanceDiff"></span><span class="sum-graph" id="balanceGraph"></span></div>
   </section>
 
   <div class="toolbar" id="calendarToolbar">
@@ -2791,7 +2800,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }));
     Object.values(diaries).forEach(v=>{ if(v&&v.font) loadDiaryFont(v.font); });
     const entries=Object.entries(diaries).filter(([k,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)&&(diaryTagFilter==='all'||(Array.isArray(v.tags)&&v.tags.includes(diaryTagFilter)))&&(!diaryDateFilter||k===diaryDateFilter)).sort((a,b)=>{const an=a[0].startsWith('nodate-'),bn=b[0].startsWith('nodate-'); if(an!==bn) return an?1:-1; return an?(b[1].updatedAt||0)-(a[1].updatedAt||0):b[0].localeCompare(a[0]);});
-    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><span>${diaryDateFilter} 다이어리만 보는 중</span><button type="button" id="diaryDateFilterClear">전체 보기</button></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b>${v.title&&v.title.trim()?`<div class="diary-item-title">${escapeHtml(v.title)}</div>`:``}${Array.isArray(v.tags)&&v.tags.length?`<div class="diary-item-tags">${v.tags.map(t=>`<span>#${escapeHtml(t)}</span>`).join(``)}</div>`:``}<div class="diary-item-body" style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</div><div class="diary-item-actions"><button type="button" class="btn" data-diary-copy="${k}">복사</button><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
+    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><span>${diaryDateFilter} 다이어리만 보는 중</span><button type="button" id="diaryDateFilterClear">전체 보기</button></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${escapeHtml(k)}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b>${typeof v.title==='string'&&v.title.trim()?`<div class="diary-item-title">${escapeHtml(v.title)}</div>`:``}${Array.isArray(v.tags)&&v.tags.length?`<div class="diary-item-tags">${v.tags.map(t=>`<span>#${escapeHtml(t)}</span>`).join(``)}</div>`:``}<div class="diary-item-body" style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</div><div class="diary-item-actions"><button type="button" class="btn" data-diary-copy="${escapeHtml(k)}">복사</button><button type="button" class="btn" data-diary-edit="${escapeHtml(k)}">수정</button><button type="button" class="btn" data-diary-del="${escapeHtml(k)}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
     $('diaryDateFilterClear')?.addEventListener('click',()=>{ diaryDateFilter=null; renderDiaryList(); });
     list.querySelectorAll('[data-diary-copy]').forEach(b=>b.addEventListener('click',()=>{
       diaryCopySource=b.dataset.diaryCopy; diaryCopyDates=new Set();
@@ -3286,6 +3295,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       : balanceDiff < 0
         ? `저번달보다 ${money(-balanceDiff)} 덜 벌었어요`
         : '저번달과 순수익이 같아요';
+    const sumGraph=(id,cur,prev,cls)=>{
+      const el=$(id); if(!el) return;
+      const max=Math.max(Math.abs(cur),Math.abs(prev),1);
+      const pct=v=>Math.max(2,Math.round(Math.abs(v)/max*100));
+      el.innerHTML=`<span class="bar-row"><span class="bar-label">저번달</span><span class="bar-track"><span class="bar-fill prev" style="width:${pct(prev)}%"></span></span></span><span class="bar-row"><span class="bar-label">이번달</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${pct(cur)}%"></span></span></span>`;
+    };
+    sumGraph('incomeGraph',income,prevIncome,'cur-income');
+    sumGraph('expenseGraph',expense,prevExpense,'cur-expense');
+    sumGraph('balanceGraph',income-expense,prevIncome-prevExpense,'cur-balance');
     document.querySelectorAll('#calendar .day').forEach(el => {
       el.querySelectorAll('.memo-title-chip').forEach(chip => {
         attachReorderDrag(el.querySelector('.memo-titles'), chip, chip, '.memo-title-chip', orderedIds => saveCalendarOrder(el.dataset.date, orderedIds), true);
@@ -3324,7 +3342,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       return `<article class="memo ${done?'done':''}" data-memo-id="${escapeHtml(m.id)}" title="자세히 보기">
         <div class="memo-top">
           <button class="memo-drag-handle" type="button" aria-label="${escapeHtml(m.title)} 순서 이동" title="잡고 위아래로 옮기기">☰</button>
-          <input type="checkbox" data-action="done" data-id="${m.id}" ${done?'checked':''} aria-label="완료 여부">
+          <input type="checkbox" data-action="done" data-id="${escapeHtml(m.id)}" ${done?'checked':''} aria-label="완료 여부">
           <div class="memo-title">${escapeHtml(m.title)}</div>
         </div>
         ${(m.content && !(m.repeatContent===false && selectedKey!==m.date))?`<div class="memo-content">${escapeHtml(m.content)}</div>`:''}
@@ -3335,8 +3353,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <span class="chip">${done?'완료':'미완료'}</span>
         </div>
         <div class="actions">
-          <button type="button" data-action="edit" data-id="${m.id}">수정</button>
-          <button type="button" data-action="delete" data-id="${m.id}">삭제</button>
+          <button type="button" data-action="edit" data-id="${escapeHtml(m.id)}">수정</button>
+          <button type="button" data-action="delete" data-id="${escapeHtml(m.id)}">삭제</button>
         </div>
       </article>`;
     }).join('');
@@ -3415,13 +3433,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $(prefix+'ListTotal').textContent = money(total);
     const topRows = [...rows].sort((a,b) => Number(b.memo[type]||0) - Number(a.memo[type]||0)).slice(0,3);
     $(prefix+'Top').innerHTML = topRows.length ? `<h3>${label} TOP 3</h3><div class="expense-top-list">${topRows.map((row,index) => `
-      <button class="expense-top-row" type="button" data-money-memo-id="${row.memo.id}" data-money-date="${row.key}">
+      <button class="expense-top-row" type="button" data-money-memo-id="${escapeHtml(row.memo.id)}" data-money-date="${row.key}">
         <span class="expense-rank">${index+1}</span>
         <span class="expense-top-main"><span class="expense-top-title">${escapeHtml(row.memo.title)}</span><span class="expense-top-date">${row.date.getMonth()+1}월 ${row.date.getDate()}일 (${weekdays[row.date.getDay()]})</span></span>
         <span class="expense-top-amount">${sign}${money(row.memo[type])}</span>
       </button>`).join('')}</div>` : '';
     $(prefix+'List').innerHTML = rows.length ? rows.map(row => `
-      <button class="expense-row" type="button" data-money-memo-id="${row.memo.id}" data-money-date="${row.key}">
+      <button class="expense-row" type="button" data-money-memo-id="${escapeHtml(row.memo.id)}" data-money-date="${row.key}">
         <span class="expense-row-date">${row.date.getMonth()+1}월 ${row.date.getDate()}일 (${weekdays[row.date.getDay()]})</span>
         <span class="expense-row-title">${escapeHtml(row.memo.title)}</span>
         <span class="expense-row-amount">${sign}${money(row.memo[type])}</span>
@@ -3576,10 +3594,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const rows=[`<div class="category-row ${!selected?'selected':''}"><button type="button" class="name" data-cat-select=""><span class="cat-dot none"></span>분류 안 함${!selected?'<span class="cat-check">✓</span>':''}</button></div>`];
     ordered.forEach(({parent,pi})=>{
       const expanded=categoryParentIndex===pi;
-      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}" data-drag-parent="${pi}"><button type="button" class="name" data-cat-parent="${pi}"><span class="cat-dot" style="background:${parent.color||(categoryKind==='income'?'#1677ff':'#f04438')}"></span>${escapeHtml(parent.name)}${selected===parent.name?'<span class="cat-check">✓</span>':((parent.children||[]).length?`<span class="cat-chev">${expanded?'⌄':'›'}</span>`:'')}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
+      rows.push(`<div class="category-row ${selected===parent.name?'selected':''}" data-drag-parent="${pi}"><button type="button" class="name" data-cat-parent="${pi}"><span class="cat-dot" style="background:${/^#[0-9a-f]{6}$/i.test(parent.color||'')?parent.color:(categoryKind==='income'?'#1677ff':'#f04438')}"></span>${escapeHtml(parent.name)}${selected===parent.name?'<span class="cat-check">✓</span>':((parent.children||[]).length?`<span class="cat-chev">${expanded?'⌄':'›'}</span>`:'')}</button><button type="button" class="mini" data-cat-edit-parent="${pi}" title="수정">${editIcon}</button></div>`);
       if(expanded)(parent.children||[]).forEach((child,ci)=>{
         const path=`${parent.name} > ${child.name}`;
-        rows.push(`<div class="category-row child ${selected===path?'selected':''}" data-drag-child="${pi}:${ci}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}"><span class="cat-dot" style="background:${child.color||parent.color||(categoryKind==='income'?'#1677ff':'#f04438')}"></span>${escapeHtml(child.name)}${selected===path?'<span class="cat-check">✓</span>':''}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="수정">${editIcon}</button></div>`);
+        rows.push(`<div class="category-row child ${selected===path?'selected':''}" data-drag-child="${pi}:${ci}"><button type="button" class="name" data-cat-select="${escapeHtml(path)}"><span class="cat-dot" style="background:${/^#[0-9a-f]{6}$/i.test(child.color||'')?child.color:(/^#[0-9a-f]{6}$/i.test(parent.color||'')?parent.color:(categoryKind==='income'?'#1677ff':'#f04438'))}"></span>${escapeHtml(child.name)}${selected===path?'<span class="cat-check">✓</span>':''}</button><button type="button" class="mini" data-cat-edit-child="${pi}:${ci}" title="수정">${editIcon}</button></div>`);
       });
     });
     $('categoryList').innerHTML=rows.join('');
@@ -7706,7 +7724,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       }
       const merged = mergeMemos(memos, remote);
       const mergedNmax = mergeNmax(nmaxData, remoteNmax);
-      const mergedGoals = remoteGoals || [];
+      const mergedGoals = remoteGoals || (window.__localGoals || []); if(remoteGoals) window.__localGoals = remoteGoals;
       const mergedDiaries = {...diaries};
       if(remoteDiaries) Object.entries(remoteDiaries).forEach(([k,v])=>{ if(v&&typeof v.text==='string'&&(!mergedDiaries[k]||(v.updatedAt||0)>=(mergedDiaries[k].updatedAt||0))) mergedDiaries[k]=v; });
       const mergedPayload = {memos:merged, settings:mergedSettings, nmax:mergedNmax, goals:mergedGoals, diaries:mergedDiaries};
@@ -7738,7 +7756,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         syncEtag = '';
       }
       window.__lastSyncedPayloadText = mergedText;
-      syncSucceeded = true;
+      syncSucceeded = true; window.__syncRetry=0;
       syncDirty = syncChangeSeq !== startSyncSeq;
       const now = new Date();
       lastSyncActivityAt = Date.now();
