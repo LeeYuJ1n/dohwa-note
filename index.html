@@ -3478,7 +3478,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const el=$(id); if(!el) return;
       const max=Math.max(Math.abs(cur),Math.abs(prev),1);
       const pct=v=>Math.max(2,Math.round(Math.abs(v)/max*100));
-      el.innerHTML=`<span class="bar-row"><span class="bar-label cmp-pick" title="비교할 달 바꾸기">${cmpShort} ▾</span><span class="bar-track"><span class="bar-fill prev" style="width:${pct(prev)}%"></span></span><span class="bar-amount">${money(prev)}</span></span><span class="bar-row"><span class="bar-label">이번달</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${pct(cur)}%"></span></span><span class="bar-amount">${money(cur)}</span></span>`;
+      el.innerHTML=`<span class="bar-row"><span class="bar-label cmp-pick" title="비교할 달 바꾸기">${cmpShort}</span><span class="bar-track"><span class="bar-fill prev" style="width:${pct(prev)}%"></span></span><span class="bar-amount">${money(prev)}</span></span><span class="bar-row"><span class="bar-label">이번달</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${pct(cur)}%"></span></span><span class="bar-amount">${money(cur)}</span></span>`;
     };
     sumGraph('incomeGraph',income,prevIncome,'cur-income');
     sumGraph('expenseGraph',expense,prevExpense,'cur-expense');
