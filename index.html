@@ -2414,7 +2414,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let selectedKey = toKey(new Date());
   let diaries = (()=>{try{const d=JSON.parse(localStorage.getItem('dohwa-note-diaries'));return d&&typeof d==='object'&&!Array.isArray(d)?d:{}}catch{return{}}})();
   let diaryShownKey = '';
-  let diaryNoDate=false, diaryEditId=null, diaryTargetKey='', diaryLastSelected='', diaryCleared=false;
+  let diaryNoDate=false, diaryEditId=null, diaryTargetKey='', diaryLastSelected='', diaryCleared=false, diaryEditingKey=null;
   const DIARY_WEATHERS=[['sunny','☀️ 맑음'],['cloud','☁️ 구름'],['rain','🌧️ 비'],['snow','❄️ 눈'],['sleet','🌨️ 눈비'],['storm','⛈️ 비+번개']];
   const diaryWeatherLabel=w=>(DIARY_WEATHERS.find(([k])=>k===w)||[])[1]||'';
   let diaryWeatherSel='sunny';
@@ -2467,9 +2467,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         $('diaryText').focus();
         return;
       }
-      diaryNoDate=false; diaryEditId=null;
+      diaryNoDate=false; diaryEditId=null; diaryCleared=false;
       selectedKey=k; const d=parseKey(selectedKey); view=new Date(d.getFullYear(),d.getMonth(),1);
-      diaryLastSelected=''; $('diaryDialog').close(); render(); $('diaryText').focus();
+      $('diaryDialog').close(); render();
+      diaryEditingKey=k; diaryTargetKey=k; loadDiaryEntry(k); renderDiaryDateRow();
+      document.querySelector('.diary-box')?.scrollIntoView({behavior:'smooth',block:'center'});
+      $('diaryText').focus();
     }));
     list.querySelectorAll('[data-diary-del]').forEach(b=>b.addEventListener('click',()=>{
       if(!confirm('이 다이어리를 삭제할까요?')) return;
@@ -2502,13 +2505,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   function renderDiary(){
     const ta=$('diaryText'); if(!ta) return;
     if(diaryNoDate){ renderDiaryDateRow(); return; }
-    if(diaryCleared && selectedKey===diaryLastSelected){ renderDiaryDateRow(); return; }
     if(selectedKey!==diaryLastSelected){
-      diaryCleared=false;
-      diaryLastSelected=selectedKey; diaryTargetKey=selectedKey;
-      loadDiaryEntry(selectedKey);
-    } else if(diaryShownKey!==diaryTargetKey && document.activeElement!==ta && $('diaryStatus').textContent!=='저장 안 됨'){
-      loadDiaryEntry(diaryTargetKey);
+      diaryLastSelected=selectedKey; diaryTargetKey=selectedKey; diaryCleared=false;
+      if(diaryEditingKey!==selectedKey){
+        diaryEditingKey=null;
+        if($('diaryStatus').textContent!=='저장 안 됨'){
+          ta.value=''; diaryWeatherSel='sunny'; diaryFontSel='default'; diaryShownKey='';
+          applyDiaryFont(); renderDiaryWeather(); renderDiaryPreview();
+          $('diaryStatus').textContent='';
+        }
+      }
     }
     renderDiaryDateRow();
   }
@@ -3543,14 +3549,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('diaryStatus').textContent='저장 안 됨';
   });
   $('diaryNewBtn').addEventListener('click',()=>{
-    diaryEditId=null; diaryShownKey=''; diaryCleared=false;
+    diaryEditId=null; diaryEditingKey=null; diaryShownKey=''; diaryCleared=false;
     $('diaryText').value=''; diaryWeatherSel='sunny'; diaryFontSel='default';
     applyDiaryFont(); renderDiaryWeather(); renderDiaryPreview(); renderDiaryDateRow();
     $('diaryStatus').textContent='';
     $('diaryText').focus();
   });
   function clearDiaryEditor(){
-    diaryCleared=true; diaryEditId=null; diaryNoDate=false; diaryTargetKey=selectedKey; diaryShownKey='';
+    diaryCleared=true; diaryEditId=null; diaryEditingKey=null; diaryNoDate=false; diaryTargetKey=selectedKey; diaryShownKey='';
     $('diaryText').value=''; diaryWeatherSel='sunny'; diaryFontSel='default';
     applyDiaryFont(); renderDiaryWeather(); renderDiaryPreview(); renderDiaryDateRow();
     $('diaryStatus').textContent='저장됨';
