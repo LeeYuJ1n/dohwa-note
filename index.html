@@ -3642,7 +3642,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <div class="meta">
           ${Number(m.income)?`<span class="chip income">수입${m.incomeCategory ? ` · ${escapeHtml(m.incomeCategory)}` : ''} ${money(m.income)}</span>`:''}
           ${Number(m.expense)?`<span class="chip expense">지출${m.expenseCategory ? ` · ${escapeHtml(m.expenseCategory)}` : ''} ${money(m.expense)}</span>`:''}
-          <span class="chip">${repeatLabels[m.repeat] || '반복 없음'}</span>
+          ${m.repeat==='dates'?(()=>{const ds=[...new Set([m.date,...(m.repeatDates||[])])].sort().map(k=>{const d=parseKey(k);return (d.getMonth()+1)+'.'+d.getDate()+' ('+weekdays[d.getDay()]+')';});return ds.length>2?`<button type="button" class="chip dates-chip" data-dates-all="${ds.join(', ')}" data-dates-range="${ds[0]} ~ ${ds[ds.length-1]}" title="눌러서 전체 날짜 보기">${ds[0]} ~ ${ds[ds.length-1]}</button>`:`<span class="chip">${ds.join(', ')}</span>`;})():`<span class="chip">${repeatLabels[m.repeat] || '반복 없음'}</span>`}
           <span class="chip">${done?'완료':'미완료'}</span>
         </div>
         <div class="actions">
@@ -3697,7 +3697,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('detailContent').innerHTML = (memo.repeatContent===false && key!==memo.date) ? '내용이 없어요.' : (memo.content ? formatNoticeText(memo.content) : '내용이 없어요.');
     $('detailIncome').textContent = money(memo.income);
     $('detailExpense').textContent = money(memo.expense);
-    $('detailRepeat').textContent = repeatLabels[memo.repeat] || '반복 없음';
+    $('detailRepeat').textContent = memo.repeat==='dates' ? [...new Set([memo.date,...(memo.repeatDates||[])])].sort().map(k=>{const d=parseKey(k);return (d.getMonth()+1)+'.'+d.getDate()+' ('+weekdays[d.getDay()]+')';}).join(', ') : (repeatLabels[memo.repeat] || '반복 없음');
     const done = isDone(memo, key);
     $('detailDone').checked = done;
     $('detailDoneText').textContent = done ? '완료' : '미완료';
