@@ -1665,7 +1665,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-status{flex:1;font-size:12px;opacity:.65;text-align:right}
   .diary-preview{margin-top:8px;border:1px dashed var(--line,rgba(0,0,0,.2));border-radius:12px;padding:10px 12px;line-height:1.6;white-space:pre-wrap;min-height:24px}
   .diary-preview:empty{display:none}
-  .diary-preview b,.diary-item p b{font-weight:900}
+  .diary-preview b,.diary-item-body b{font-weight:900}
   .diary-format{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
   .diary-format button,.diary-format select{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer}
   .diary-format input[type=color]{width:34px;height:30px;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:8px;background:transparent;padding:2px;cursor:pointer}
@@ -1712,7 +1712,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-item{border:1px solid var(--line,rgba(0,0,0,.12));border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;background:transparent;color:inherit;font:inherit;width:100%}
   .diary-item>b{display:block;margin-bottom:4px}
   .diary-item-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
-  .diary-item p{margin:0;white-space:pre-wrap;line-height:1.55;opacity:.85}
+  .diary-item-body{margin:0;white-space:pre-wrap;line-height:1.55;opacity:.85;word-break:break-word}
   #diaryText{width:100%;box-sizing:border-box;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:12px;padding:10px 12px;font:inherit;line-height:1.6;background:transparent;color:inherit;resize:vertical;min-height:120px}
   html .memo-title-chip.cont-next-week{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important;position:relative;z-index:2}
   html .memo-title-chip.cont-prev-week{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important;position:relative;z-index:2}
@@ -2489,7 +2489,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }));
     Object.values(diaries).forEach(v=>{ if(v&&v.font) loadDiaryFont(v.font); });
     const entries=Object.entries(diaries).filter(([k,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)&&(!diaryDateFilter||k===diaryDateFilter)).sort((a,b)=>{const an=a[0].startsWith('nodate-'),bn=b[0].startsWith('nodate-'); if(an!==bn) return an?1:-1; return an?(b[1].updatedAt||0)-(a[1].updatedAt||0):b[0].localeCompare(a[0]);});
-    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><span>${diaryDateFilter} 다이어리만 보는 중</span><button type="button" id="diaryDateFilterClear">전체 보기</button></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b><p style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</p><div class="diary-item-actions"><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
+    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><span>${diaryDateFilter} 다이어리만 보는 중</span><button type="button" id="diaryDateFilterClear">전체 보기</button></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b><div class="diary-item-body" style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</div><div class="diary-item-actions"><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
     $('diaryDateFilterClear')?.addEventListener('click',()=>{ diaryDateFilter=null; renderDiaryList(); });
     list.querySelectorAll('[data-diary-edit]').forEach(b=>b.addEventListener('click',()=>{
       const k=b.dataset.diaryEdit;
