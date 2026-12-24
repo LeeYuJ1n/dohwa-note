@@ -54,10 +54,21 @@
   </dialog>
 <dialog id="diaryTagDialog">
     <div class="diary-dialog-head"><h3>🏷️ 태그 관리</h3><button class="btn" id="diaryTagDialogClose">닫기</button></div>
+  $('diaryWeatherDialogClose')?.addEventListener('click',()=>$('diaryWeatherDialog')?.close());
+  $('diaryWeatherManageAdd')?.addEventListener('click',addManagedWeather);
+  $('diaryWeatherManageInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addManagedWeather(); } });
     <div style="padding:4px 18px 18px">
       <div class="diary-tags" id="diaryTagManageList"></div>
       <div class="diary-tag-row"><input id="diaryTagManageInput" type="text" placeholder="새 태그 입력 후 Enter"><button type="button" class="btn" id="diaryTagManageAdd">추가</button></div>
       <p style="margin:0;font-size:13px;opacity:.75">태그를 누르면 이름이 바뀌고 다이어리에 붙은 태그도 같이 바뀌어요. ×를 누르면 태그가 삭제돼요.</p>
+    </div>
+  </dialog>
+<dialog id="diaryWeatherDialog">
+    <div class="diary-dialog-head"><h3>🌤️ 날씨 관리</h3><button class="btn" id="diaryWeatherDialogClose">닫기</button></div>
+    <div style="padding:4px 18px 18px">
+      <div class="diary-tags" id="diaryWeatherManageList"></div>
+      <div class="diary-tag-row"><input id="diaryWeatherManageInput" type="text" placeholder="새 날씨 입력 후 Enter (예: 🌫️ 안개)"><button type="button" class="btn" id="diaryWeatherManageAdd">추가</button></div>
+      <p style="margin:0;font-size:13px;opacity:.75">날씨를 누르면 이름이 바뀌어요. ×를 누르면 목록에서 삭제돼요. 이미 쓴 다이어리의 날씨는 그대로 남아요.</p>
     </div>
   </dialog>
 <dialog id="cmpPickerDialog">
@@ -2838,8 +2849,35 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('diaryIconEdit').addEventListener('click',()=>{ diaryIconsEditing=!diaryIconsEditing; renderDiaryIcons(); });
   }
   let diaryNoDate=false, diaryEditId=null, diaryTargetKey='', diaryLastSelected='', diaryCleared=false, diaryEditingKey=null;
-  const DIARY_WEATHERS=[['sunny','☀️ 맑음'],['cloud','☁️ 구름'],['rain','🌧️ 비'],['snow','❄️ 눈'],['sleet','🌨️ 눈비'],['storm','⛈️ 비+번개']];
-  const diaryWeatherLabel=w=>(DIARY_WEATHERS.find(([k])=>k===w)||[])[1]||'';
+  const DEFAULT_DIARY_WEATHERS=[['sunny','☀️ 맑음'],['cloud','☁️ 구름'],['rain','🌧️ 비'],['snow','❄️ 눈'],['sleet','🌨️ 눈비'],['storm','⛈️ 비+번개']];
+  let diaryWeatherList=(()=>{ try{ const v=JSON.parse(localStorage.getItem('dohwa-note-diary-weather-list')||'null'); return Array.isArray(v)&&v.length?v.filter(x=>Array.isArray(x)&&x[0]&&x[1]):DEFAULT_DIARY_WEATHERS; }catch{ return DEFAULT_DIARY_WEATHERS; } })();
+  function saveDiaryWeatherList(){ localStorage.setItem('dohwa-note-diary-weather-list',JSON.stringify(diaryWeatherList)); if(typeof markSettingChanged==='function') markSettingChanged('diaryWeatherList'); }
+  const diaryWeatherLabel=w=>(diaryWeatherList.find(([k])=>k===w)||DEFAULT_DIARY_WEATHERS.find(([k])=>k===w)||[])[1]||'';
+  function renderDiaryWeatherManage(){
+    const box=$('diaryWeatherManageList'); if(!box) return;
+    box.innerHTML=diaryWeatherList.length?diaryWeatherList.map(([k,label])=>`<button type="button" class="diary-tag-chip" data-manage-weather="${escapeHtml(k)}" title="눌러서 수정">${escapeHtml(label)}<span class="x" data-manage-weather-del="${escapeHtml(k)}">×</span></button>`).join(''):'<span style="font-size:13px;opacity:.7">아직 날씨가 없어요.</span>';
+    box.querySelectorAll('[data-manage-weather]').forEach(b=>b.addEventListener('click',e=>{
+      const k=b.dataset.manageWeather;
+      if(e.target.dataset.manageWeatherDel!==undefined){
+        const label=diaryWeatherLabel(k);
+        if(!confirm(`${label} 날씨를 목록에서 삭제할까요?`)) return;
+        diaryWeatherList=diaryWeatherList.filter(([x])=>x!==k);
+        if(diaryFilter===k) diaryFilter='all';
+      }else{
+        const cur=diaryWeatherLabel(k);
+        const v=prompt('날씨 이름을 수정하세요.',cur); if(v===null) return;
+        const nv=v.trim(); if(!nv||nv===cur) return;
+        diaryWeatherList=diaryWeatherList.map(([x,l])=>x===k?[x,nv]:[x,l]);
+      }
+      saveDiaryWeatherList(); renderDiaryWeatherManage(); renderDiaryWeather(); renderDiaryList();
+    }));
+  }
+  function addManagedWeather(){
+    const inp=$('diaryWeatherManageInput'); const v=(inp.value||'').trim();
+    if(!v) return;
+    diaryWeatherList.push(['w'+Date.now().toString(36),v]);
+    inp.value=''; saveDiaryWeatherList(); renderDiaryWeatherManage(); renderDiaryWeather(); renderDiaryList();
+  }
   let diaryWeatherSel='sunny';
   const DIARY_FONTS={default:'',pretendard:'"Pretendard Variable",Pretendard,sans-serif',nanum:'"Nanum Gothic",sans-serif',jua:'Jua,sans-serif',myeongjo:'"Nanum Myeongjo",serif'};
   const DIARY_FONT_CSS={pretendard:'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css',nanum:'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap',jua:'https://fonts.googleapis.com/css2?family=Jua&display=swap',myeongjo:'https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap'};
@@ -2898,7 +2936,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let diaryCalView=null;
   function renderDiaryWeather(){
     const box=$('diaryWeather'); if(!box) return;
-    box.innerHTML=DIARY_WEATHERS.map(([k,label])=>`<button type="button" data-diary-weather="${k}" class="${diaryWeatherSel===k?'on':''}">${label}</button>`).join('');
+    box.innerHTML=diaryWeatherList.map(([k,label])=>`<button type="button" data-diary-weather="${k}" class="${diaryWeatherSel===k?'on':''}">${label}</button>`).join('');
     box.querySelectorAll('[data-diary-weather]').forEach(b=>b.addEventListener('click',()=>{diaryWeatherSel=b.dataset.diaryWeather;renderDiaryWeather();$('diaryStatus').textContent='저장 안 됨';}));
   }
   let diaryCopySource=null, diaryCopyDates=new Set(), diaryCopyView=new Date();
@@ -2943,9 +2981,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         tagBox.classList.add('folding'); setTimeout(()=>{ diaryTagFiltersOpen=false; renderDiaryList(); },300);
       }));
     }
-    const allFilters=[['all','날씨'],...DIARY_WEATHERS];
+    const allFilters=[['all','날씨'],...diaryWeatherList];
     const shownFilters=diaryFiltersOpen?allFilters:allFilters.filter(([k])=>k==='all'||k===diaryFilter);
-    filters.innerHTML=shownFilters.map(([k,label])=>`<button type="button" data-diary-filter="${k}" class="${diaryFilter===k?'on':''}">${label}</button>`).join('');
+    filters.innerHTML=shownFilters.map(([k,label])=>`<button type="button" data-diary-filter="${escapeHtml(k)}" class="${diaryFilter===k?'on':''}">${escapeHtml(label)}</button>`).join('')+(diaryFiltersOpen?`<button type="button" id="diaryWeatherManageBtn">⚙️ 날씨 관리</button>`:'');
+    $('diaryWeatherManageBtn')?.addEventListener('click',()=>{ renderDiaryWeatherManage(); const d=$('diaryWeatherDialog'); if(d&&!d.open) d.showModal(); });
     filters.querySelectorAll('[data-diary-filter]').forEach(b=>b.addEventListener('click',()=>{
       const k=b.dataset.diaryFilter;
       if(k==='all'){
@@ -7984,6 +8023,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryIcons,
         diaryIconsUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryIcons-updated-at')||0),
         diaryTagList,
+        diaryWeatherList,
+        diaryWeatherListUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryWeatherList-updated-at')||0),
         diaryTagListUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryTagList-updated-at')||0),
         diaryColorFavs,
         diaryColorFavsUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryColorFavs-updated-at')||0),
@@ -8028,13 +8069,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryIconsUpdatedAt:Number(remoteSettings.diaryIconsUpdatedAt || 0),
         diaryTagList:Array.isArray(remoteSettings.diaryTagList)?remoteSettings.diaryTagList.filter(x=>typeof x==='string'&&x):null,
         diaryTagListUpdatedAt:Number(remoteSettings.diaryTagListUpdatedAt || 0),
+        diaryWeatherList:Array.isArray(remoteSettings.diaryWeatherList)&&remoteSettings.diaryWeatherList.length?remoteSettings.diaryWeatherList.filter(x=>Array.isArray(x)&&x[0]&&x[1]):null,
+        diaryWeatherListUpdatedAt:Number(remoteSettings.diaryWeatherListUpdatedAt || 0),
         diaryColorFavs:Array.isArray(remoteSettings.diaryColorFavs)?remoteSettings.diaryColorFavs.filter(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)):null,
         diaryColorFavsUpdatedAt:Number(remoteSettings.diaryColorFavsUpdatedAt || 0),
         updatedAt:Number(remoteSettings.updatedAt || 0)
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','memoTemplateOn','diaryTemplate','diaryTemplateOn','spellCheckOn','autoThemeOn','diaryIcons','diaryTagList','diaryColorFavs'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','memoTemplateOn','diaryTemplate','diaryTemplateOn','spellCheckOn','autoThemeOn','diaryIcons','diaryTagList','diaryWeatherList','diaryColorFavs'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[key]!==null && normalizedRemoteSettings[key]!==undefined && normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -8096,6 +8139,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-setting-diaryIcons-updated-at', String(mergedSettings.diaryIconsUpdatedAt||0));
       if(Array.isArray(mergedSettings.diaryTagList) && JSON.stringify(mergedSettings.diaryTagList)!==JSON.stringify(diaryTagList)){ diaryTagList=mergedSettings.diaryTagList; localStorage.setItem('dohwa-note-diary-tag-list',JSON.stringify(diaryTagList)); if(document.getElementById('diaryDialog')?.open) renderDiaryList(); }
       localStorage.setItem('dohwa-note-setting-diaryTagList-updated-at', String(mergedSettings.diaryTagListUpdatedAt||0));
+      if(Array.isArray(mergedSettings.diaryWeatherList) && mergedSettings.diaryWeatherList.length && JSON.stringify(mergedSettings.diaryWeatherList)!==JSON.stringify(diaryWeatherList)){ diaryWeatherList=mergedSettings.diaryWeatherList; localStorage.setItem('dohwa-note-diary-weather-list',JSON.stringify(diaryWeatherList)); renderDiaryWeather(); if(document.getElementById('diaryDialog')?.open) renderDiaryList(); }
+      localStorage.setItem('dohwa-note-setting-diaryWeatherList-updated-at', String(mergedSettings.diaryWeatherListUpdatedAt||0));
       if(Array.isArray(mergedSettings.diaryColorFavs) && JSON.stringify(mergedSettings.diaryColorFavs)!==JSON.stringify(diaryColorFavs)){ diaryColorFavs=mergedSettings.diaryColorFavs; localStorage.setItem('dohwa-note-diary-color-favs',JSON.stringify(diaryColorFavs)); renderDiaryColorFavs(); }
       localStorage.setItem('dohwa-note-setting-diaryColorFavs-updated-at', String(mergedSettings.diaryColorFavsUpdatedAt||0));
       nmaxPasswordHash = mergedSettings.nmaxPasswordHash;
