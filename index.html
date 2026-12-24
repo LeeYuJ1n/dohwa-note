@@ -3539,7 +3539,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if($('balanceListMonth')){
       $('balanceListMonth').textContent = `${year}년 ${month+1}월`;
       $('balanceListTotal').textContent = money(income-expense);
-      const balRow=(label,cur,prev,color)=>`<div class="bal-row"><b>${label}</b><span class="bal-vals"><span class="bal-cur" style="color:${color}">${money(cur)}</span><span class="bal-prev">${cmpLabel} ${money(prev)}</span></span></div>`;
+      const balRow=(label,cur,prev,color)=>{
+        const max=Math.max(Math.abs(cur),Math.abs(prev),1);
+        const pct=v=>Math.max(2,Math.round(Math.abs(v)/max*100));
+        return `<div class="bal-row"><b>${label}</b><span class="bal-vals"><span class="bal-cur" style="color:${color}">${money(cur)}</span><span class="bal-prev">${cmpLabel} ${money(prev)}</span></span></div><span class="sum-graph" style="display:block;margin:-6px 0 10px"><span class="bar-row"><span class="bar-label">${cmpShort}</span><span class="bar-track"><span class="bar-fill prev" style="width:${pct(prev)}%"></span></span><span class="bar-amount">${money(prev)}</span></span><span class="bar-row"><span class="bar-label">이번달</span><span class="bar-track"><span class="bar-fill" style="width:${pct(cur)}%;background:${color}"></span></span><span class="bar-amount">${money(cur)}</span></span></span>`;
+      };
       $('balanceRows').innerHTML =
         balRow('수입',income,prevIncome,'#1677ff') +
         balRow('지출',expense,prevExpense,'#f04438') +
