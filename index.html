@@ -2078,6 +2078,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #diaryDialog{width:min(720px,calc(100vw - 16px))!important;max-height:92dvh!important;overflow:auto!important}
   #diaryDialog .diary-item-body{font-size:15px!important;line-height:1.75!important}
   @media(max-width:640px){#diaryDialog{width:calc(100vw - 12px)!important;padding:14px!important}}
+  .diary-cal-day .today-dot{display:block;width:6px;height:6px;border-radius:50%;background:#7c5dfa;margin:2px auto 0}
+  #diaryDialog{display:flex;flex-direction:column}
+  #diaryDialog .diary-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:32px}
 </style>
 </head>
 <body>
@@ -3128,7 +3131,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const date=new Date(cy,cm,1-firstDow+i); const k=toKey(date); const entry=diaries[k];
       const has=entry&&entry.text&&entry.text.trim();
       const match=has&&(diaryFilter==='all'||entry.weather===diaryFilter)&&(diaryTagFilter==='all'||(Array.isArray(entry.tags)&&entry.tags.includes(diaryTagFilter)));
-      calHtml+=`<button type="button" class="diary-cal-day ${date.getMonth()!==cm?'other':''} ${has?'has':''} ${has&&!match?'dim':''} ${k===toKey(new Date())?'today':''} ${diaryDateFilter===k?'sel':''}" data-diary-cal="${k}">${date.getDate()}${k===toKey(new Date())?'<span class="today-tag">오늘</span>':''}${has?`<span class="wx">📔 1개</span>`:''}</button>`;
+      calHtml+=`<button type="button" class="diary-cal-day ${date.getMonth()!==cm?'other':''} ${has?'has':''} ${has&&!match?'dim':''} ${k===toKey(new Date())?'today':''} ${diaryDateFilter===k?'sel':''}" data-diary-cal="${k}">${date.getDate()}${k===toKey(new Date())?'<span class="today-dot"></span>':''}${has?`<span class="wx">📔 1개</span>`:''}</button>`;
     }
     $('diaryCal').innerHTML=calHtml;
     $('diaryCal').querySelectorAll('[data-diary-cal]').forEach(b=>b.addEventListener('click',()=>{
