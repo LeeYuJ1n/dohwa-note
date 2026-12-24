@@ -2516,7 +2516,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     box.innerHTML='<span class="diary-icons-label">⭐ 즐겨찾기</span>'
       +diaryIcons.map((ic,i)=>`<button type="button" data-diary-icon="${i}" title="${diaryIconsEditing?'눌러서 삭제':'눌러서 넣기'}">${escapeHtml(ic)}</button>`).join('')
       +'<button type="button" class="diary-icon-tool" id="diaryIconAdd">＋ 추가</button>'
-      +`<button type="button" class="diary-icon-tool" id="diaryIconEdit">${diaryIconsEditing?'완료':'편집'}</button>`;
+      +`<button type="button" class="diary-icon-tool" id="diaryIconEdit">${diaryIconsEditing?'완료':'삭제'}</button>`;
     box.querySelectorAll('[data-diary-icon]').forEach(b=>b.addEventListener('click',()=>{
       const i=Number(b.dataset.diaryIcon);
       if(diaryIconsEditing){ diaryIcons.splice(i,1); saveDiaryIcons(); return; }
