@@ -1736,6 +1736,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-filters.expanding button:not(:first-child){animation:diaryFilterIn .35s ease both}
   .diary-filters.expanding button:nth-child(2){animation-delay:.02s}.diary-filters.expanding button:nth-child(3){animation-delay:.05s}.diary-filters.expanding button:nth-child(4){animation-delay:.08s}.diary-filters.expanding button:nth-child(5){animation-delay:.11s}.diary-filters.expanding button:nth-child(6){animation-delay:.14s}.diary-filters.expanding button:nth-child(7){animation-delay:.17s}.diary-filters.expanding button:nth-child(8){animation-delay:.2s}.diary-filters.expanding button:nth-child(9){animation-delay:.23s}
   @keyframes diaryFilterIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+  .diary-filters.folding button:not(:first-child){animation:diaryFilterOut .3s ease both}
+  @keyframes diaryFilterOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(-16px)}}
   .diary-cal-head{display:flex;align-items:center;justify-content:space-between;padding:0 18px 8px}
   .diary-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 18px 14px}
   .diary-cal .dow{text-align:center;font-size:12px;opacity:.6;padding:2px 0}
@@ -2680,12 +2682,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       tagBox.querySelectorAll('[data-diary-tag-filter]').forEach(b=>b.addEventListener('click',()=>{
         const k=b.dataset.diaryTagFilter;
         if(k==='all'){
-          if(diaryTagFiltersOpen){ diaryTagFiltersOpen=false; renderDiaryList(); }
+          if(diaryTagFiltersOpen){ tagBox.classList.add('folding'); setTimeout(()=>{ diaryTagFiltersOpen=false; renderDiaryList(); },300); }
           else { diaryTagFiltersOpen=true; renderDiaryList(); const f=$('diaryTagFilters'); f.classList.add('expanding'); setTimeout(()=>f.classList.remove('expanding'),700); }
           return;
         }
         diaryTagFilter=(diaryTagFilter===k?'all':k);
-        diaryTagFiltersOpen=false; renderDiaryList();
+        tagBox.classList.add('folding'); setTimeout(()=>{ diaryTagFiltersOpen=false; renderDiaryList(); },300);
       }));
     }
     const allFilters=[['all','날씨'],...DIARY_WEATHERS];
@@ -2694,12 +2696,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     filters.querySelectorAll('[data-diary-filter]').forEach(b=>b.addEventListener('click',()=>{
       const k=b.dataset.diaryFilter;
       if(k==='all'){
-        if(diaryFiltersOpen){ diaryFiltersOpen=false; renderDiaryList(); }
+        if(diaryFiltersOpen){ filters.classList.add('folding'); setTimeout(()=>{ diaryFiltersOpen=false; renderDiaryList(); },300); }
         else { diaryFiltersOpen=true; renderDiaryList(); const f=$('diaryFilters'); f.classList.add('expanding'); setTimeout(()=>f.classList.remove('expanding'),700); }
         return;
       }
       diaryFilter=(diaryFilter===k?'all':k);
-      diaryFiltersOpen=false; renderDiaryList();
+      filters.classList.add('folding'); setTimeout(()=>{ diaryFiltersOpen=false; renderDiaryList(); },300);
     }));
     if(!diaryCalView){ const d0=parseKey(selectedKey); diaryCalView=new Date(d0.getFullYear(),d0.getMonth(),1); }
     $('diaryCalTitle').textContent=`${diaryCalView.getFullYear()}년 ${diaryCalView.getMonth()+1}월`;
