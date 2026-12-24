@@ -2303,7 +2303,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     </div>
     <label for="fieldTitle">제목</label>
     <input id="fieldTitle" type="text" maxlength="80" placeholder="예: 배달 수입, 월세, 정비" required>
-    <label for="fieldContent">내용</label>
+    <label for="fieldContent" style="display:flex;justify-content:space-between;align-items:center">내용 <button type="button" class="btn" id="memoBulletBtn" style="padding:4px 12px">• 목록</button></label>
     <textarea id="fieldContent" placeholder="자세한 내용을 적어주세요"></textarea>
     <div class="grid2">
       <div>
@@ -3956,6 +3956,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     ta.focus({preventScroll:true}); ta.setSelectionRange(start+wrap[0].length,start+wrap[0].length+sel.length);
     $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview();
   }));
+  $('memoBulletBtn')?.addEventListener('click',()=>{
+    const ta=$('fieldContent'); if(!ta) return;
+    const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
+    const lineStart=ta.value.lastIndexOf('\n',start-1)+1;
+    const lines=(ta.value.slice(lineStart,end)||'').split('\n');
+    const allBulleted=lines.every(l=>!l.trim()||l.startsWith('• '));
+    const next=lines.map(l=>!l.trim()?l:(allBulleted?l.replace(/^• /,''):'• '+l)).join('\n');
+    ta.value=ta.value.slice(0,lineStart)+next+ta.value.slice(end);
+    ta.focus({preventScroll:true}); ta.setSelectionRange(lineStart,lineStart+next.length);
+  });
   $('diaryFontSel').addEventListener('change',e=>{ diaryFontSel=e.target.value; applyDiaryFont(); renderDiaryPreview(); $('diaryStatus').textContent='저장 안 됨'; });
   let spellCheckOn = localStorage.getItem('dohwa-note-spellcheck') !== 'off';
   function applySpellcheck(){ document.querySelectorAll('textarea,input').forEach(el=>{ if(el.tagName==='TEXTAREA'||!el.type||el.type==='text'){ el.setAttribute('spellcheck',spellCheckOn?'true':'false'); el.setAttribute('lang','ko'); } }); const tg=$('spellCheckToggle'); if(tg) tg.checked=spellCheckOn; }
