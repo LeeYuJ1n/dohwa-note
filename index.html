@@ -2372,6 +2372,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     </div>
     <p class="hint">종료일을 비워두면 계속 반복돼요. 반복 메모를 수정·삭제하면 전체 반복 일정에 적용돼요.</p>
     <label class="check"><input id="fieldDone" type="checkbox"> 완료</label>
+    <label class="check"><input id="fieldRepeatContent" type="checkbox" checked> 내용도 반복</label>
     <div class="form-actions">
       <button class="btn" id="cancelBtn" type="button">취소</button>
       <button class="primary" type="submit">저장</button>
@@ -3321,7 +3322,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <input type="checkbox" data-action="done" data-id="${m.id}" ${done?'checked':''} aria-label="완료 여부">
           <div class="memo-title">${escapeHtml(m.title)}</div>
         </div>
-        ${m.content?`<div class="memo-content">${escapeHtml(m.content)}</div>`:''}
+        ${(m.content && !(m.repeatContent===false && selectedKey!==m.date))?`<div class="memo-content">${escapeHtml(m.content)}</div>`:''}
         <div class="meta">
           ${Number(m.income)?`<span class="chip income">수입${m.incomeCategory ? ` · ${escapeHtml(m.incomeCategory)}` : ''} ${money(m.income)}</span>`:''}
           ${Number(m.expense)?`<span class="chip expense">지출${m.expenseCategory ? ` · ${escapeHtml(m.expenseCategory)}` : ''} ${money(m.expense)}</span>`:''}
@@ -3377,7 +3378,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const weekdays = ['일','월','화','수','목','금','토'];
     $('detailDate').textContent = `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${weekdays[d.getDay()]})`;
     $('detailTitle').textContent = memo.title;
-    $('detailContent').textContent = memo.content || '내용이 없어요.';
+    $('detailContent').textContent = (memo.repeatContent===false && key!==memo.date) ? '내용이 없어요.' : (memo.content || '내용이 없어요.');
     $('detailIncome').textContent = money(memo.income);
     $('detailExpense').textContent = money(memo.expense);
     $('detailRepeat').textContent = repeatLabels[memo.repeat] || '반복 없음';
@@ -3803,6 +3804,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('fieldRepeatEnd').value = memo?.repeatEnd || '';
   updateRepeatEndText();
     $('fieldDone').checked = memo ? isDone(memo, editingOccurrenceKey) : false;
+    $('fieldRepeatContent').checked = memo ? memo.repeatContent !== false : true;
     $('memoDialog').showModal();
     $('memoDialog').focus({preventScroll:true});
   }
@@ -3871,6 +3873,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       repeat,
       repeatEnd: (repeat === 'none' || repeat === 'dates') ? '' : $('fieldRepeatEnd').value,
       repeatDates: repeat === 'dates' ? [...fieldRepeatDates] : [],
+      repeatContent: repeat === 'none' ? true : $('fieldRepeatContent').checked,
       done: repeat === 'none' ? doneChecked : false,
       completedDates: existing?.completedDates || []
     };
