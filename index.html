@@ -1973,6 +1973,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
             <span></span>
           </label>
         </div>
+        <div id="diaryTemplateEditor">
         <div class="diary-format" style="margin-top:10px">
           <button type="button" data-tpl-fmt="bold"><b>굵게</b></button>
           <button type="button" data-tpl-fmt="italic"><i>기울기</i></button>
@@ -1988,6 +1989,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <textarea id="diaryTemplateInput" rows="6" style="width:100%;box-sizing:border-box"></textarea>
         <div class="diary-preview" id="diaryTemplatePreview"></div>
         <button class="btn" id="diaryTemplateSave" type="button" style="margin-top:8px">양식 저장</button>
+        </div>
         <div class="notice-status" id="diaryTemplateStatus"></div>
       </div>
       </div>
@@ -4057,11 +4059,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   if(diaryTemplateInput) diaryTemplateInput.value=diaryTemplate;
   const diaryTemplateToggle=$('diaryTemplateToggle');
   if(diaryTemplateToggle) diaryTemplateToggle.checked=diaryTemplateOn;
+  function applyDiaryTemplateEditor(){ const ed=$('diaryTemplateEditor'); if(ed) ed.hidden=!diaryTemplateOn; }
+  applyDiaryTemplateEditor();
   diaryTemplateToggle?.addEventListener('change',()=>{
     diaryTemplateOn=diaryTemplateToggle.checked;
     localStorage.setItem('dohwa-note-diary-template-on',diaryTemplateOn?'on':'off');
     markSettingChanged('diaryTemplateOn');
-    $('diaryTemplateStatus').textContent=diaryTemplateOn?'다이어리 양식을 켰어요.':'다이어리 양식을 껐어요.'; renderDiaryDateRow();
+    $('diaryTemplateStatus').textContent=diaryTemplateOn?'다이어리 양식을 켰어요.':'다이어리 양식을 껐어요.'; applyDiaryTemplateEditor(); renderDiaryDateRow();
   });
   function renderDiaryTemplatePreview(){ const pv=$('diaryTemplatePreview'); if(pv&&diaryTemplateInput) pv.innerHTML=formatNoticeText(diaryTemplateInput.value); }
   function renderDiaryTemplateIcons(){
@@ -7353,7 +7357,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-setting-memoTemplate-updated-at', String(mergedSettings.memoTemplateUpdatedAt||0));
       if(typeof mergedSettings.diaryTemplate==='string' && mergedSettings.diaryTemplate!==diaryTemplate && !(mergedSettings.diaryTemplate.trim()==='[ 다이어리 양식 ]\n• 내용 :'||mergedSettings.diaryTemplate.trim()==='[ 다이어리 양식 ] • 내용 :')){ diaryTemplate=mergedSettings.diaryTemplate; localStorage.setItem('dohwa-note-diary-template',diaryTemplate); if(diaryTemplateInput) diaryTemplateInput.value=diaryTemplate; }
       localStorage.setItem('dohwa-note-setting-diaryTemplate-updated-at', String(mergedSettings.diaryTemplateUpdatedAt||0));
-      if(typeof mergedSettings.diaryTemplateOn==='boolean' && mergedSettings.diaryTemplateOn!==diaryTemplateOn){ diaryTemplateOn=mergedSettings.diaryTemplateOn; localStorage.setItem('dohwa-note-diary-template-on',diaryTemplateOn?'on':'off'); if(diaryTemplateToggle) diaryTemplateToggle.checked=diaryTemplateOn; }
+      if(typeof mergedSettings.diaryTemplateOn==='boolean' && mergedSettings.diaryTemplateOn!==diaryTemplateOn){ diaryTemplateOn=mergedSettings.diaryTemplateOn; localStorage.setItem('dohwa-note-diary-template-on',diaryTemplateOn?'on':'off'); if(diaryTemplateToggle) diaryTemplateToggle.checked=diaryTemplateOn; if(typeof applyDiaryTemplateEditor==='function') applyDiaryTemplateEditor(); }
       localStorage.setItem('dohwa-note-setting-diaryTemplateOn-updated-at', String(mergedSettings.diaryTemplateOnUpdatedAt||0));
       if(Array.isArray(mergedSettings.diaryIcons) && JSON.stringify(mergedSettings.diaryIcons)!==JSON.stringify(diaryIcons)){ diaryIcons=mergedSettings.diaryIcons; localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); renderDiaryIcons(); }
       localStorage.setItem('dohwa-note-setting-diaryIcons-updated-at', String(mergedSettings.diaryIconsUpdatedAt||0));
