@@ -3607,9 +3607,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   });
   function clearDiaryEditor(){
     diaryCleared=true; diaryEditId=null; diaryEditingKey=null; diaryNoDate=false; diaryTargetKey=selectedKey; diaryShownKey='';
-    $('diaryText').value=diaryTemplateText(); diaryWeatherSel='sunny'; diaryFontSel='default';
+    $('diaryText').value=''; diaryWeatherSel='sunny'; diaryFontSel='default';
     applyDiaryFont(); renderDiaryWeather(); renderDiaryPreview(); renderDiaryDateRow();
-    $('diaryStatus').textContent='저장됨';
+    $('diaryStatus').textContent='';
   }
   $('diarySave').addEventListener('click',()=>{
     const text=$('diaryText').value;
