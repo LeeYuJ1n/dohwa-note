@@ -2503,6 +2503,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <button class="btn" type="button" data-nfmt="divider">구분선</button>
         <button class="btn" type="button" data-nfmt="bullet">• 목록</button>
       </div>
+      <div class="diary-icons" id="noticeColorFavs"></div>
       <textarea id="noticeContentInput" placeholder="내용 (글자를 선택하고 위 버튼을 누르면 서식이 적용돼요)"></textarea>
       <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
       <div class="notice-status" id="noticeStatus"></div>
@@ -2579,23 +2580,25 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let diaryColorFavsEditing=false;
   function saveDiaryColorFavs(){ localStorage.setItem('dohwa-note-diary-color-favs',JSON.stringify(diaryColorFavs)); if(typeof markSettingChanged==='function') markSettingChanged('diaryColorFavs'); renderDiaryColorFavs(); }
   function renderDiaryColorFavs(){
-    const box=$('diaryColorFavs'); if(!box) return;
-    box.innerHTML='<span class="diary-icons-label">🎨 색상</span>'
-      +diaryColorFavs.map((c,i)=>`<button type="button" class="diary-color-swatch" data-color-fav="${i}" style="background:${c}" title="${diaryColorFavsEditing?'눌러서 삭제':c}"></button>`).join('')
-      +`<button type="button" class="diary-icon-tool" id="diaryColorFavAdd">＋ 추가</button>`
-      +`<button type="button" class="diary-icon-tool" id="diaryColorFavEdit">${diaryColorFavsEditing?'완료':'삭제'}</button>`;
-    box.querySelectorAll('[data-color-fav]').forEach(b=>b.addEventListener('click',()=>{
-      const i=Number(b.dataset.colorFav);
-      if(diaryColorFavsEditing){ diaryColorFavs.splice(i,1); saveDiaryColorFavs(); return; }
-      $('diaryColorInput').value=diaryColorFavs[i];
-      document.querySelector('[data-diary-fmt="color"]')?.click();
-    }));
-    $('diaryColorFavAdd').addEventListener('click',()=>{
-      const c=$('diaryColorInput').value;
-      if(!diaryColorFavs.includes(c)) diaryColorFavs.push(c);
-      saveDiaryColorFavs();
+    [['diaryColorFavs','diaryColorInput','[data-diary-fmt="color"]'],['noticeColorFavs','noticeColorInput','[data-nfmt="color"]']].forEach(([boxId,inputId,applySel])=>{
+      const box=$(boxId); if(!box) return;
+      box.innerHTML='<span class="diary-icons-label">🎨 색상</span>'
+        +diaryColorFavs.map((c,i)=>`<button type="button" class="diary-color-swatch" data-color-fav="${i}" style="background:${c}" title="${diaryColorFavsEditing?'눌러서 삭제':c}"></button>`).join('')
+        +`<button type="button" class="diary-icon-tool" data-color-fav-add>＋ 추가</button>`
+        +`<button type="button" class="diary-icon-tool" data-color-fav-edit>${diaryColorFavsEditing?'완료':'삭제'}</button>`;
+      box.querySelectorAll('[data-color-fav]').forEach(b=>b.addEventListener('click',()=>{
+        const i=Number(b.dataset.colorFav);
+        if(diaryColorFavsEditing){ diaryColorFavs.splice(i,1); saveDiaryColorFavs(); return; }
+        $(inputId).value=diaryColorFavs[i];
+        document.querySelector(applySel)?.click();
+      }));
+      box.querySelector('[data-color-fav-add]').addEventListener('click',()=>{
+        const c=$(inputId).value;
+        if(!diaryColorFavs.includes(c)) diaryColorFavs.push(c);
+        saveDiaryColorFavs();
+      });
+      box.querySelector('[data-color-fav-edit]').addEventListener('click',()=>{ diaryColorFavsEditing=!diaryColorFavsEditing; renderDiaryColorFavs(); });
     });
-    $('diaryColorFavEdit').addEventListener('click',()=>{ diaryColorFavsEditing=!diaryColorFavsEditing; renderDiaryColorFavs(); });
   }
   function saveDiaryIcons(){ localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); if(typeof markSettingChanged==='function') markSettingChanged('diaryIcons'); renderDiaryIcons(); if(typeof renderDiaryTemplateIcons==='function') renderDiaryTemplateIcons(); }
   function renderDiaryIcons(){
@@ -3889,6 +3892,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     applyDiaryFont(); renderDiaryWeather(); renderDiaryPreview(); renderDiaryDateRow();
     $('diaryStatus').textContent='';
   }
+  renderDiaryColorFavs();
   function openDiaryEditor(){ const d=$('diaryEditDialog'); if(!d.open) d.showModal(); renderDiaryDateRow(); renderDiaryPreview(); renderDiaryColorFavs(); }
   function closeDiaryEditor(){ $('diaryEditDialog').close(); if(diaryFromList){ diaryFromList=false; renderDiaryList(); const d=$('diaryDialog'); if(!d.open) d.showModal(); } }
   $('diaryAddBtn')?.addEventListener('click',()=>{ diaryFromList=false; diaryTargetKey=selectedKey; openDiaryEditor(); });
