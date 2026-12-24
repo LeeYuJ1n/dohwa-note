@@ -4947,8 +4947,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         if(d.x-d.r*2.6>w){d.x=-d.r*2.6;d.y=Math.random()*h;d.sprite=null;}
         const cy=d.y+Math.sin(d.sway)*3;
         if(!d.sprite) d.sprite=makeCloudSprite(d.r);
-        weatherCtx.globalAlpha=dark?0.5:0.92;
+        weatherCtx.globalAlpha=dark?0.85:0.92;
+        if(dark) weatherCtx.filter='brightness(0.42) saturate(0.7)';
         weatherCtx.drawImage(d.sprite,d.x-d.sprite.width/2,cy-d.sprite.height/2);
+        weatherCtx.filter='none';
         weatherCtx.globalAlpha=1;
         continue;
       }
