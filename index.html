@@ -1733,6 +1733,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}
   .diary-dialog-head h3{margin:0}
   .diary-filters{display:flex;gap:6px;flex-wrap:wrap;padding:4px 18px 12px}
+  .diary-filters.expanding button:not(:first-child){animation:diaryFilterIn .35s ease both}
+  .diary-filters.expanding button:nth-child(2){animation-delay:.02s}.diary-filters.expanding button:nth-child(3){animation-delay:.05s}.diary-filters.expanding button:nth-child(4){animation-delay:.08s}.diary-filters.expanding button:nth-child(5){animation-delay:.11s}.diary-filters.expanding button:nth-child(6){animation-delay:.14s}.diary-filters.expanding button:nth-child(7){animation-delay:.17s}.diary-filters.expanding button:nth-child(8){animation-delay:.2s}.diary-filters.expanding button:nth-child(9){animation-delay:.23s}
+  @keyframes diaryFilterIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
   .diary-cal-head{display:flex;align-items:center;justify-content:space-between;padding:0 18px 8px}
   .diary-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 18px 14px}
   .diary-cal .dow{text-align:center;font-size:12px;opacity:.6;padding:2px 0}
@@ -2678,7 +2681,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         const k=b.dataset.diaryTagFilter;
         if(k==='all'){
           if(diaryTagFiltersOpen){ diaryTagFiltersOpen=false; renderDiaryList(); }
-          else { diaryTagFiltersOpen=true; renderDiaryList(); }
+          else { diaryTagFiltersOpen=true; renderDiaryList(); const f=$('diaryTagFilters'); f.classList.add('expanding'); setTimeout(()=>f.classList.remove('expanding'),700); }
           return;
         }
         diaryTagFilter=(diaryTagFilter===k?'all':k);
@@ -2692,7 +2695,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const k=b.dataset.diaryFilter;
       if(k==='all'){
         if(diaryFiltersOpen){ diaryFiltersOpen=false; renderDiaryList(); }
-        else { diaryFiltersOpen=true; renderDiaryList(); }
+        else { diaryFiltersOpen=true; renderDiaryList(); const f=$('diaryFilters'); f.classList.add('expanding'); setTimeout(()=>f.classList.remove('expanding'),700); }
         return;
       }
       diaryFilter=(diaryFilter===k?'all':k);
