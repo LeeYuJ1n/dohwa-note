@@ -4827,19 +4827,27 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if(kind!==weatherKind){ weatherKind=kind; lightningNext=0; lightningUntil=0; weatherMakeDrops(weatherW||300,weatherH||80); }
   }
   function makeCloudSprite(r){
-    const W=Math.ceil(r*4.6), H=Math.ceil(r*2.6);
+    const wide=3.4+Math.random()*2.6;
+    const tall=1.7+Math.random()*1.6;
+    const W=Math.ceil(r*wide), H=Math.ceil(r*tall);
     const c=document.createElement('canvas'); c.width=W; c.height=H;
     const g=c.getContext('2d');
     const puffs=[];
-    const n=30;
+    const n=18+Math.floor(Math.random()*26);
+    const peak=0.25+Math.random()*0.5;
+    const bumps=1+Math.floor(Math.random()*3);
+    const bumpCenters=Array.from({length:bumps},()=>0.15+Math.random()*0.7);
     for(let i=0;i<n;i++){
-      const t=i/(n-1);
-      const dome=Math.sin(t*Math.PI);
-      const px=W*(0.14+0.72*t)+(Math.random()-0.5)*r*0.35;
-      const py=H*(0.62-0.34*dome)+(Math.random()-0.5)*r*0.22;
-      const pr=r*(0.34+0.42*dome)*(0.75+Math.random()*0.5);
+      const t=Math.random();
+      let dome=0;
+      for(const bc of bumpCenters) dome=Math.max(dome,Math.exp(-Math.pow((t-bc)/0.22,2)));
+      dome*=0.55+0.45*Math.exp(-Math.pow((t-peak)/0.45,2));
+      const px=W*(0.1+0.8*t)+(Math.random()-0.5)*r*0.5;
+      const py=H*(0.66-0.42*dome)+(Math.random()-0.5)*r*0.3;
+      const pr=r*(0.26+0.55*dome)*(0.6+Math.random()*0.8);
       puffs.push([px,py,pr]);
     }
+    puffs.sort((a,b)=>a[1]-b[1]);
     // bottom shadow layer
     for(const [px,py,pr] of puffs){
       const grad=g.createRadialGradient(px,py+pr*0.35,pr*0.1,px,py+pr*0.35,pr);
