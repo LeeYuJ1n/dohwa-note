@@ -3094,7 +3094,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <div class="repeat-main">
           <div class="repeat-title">${escapeHtml(memo.title)}</div>
           <div class="repeat-meta">
-            <span class="chip">${memo.repeat==='dates'?('반복 '+[...new Set([memo.date,...(memo.repeatDates||[])])].sort().map(k=>{const d=parseKey(k);return (d.getMonth()+1)+'.'+d.getDate();}).slice(0,4).join(', ')+([...new Set([memo.date,...(memo.repeatDates||[])])].length>4?' 외 '+([...new Set([memo.date,...(memo.repeatDates||[])])].length-4)+'개':'')):((!memo.repeat||memo.repeat==='none')?'반복 X':repeatLabels[memo.repeat])}</span>
+            <span class="chip">${memo.repeat==='dates'?(''+[...new Set([memo.date,...(memo.repeatDates||[])])].sort().map(k=>{const d=parseKey(k);return (d.getMonth()+1)+'.'+d.getDate();}).slice(0,4).join(', ')+([...new Set([memo.date,...(memo.repeatDates||[])])].length>4?' 외 '+([...new Set([memo.date,...(memo.repeatDates||[])])].length-4)+'개':'')):((!memo.repeat||memo.repeat==='none')?'반복 X':repeatLabels[memo.repeat])}</span>
             ${Number(memo.income)?`<span class="chip income">수입${memo.incomeCategory ? ` · ${escapeHtml(memo.incomeCategory)}` : ''} ${money(memo.income)}</span>`:''}
             ${Number(memo.expense)?`<span class="chip expense">지출${memo.expenseCategory ? ` · ${escapeHtml(memo.expenseCategory)}` : ''} ${money(memo.expense)}</span>`:''}
             <span class="chip">${next ? (done?'완료':'미완료') : '종료됨'}</span>
