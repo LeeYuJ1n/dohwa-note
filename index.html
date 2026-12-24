@@ -1951,9 +1951,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 
   <div class="toolbar" id="calendarToolbar">
     <div class="month-nav">
-      <button class="btn" id="prevMonth" aria-label="이전 달">‹</button>
       <button class="month-title" id="monthTitle" type="button" title="날짜 선택 달력 열기"></button>
-      <button class="btn" id="nextMonth" aria-label="다음 달">›</button>
     </div>
     <div class="toolbar-actions">
       <button class="btn" id="diaryListBtn">📔 다이어리</button>
@@ -3401,6 +3399,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="user-summary-card"><span class="us-icon" style="background:rgba(47,158,68,.15)">✅</span><small>완료한 메모</small><strong>${donePct}%</strong><div class="us-bar"><i style="width:${donePct}%"></i></div><div class="dash-sub">${doneCount} / ${alive.length}개 완료</div></div>
       <div class="user-summary-card"><span class="us-icon" style="background:rgba(22,119,255,.14)">🔗</span><small>동기화</small><strong>${syncOn?'연결됨':'미연결'}</strong><div class="dash-sub">${syncOn?'PC·휴대폰 동기화 중':'설정에서 연결할 수 있어요'}</div></div>`;
   }
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea,select,[contenteditable]')) return;
+    if(document.querySelector('dialog[open]')) return;
+    if(e.key==='ArrowLeft'){ view=addMonths(view,-1); render(); animateCalendarMonth('prev'); }
+    if(e.key==='ArrowRight'){ view=addMonths(view,1); render(); animateCalendarMonth('next'); }
+  });
   $('compareMonthInput')?.addEventListener('change',e=>{
     if(e.target.value) localStorage.setItem('dohwa-note-compare-month',e.target.value);
     render();
@@ -4264,8 +4268,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     void calendar.offsetWidth;
     calendar.classList.add(direction === 'next' ? 'calendar-slide-next' : 'calendar-slide-prev');
   }
-  $('prevMonth').addEventListener('click', () => { view = addMonths(view,-1); render(); animateCalendarMonth('prev'); });
-  $('nextMonth').addEventListener('click', () => { view = addMonths(view,1); render(); animateCalendarMonth('next'); });
   let calendarTouchStart = null;
   function resetCalendarDrag(animate = true){
     const calendar = $('calendar');
