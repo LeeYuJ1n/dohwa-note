@@ -27,9 +27,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 <link rel="preconnect" href="https://api.github.com" crossorigin>
 <link rel="preload" as="image" href="logo.svg?v=transparent-20261217">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="logo.svg" type="image/png">
-<link rel="apple-touch-icon" href="logo.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="logo.png?v=20261224" type="image/png" sizes="512x512">
+<link rel="shortcut icon" href="logo.png?v=20261224" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png?v=20261224">
 <title>도화가 NOTE</title>
 <meta name="description" content="달력으로 보는 개인 메모, 수입과 지출 기록">
 <style>
@@ -1714,6 +1714,20 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-item-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
   .diary-item-body{margin:0;white-space:pre-wrap;line-height:1.55;opacity:.85;word-break:break-word}
   #diaryText{width:100%;box-sizing:border-box;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:12px;padding:10px 12px;font:inherit;line-height:1.6;background:transparent;color:inherit;resize:vertical;min-height:120px}
+  .diary-box{padding-top:12px}
+  .diary-date-row{flex-wrap:nowrap;gap:5px;margin-bottom:6px;font-size:12px}
+  .diary-date-row>span{white-space:nowrap;opacity:.75;font-weight:700}
+  .diary-date-row input[type=date]{flex:1;min-width:0;height:32px;padding:4px 8px;font-size:12px;border-radius:999px}
+  .diary-date-row button{height:32px;padding:4px 10px;font-size:12px;white-space:nowrap}
+  .diary-weather{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:6px}
+  .diary-weather button{height:32px;padding:4px 2px;font-size:11.5px;white-space:nowrap;overflow:hidden}
+  .diary-format{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px;margin-bottom:6px}
+  .diary-format::-webkit-scrollbar{display:none}
+  .diary-format button,.diary-format select{height:30px;padding:4px 9px;font-size:12px;white-space:nowrap;border-radius:999px}
+  .diary-format input[type=color]{flex:0 0 auto;width:32px;height:30px;border-radius:999px;padding:3px}
+  .diary-format select{max-width:96px}
+  #diaryText{min-height:110px;border-radius:14px}
+  .diary-preview{border-radius:14px}
   html .memo-title-chip.cont-next-week{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important;position:relative;z-index:2}
   html .memo-title-chip.cont-prev-week{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important;position:relative;z-index:2}
   @media(min-width:641px){
