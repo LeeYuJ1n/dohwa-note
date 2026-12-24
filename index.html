@@ -11,6 +11,13 @@
     <div class="diary-cal" id="diaryCal"></div>
     <div class="diary-list" id="diaryList"></div>
   </dialog>
+<dialog id="diaryCopyDialog">
+  <div class="diary-dialog-head"><h3>다이어리 복사</h3><button class="btn" id="diaryCopyClose">닫기</button></div>
+  <p class="diary-copy-guide">같은 내용을 등록할 날짜를 여러 개 고르세요.</p>
+  <div class="diary-cal-head"><button class="btn" id="diaryCopyPrev">‹</button><b id="diaryCopyTitle"></b><button class="btn" id="diaryCopyNext">›</button></div>
+  <div class="diary-cal" id="diaryCopyCal"></div>
+  <div class="diary-copy-foot"><span id="diaryCopyCount"></span><button class="btn" id="diaryCopyCancel">취소</button><button class="btn primary" id="diaryCopyApply">등록</button></div>
+</dialog>
 <script>
 window.seasonalThemeWindow=function(theme,now=new Date()){
   const y=now.getFullYear();
@@ -1728,6 +1735,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-format select{max-width:96px}
   #diaryText{min-height:110px;border-radius:14px}
   .diary-preview{border-radius:14px}
+  .diary-copy-guide{margin:0;padding:0 18px 10px;font-size:13px;opacity:.75}
+  .diary-copy-foot{display:flex;align-items:center;gap:8px;padding:0 18px 18px}
+  .diary-copy-foot span{flex:1;font-size:13px;font-weight:700}
+  #diaryCopyCal .diary-cal-day{min-height:44px;text-align:center;font-size:14px}
+  #diaryCopyCal .diary-cal-day.sel{background:#7c5dfa;color:#fff;border-color:#7c5dfa;font-weight:900}
   html .memo-title-chip.cont-next-week{margin-right:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-right-radius:0;border-bottom-right-radius:0;border-right:0!important;position:relative;z-index:2}
   html .memo-title-chip.cont-prev-week{margin-left:-5px;width:calc(100% + 5px);max-width:calc(100% + 5px);border-top-left-radius:0;border-bottom-left-radius:0;border-left:0!important;color:transparent!important;text-shadow:none!important;position:relative;z-index:2}
   @media(min-width:641px){
@@ -2481,6 +2493,25 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     box.innerHTML=DIARY_WEATHERS.map(([k,label])=>`<button type="button" data-diary-weather="${k}" class="${diaryWeatherSel===k?'on':''}">${label}</button>`).join('');
     box.querySelectorAll('[data-diary-weather]').forEach(b=>b.addEventListener('click',()=>{diaryWeatherSel=b.dataset.diaryWeather;renderDiaryWeather();$('diaryStatus').textContent='저장 안 됨';}));
   }
+  let diaryCopySource=null, diaryCopyDates=new Set(), diaryCopyView=new Date();
+  function renderDiaryCopyCal(){
+    const y=diaryCopyView.getFullYear(), m=diaryCopyView.getMonth();
+    $('diaryCopyTitle').textContent=y+'년 '+(m+1)+'월';
+    const first=new Date(y,m,1), start=new Date(y,m,1-first.getDay());
+    let html=['일','월','화','수','목','금','토'].map(d=>`<span class="dow">${d}</span>`).join('');
+    for(let i=0;i<42;i++){
+      const date=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i), k=toKey(date);
+      const has=diaries[k]&&diaries[k].text&&diaries[k].text.trim();
+      html+=`<button type="button" class="diary-cal-day ${date.getMonth()!==m?'other':''} ${diaryCopyDates.has(k)?'sel':''}" data-diary-copy-date="${k}">${date.getDate()}${has?'<span class="wx">📔</span>':''}</button>`;
+    }
+    $('diaryCopyCal').innerHTML=html;
+    $('diaryCopyCal').querySelectorAll('[data-diary-copy-date]').forEach(b=>b.addEventListener('click',()=>{
+      const k=b.dataset.diaryCopyDate;
+      diaryCopyDates.has(k)?diaryCopyDates.delete(k):diaryCopyDates.add(k);
+      renderDiaryCopyCal();
+    }));
+    $('diaryCopyCount').textContent=diaryCopyDates.size?diaryCopyDates.size+'개 날짜 선택됨':'선택한 날짜 없음';
+  }
   function renderDiaryList(){
     const filters=$('diaryFilters'), list=$('diaryList'); if(!filters||!list) return;
     filters.innerHTML=[['all','전체'],...DIARY_WEATHERS].map(([k,label])=>`<button type="button" data-diary-filter="${k}" class="${diaryFilter===k?'on':''}">${label}</button>`).join('');
@@ -2503,8 +2534,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }));
     Object.values(diaries).forEach(v=>{ if(v&&v.font) loadDiaryFont(v.font); });
     const entries=Object.entries(diaries).filter(([k,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)&&(!diaryDateFilter||k===diaryDateFilter)).sort((a,b)=>{const an=a[0].startsWith('nodate-'),bn=b[0].startsWith('nodate-'); if(an!==bn) return an?1:-1; return an?(b[1].updatedAt||0)-(a[1].updatedAt||0):b[0].localeCompare(a[0]);});
-    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><span>${diaryDateFilter} 다이어리만 보는 중</span><button type="button" id="diaryDateFilterClear">전체 보기</button></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b><div class="diary-item-body" style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</div><div class="diary-item-actions"><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
+    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><span>${diaryDateFilter} 다이어리만 보는 중</span><button type="button" id="diaryDateFilterClear">전체 보기</button></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${k}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b><div class="diary-item-body" style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</div><div class="diary-item-actions"><button type="button" class="btn" data-diary-copy="${k}">복사</button><button type="button" class="btn" data-diary-edit="${k}">수정</button><button type="button" class="btn" data-diary-del="${k}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
     $('diaryDateFilterClear')?.addEventListener('click',()=>{ diaryDateFilter=null; renderDiaryList(); });
+    list.querySelectorAll('[data-diary-copy]').forEach(b=>b.addEventListener('click',()=>{
+      diaryCopySource=b.dataset.diaryCopy; diaryCopyDates=new Set();
+      const base=diaryCopySource.startsWith('nodate-')?new Date():parseKey(diaryCopySource);
+      diaryCopyView=new Date(base.getFullYear(),base.getMonth(),1);
+      renderDiaryCopyCal(); $('diaryCopyDialog').showModal();
+    }));
     list.querySelectorAll('[data-diary-edit]').forEach(b=>b.addEventListener('click',()=>{
       const k=b.dataset.diaryEdit;
       if(k.startsWith('nodate-')){
@@ -3663,6 +3700,21 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }));
   $('diaryFontSel').addEventListener('change',e=>{ diaryFontSel=e.target.value; applyDiaryFont(); renderDiaryPreview(); $('diaryStatus').textContent='저장 안 됨'; });
   $('diaryListBtn').addEventListener('click',()=>{ diaryDateFilter=null; renderDiaryList(); $('diaryDialog').showModal(); });
+  $('diaryCopyClose').addEventListener('click',()=>$('diaryCopyDialog').close());
+  $('diaryCopyCancel').addEventListener('click',()=>$('diaryCopyDialog').close());
+  $('diaryCopyPrev').addEventListener('click',()=>{ diaryCopyView=new Date(diaryCopyView.getFullYear(),diaryCopyView.getMonth()-1,1); renderDiaryCopyCal(); });
+  $('diaryCopyNext').addEventListener('click',()=>{ diaryCopyView=new Date(diaryCopyView.getFullYear(),diaryCopyView.getMonth()+1,1); renderDiaryCopyCal(); });
+  $('diaryCopyApply').addEventListener('click',()=>{
+    const src=diaries[diaryCopySource];
+    if(!src||!src.text||!src.text.trim()){ alert('복사할 다이어리가 없어요.'); return; }
+    if(!diaryCopyDates.size){ alert('등록할 날짜를 골라주세요.'); return; }
+    const targets=[...diaryCopyDates].filter(k=>k!==diaryCopySource);
+    const existing=targets.filter(k=>diaries[k]&&diaries[k].text&&diaries[k].text.trim()&&diaries[k].text!==src.text);
+    if(existing.length&&!confirm(existing.length+'개 날짜에 이미 다이어리가 있어요. 덮어쓸까요?')) return;
+    targets.forEach(k=>{ diaries[k]={text:src.text,weather:src.weather||'sunny',font:src.font||'default',updatedAt:Date.now()}; });
+    saveDiaries(); $('diaryCopyDialog').close(); renderDiaryList(); renderDiary();
+    alert(targets.length+'개 날짜에 등록했어요.');
+  });
   $('diaryDialogClose').addEventListener('click',()=>$('diaryDialog').close());
   $('diaryCalPrev').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()-1,1); renderDiaryList(); });
   $('diaryCalNext').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()+1,1); renderDiaryList(); });
