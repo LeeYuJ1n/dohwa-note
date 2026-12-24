@@ -2501,6 +2501,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <label class="notice-color-label">색상 <input id="noticeColorInput" type="color" value="#e03131"></label>
         <button class="btn" type="button" data-nfmt="color">색상 적용</button>
         <button class="btn" type="button" data-nfmt="divider">구분선</button>
+        <button class="btn" type="button" data-nfmt="bullet">• 목록</button>
       </div>
       <textarea id="noticeContentInput" placeholder="내용 (글자를 선택하고 위 버튼을 누르면 서식이 적용돼요)"></textarea>
       <button class="btn" id="noticeSubmit" type="button">공지 등록</button>
@@ -5065,6 +5066,17 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const ta=$('noticeContentInput'); if(!ta) return;
     const kind=btn.dataset.nfmt;
     if(kind==='divider'){ const pos=ta.selectionStart??ta.value.length; const ins=(pos>0&&ta.value[pos-1]!=='\n'?'\n':'')+'---'+(ta.value[pos]&&ta.value[pos]!=='\n'?'\n':''); ta.value=ta.value.slice(0,pos)+ins+ta.value.slice(pos); ta.focus({preventScroll:true}); ta.setSelectionRange(pos+ins.length,pos+ins.length); return; }
+    if(kind==='bullet'){
+      const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
+      const lineStart=ta.value.lastIndexOf('\n',start-1)+1;
+      const block=ta.value.slice(lineStart,end)||'';
+      const lines=block.split('\n');
+      const allBulleted=lines.every(l=>!l.trim()||l.startsWith('• '));
+      const next=lines.map(l=>!l.trim()?l:(allBulleted?l.replace(/^• /,''):'• '+l)).join('\n');
+      ta.value=ta.value.slice(0,lineStart)+next+ta.value.slice(end);
+      ta.focus({preventScroll:true}); ta.setSelectionRange(lineStart,lineStart+next.length);
+      return;
+    }
     const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
     const sel=ta.value.slice(start,end)||'텍스트';
     const wrap={bold:['**','**'],italic:['*','*'],underline:['__','__'],strike:['~~','~~'],big:['[size=big]','[/size]'],small:['[size=small]','[/size]'],color:[`[color=${$('noticeColorInput').value}]`,'[/color]']}[kind];
