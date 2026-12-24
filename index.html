@@ -1866,6 +1866,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   html.dark-mode .category-row.selected .name{color:#c4b0ff}
   html.dark-mode .category-row .mini{background:#26263a;color:#a5a5c0}
   html.dark-mode .category-head button{background:#2a2145;color:#c4b0ff}
+  .repeat-meta .dates-chip{border:0;font:inherit;cursor:pointer}
+  .repeat-meta .dates-chip.expanded{white-space:normal;text-align:left;line-height:1.5}
+  .repeat-meta:has(.dates-chip.expanded){flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -3094,7 +3097,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <div class="repeat-main">
           <div class="repeat-title">${escapeHtml(memo.title)}</div>
           <div class="repeat-meta">
-            <span class="chip">${memo.repeat==='dates'?(''+[...new Set([memo.date,...(memo.repeatDates||[])])].sort().map(k=>{const d=parseKey(k);return (d.getMonth()+1)+'.'+d.getDate();}).slice(0,4).join(', ')+([...new Set([memo.date,...(memo.repeatDates||[])])].length>4?' 외 '+([...new Set([memo.date,...(memo.repeatDates||[])])].length-4)+'개':'')):((!memo.repeat||memo.repeat==='none')?'반복 X':repeatLabels[memo.repeat])}</span>
+            ${memo.repeat==='dates'?(()=>{const ds=[...new Set([memo.date,...(memo.repeatDates||[])])].sort().map(k=>{const d=parseKey(k);return (d.getMonth()+1)+'.'+d.getDate();});return ds.length>2?`<button type="button" class="chip dates-chip" data-dates-all="${ds.join(', ')}" data-dates-range="${ds[0]} ~ ${ds[ds.length-1]}" title="눌러서 전체 날짜 보기">${ds[0]} ~ ${ds[ds.length-1]}</button>`:`<span class="chip">${ds.join(', ')}</span>`;})():`<span class="chip">${(!memo.repeat||memo.repeat==='none')?'반복 X':repeatLabels[memo.repeat]}</span>`}
             ${Number(memo.income)?`<span class="chip income">수입${memo.incomeCategory ? ` · ${escapeHtml(memo.incomeCategory)}` : ''} ${money(memo.income)}</span>`:''}
             ${Number(memo.expense)?`<span class="chip expense">지출${memo.expenseCategory ? ` · ${escapeHtml(memo.expenseCategory)}` : ''} ${money(memo.expense)}</span>`:''}
             <span class="chip">${next ? (done?'완료':'미완료') : '종료됨'}</span>
@@ -3117,6 +3120,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       list.querySelectorAll('.repeat-item').forEach(item => {
         item.addEventListener('click', event => {
           if (event.target.closest('.repeat-drag-handle')) return;
+          const datesChip=event.target.closest('.dates-chip');
+          if (datesChip){ const expanded=datesChip.classList.toggle('expanded'); datesChip.textContent=expanded?datesChip.dataset.datesAll:datesChip.dataset.datesRange; return; }
           if (Date.now() - reorderDragEndedAt < 250) return;
           const memo = memos.find(m => m.id === item.dataset.memoId);
           if (memo) openDetail(memo, item.dataset.date);
