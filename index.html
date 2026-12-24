@@ -1997,6 +1997,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <button class="btn" id="memoTemplateSave" type="button" style="margin-top:8px">양식 저장</button>
         <div class="notice-status" id="memoTemplateStatus"></div>
       </div>
+      <div class="setting-row">
+        <div>
+          <h3>맞춤법 검사</h3>
+          <p>틀린 글자에 빨간 밑줄이 생겨요.</p>
+        </div>
+        <label class="switch" aria-label="맞춤법 검사">
+          <input id="spellCheckToggle" type="checkbox">
+          <span></span>
+        </label>
+      </div>
       <div class="setting-row" style="display:block">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
           <div>
@@ -3899,9 +3909,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview();
   }));
   $('diaryFontSel').addEventListener('change',e=>{ diaryFontSel=e.target.value; applyDiaryFont(); renderDiaryPreview(); $('diaryStatus').textContent='저장 안 됨'; });
+  let spellCheckOn = localStorage.getItem('dohwa-note-spellcheck') !== 'off';
+  function applySpellcheck(){ document.querySelectorAll('textarea,input').forEach(el=>{ if(el.tagName==='TEXTAREA'||!el.type||el.type==='text'){ el.setAttribute('spellcheck',spellCheckOn?'true':'false'); el.setAttribute('lang','ko'); } }); const tg=$('spellCheckToggle'); if(tg) tg.checked=spellCheckOn; }
   (function enableSpellcheck(){
-    const apply=el=>{ if(el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&(!el.type||el.type==='text')))){ el.setAttribute('spellcheck','true'); el.setAttribute('lang','ko'); } };
+    const apply=el=>{ if(el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&(!el.type||el.type==='text')))){ el.setAttribute('spellcheck',spellCheckOn?'true':'false'); el.setAttribute('lang','ko'); } };
     document.querySelectorAll('textarea,input').forEach(apply);
+    applySpellcheck();
+    $('spellCheckToggle')?.addEventListener('change',e=>{ spellCheckOn=e.target.checked; localStorage.setItem('dohwa-note-spellcheck',spellCheckOn?'on':'off'); if(typeof markSettingChanged==='function') markSettingChanged('spellCheckOn'); applySpellcheck(); });
     new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1){ apply(n); n.querySelectorAll?.('textarea,input').forEach(apply); } }))).observe(document.body,{childList:true,subtree:true});
   })();
   $('diaryListBtn').addEventListener('click',()=>{ diaryDateFilter=null; diaryFiltersOpen=true; diaryTagFiltersOpen=true; renderDiaryList(); $('diaryDialog').showModal(); });
@@ -7395,6 +7409,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryTemplateUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryTemplate-updated-at')||0),
         diaryTemplateOn,
         diaryTemplateOnUpdatedAt:localSettingTime('diaryTemplateOn'),
+        spellCheckOn,
+        spellCheckOnUpdatedAt:localSettingTime('spellCheckOn'),
         diaryIcons,
         diaryIconsUpdatedAt:Number(localStorage.getItem('dohwa-note-setting-diaryIcons-updated-at')||0),
         diaryTagList,
@@ -7430,6 +7446,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         diaryTemplateUpdatedAt:Number(remoteSettings.diaryTemplateUpdatedAt || 0),
         diaryTemplateOn:typeof remoteSettings.diaryTemplateOn==='boolean'?remoteSettings.diaryTemplateOn:null,
         diaryTemplateOnUpdatedAt:Number(remoteSettings.diaryTemplateOnUpdatedAt || 0),
+        spellCheckOn:typeof remoteSettings.spellCheckOn==='boolean'?remoteSettings.spellCheckOn:null,
+        spellCheckOnUpdatedAt:Number(remoteSettings.spellCheckOnUpdatedAt || 0),
         diaryIcons:Array.isArray(remoteSettings.diaryIcons)?remoteSettings.diaryIcons.filter(x=>typeof x==='string'&&x):null,
         diaryIconsUpdatedAt:Number(remoteSettings.diaryIconsUpdatedAt || 0),
         diaryTagList:Array.isArray(remoteSettings.diaryTagList)?remoteSettings.diaryTagList.filter(x=>typeof x==='string'&&x):null,
@@ -7438,7 +7456,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       } : null;
       const mergedSettings = {...localSettings};
       if (normalizedRemoteSettings) {
-        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','diaryTemplate','diaryTemplateOn','diaryIcons','diaryTagList'].forEach(key => {
+        ['showLunar','currencyUnit','showMoneyColors','showWeatherFx','fontChoice','weatherRegion','showNmaxMenu','showNmaxTab','themeUnlock','nmaxPasswordHash','categories','memoTemplate','diaryTemplate','diaryTemplateOn','spellCheckOn','diaryIcons','diaryTagList'].forEach(key => {
           const timeKey = `${key}UpdatedAt`;
           if (normalizedRemoteSettings[key]!==null && normalizedRemoteSettings[key]!==undefined && normalizedRemoteSettings[timeKey] >= localSettings[timeKey]) {
             mergedSettings[key] = normalizedRemoteSettings[key];
@@ -7492,6 +7510,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       localStorage.setItem('dohwa-note-setting-diaryTemplate-updated-at', String(mergedSettings.diaryTemplateUpdatedAt||0));
       if(typeof mergedSettings.diaryTemplateOn==='boolean' && mergedSettings.diaryTemplateOn!==diaryTemplateOn){ diaryTemplateOn=mergedSettings.diaryTemplateOn; localStorage.setItem('dohwa-note-diary-template-on',diaryTemplateOn?'on':'off'); if(diaryTemplateToggle) diaryTemplateToggle.checked=diaryTemplateOn; if(typeof applyDiaryTemplateEditor==='function') applyDiaryTemplateEditor(); }
       localStorage.setItem('dohwa-note-setting-diaryTemplateOn-updated-at', String(mergedSettings.diaryTemplateOnUpdatedAt||0));
+      if(typeof mergedSettings.spellCheckOn==='boolean' && mergedSettings.spellCheckOn!==spellCheckOn){ spellCheckOn=mergedSettings.spellCheckOn; localStorage.setItem('dohwa-note-spellcheck',spellCheckOn?'on':'off'); applySpellcheck(); }
+      localStorage.setItem('dohwa-note-setting-spellCheckOn-updated-at', String(mergedSettings.spellCheckOnUpdatedAt||0));
       if(Array.isArray(mergedSettings.diaryIcons) && JSON.stringify(mergedSettings.diaryIcons)!==JSON.stringify(diaryIcons)){ diaryIcons=mergedSettings.diaryIcons; localStorage.setItem('dohwa-note-diary-icons',JSON.stringify(diaryIcons)); renderDiaryIcons(); }
       localStorage.setItem('dohwa-note-setting-diaryIcons-updated-at', String(mergedSettings.diaryIconsUpdatedAt||0));
       if(Array.isArray(mergedSettings.diaryTagList) && JSON.stringify(mergedSettings.diaryTagList)!==JSON.stringify(diaryTagList)){ diaryTagList=mergedSettings.diaryTagList; localStorage.setItem('dohwa-note-diary-tag-list',JSON.stringify(diaryTagList)); if(document.getElementById('diaryDialog')?.open) renderDiaryList(); }
