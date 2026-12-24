@@ -19,6 +19,7 @@
           <input type="color" id="diaryColorInput" value="#7c5dfa" aria-label="글자 색상">
           <button type="button" data-diary-fmt="color">색상 적용</button>
           <button type="button" data-diary-fmt="divider">구분선</button>
+          <button type="button" data-diary-fmt="bullet">• 목록</button>
           <select id="diaryFontSel" aria-label="다이어리 폰트">
             <option value="default">기본 폰트</option>
             <option value="pretendard">프리텐다드</option>
@@ -1813,7 +1814,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-preview{border:none;background:rgba(124,93,250,.06);border-radius:16px;padding:14px}
   body.dark-mode .diary-date-row,body.dark-mode .diary-weather,body.dark-mode .diary-format,body.dark-mode .diary-preview{background:rgba(255,255,255,.07)}
   body.dark-mode .diary-date-row input[type=date],body.dark-mode #diaryText{background:rgba(255,255,255,.06)}
-  .diary-format{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible;gap:4px}
+  .diary-format{display:grid;grid-template-columns:repeat(6,1fr);overflow:visible;gap:4px}
   .diary-format button,.diary-format select{width:100%;min-width:0;padding:4px 2px;font-size:12px;text-align:center}
   .diary-format input[type=color]{width:100%;min-width:0}
   .diary-format select{max-width:none}
@@ -2031,6 +2032,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           <input type="color" id="diaryTemplateColor" value="#7c5dfa" aria-label="양식 글자 색상">
           <button type="button" data-tpl-fmt="color">색상 적용</button>
           <button type="button" data-tpl-fmt="divider">구분선</button>
+          <button type="button" data-tpl-fmt="bullet">• 목록</button>
         </div>
         <div class="diary-icons" id="diaryTemplateIcons"></div>
         <textarea id="diaryTemplateInput" rows="6" style="width:100%;box-sizing:border-box"></textarea>
@@ -3930,6 +3932,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   document.querySelectorAll('[data-diary-fmt]').forEach(b=>b.addEventListener('click',()=>{
     const ta=$('diaryText'); const kind=b.dataset.diaryFmt;
     if(kind==='divider'){ const pos=ta.selectionStart??ta.value.length; const ins=(pos>0&&ta.value[pos-1]!=='\n'?'\n':'')+'---'+(ta.value[pos]&&ta.value[pos]!=='\n'?'\n':''); ta.value=ta.value.slice(0,pos)+ins+ta.value.slice(pos); ta.focus({preventScroll:true}); ta.setSelectionRange(pos+ins.length,pos+ins.length); $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview(); return; }
+    if(kind==='bullet'){
+      const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
+      const lineStart=ta.value.lastIndexOf('\n',start-1)+1;
+      const lines=(ta.value.slice(lineStart,end)||'').split('\n');
+      const allBulleted=lines.every(l=>!l.trim()||l.startsWith('• '));
+      const next=lines.map(l=>!l.trim()?l:(allBulleted?l.replace(/^• /,''):'• '+l)).join('\n');
+      ta.value=ta.value.slice(0,lineStart)+next+ta.value.slice(end);
+      ta.focus({preventScroll:true}); ta.setSelectionRange(lineStart,lineStart+next.length);
+      $('diaryStatus').textContent='저장 안 됨'; renderDiaryPreview(); return;
+    }
     const wrap={bold:['**','**'],italic:['*','*'],underline:['__','__'],strike:['~~','~~'],big:['[size=big]','[/size]'],small:['[size=small]','[/size]'],color:[`[color=${$('diaryColorInput').value}]`,'[/color]']}[kind];
     const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
     const sel=ta.value.slice(start,end)||'텍스트';
@@ -4253,6 +4265,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   document.querySelectorAll('[data-tpl-fmt]').forEach(b=>b.addEventListener('click',()=>{
     const ta=diaryTemplateInput; if(!ta) return; const kind=b.dataset.tplFmt;
     if(kind==='divider'){ const pos=ta.selectionStart??ta.value.length; const ins=(pos>0&&ta.value[pos-1]!=='\n'?'\n':'')+'---'+(ta.value[pos]&&ta.value[pos]!=='\n'?'\n':''); ta.value=ta.value.slice(0,pos)+ins+ta.value.slice(pos); ta.focus({preventScroll:true}); ta.setSelectionRange(pos+ins.length,pos+ins.length); renderDiaryTemplatePreview(); return; }
+    if(kind==='bullet'){
+      const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
+      const lineStart=ta.value.lastIndexOf('\n',start-1)+1;
+      const lines=(ta.value.slice(lineStart,end)||'').split('\n');
+      const allBulleted=lines.every(l=>!l.trim()||l.startsWith('• '));
+      const next=lines.map(l=>!l.trim()?l:(allBulleted?l.replace(/^• /,''):'• '+l)).join('\n');
+      ta.value=ta.value.slice(0,lineStart)+next+ta.value.slice(end);
+      ta.focus({preventScroll:true}); ta.setSelectionRange(lineStart,lineStart+next.length);
+      renderDiaryTemplatePreview(); return;
+    }
     const wrap={bold:['**','**'],italic:['*','*'],underline:['__','__'],strike:['~~','~~'],big:['[size=big]','[/size]'],small:['[size=small]','[/size]'],color:[`[color=${$('diaryTemplateColor').value}]`,'[/color]']}[kind];
     const start=ta.selectionStart??ta.value.length, end=ta.selectionEnd??ta.value.length;
     const sel=ta.value.slice(start,end)||'텍스트';
