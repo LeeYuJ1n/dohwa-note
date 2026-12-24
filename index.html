@@ -48,7 +48,7 @@
     <div class="diary-dialog-head"><h3>📔 다이어리</h3><button class="btn" id="diaryDialogClose">닫기</button></div>
     <div class="diary-filters" id="diaryFilters"></div>
     <div class="diary-filters" id="diaryTagFilters"></div>
-    <div class="diary-cal-head"><button class="btn" id="diaryCalPrev">‹</button><b id="diaryCalTitle"></b><button class="btn" id="diaryCalNext">›</button></div>
+    <div class="diary-cal-head"><button class="btn" id="diaryCalPrev">‹</button><b id="diaryCalTitle"></b><button class="btn" id="diaryCalNext">›</button><button class="btn" id="diaryCalToggle" type="button" style="margin-left:8px">달력 가리기</button></div>
     <div class="diary-cal" id="diaryCal"></div>
     <div class="diary-list" id="diaryList"></div>
   </dialog>
@@ -4178,6 +4178,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     alert(targets.length+'개 날짜에 등록했어요.');
   });
   $('diaryDialogClose').addEventListener('click',()=>$('diaryDialog').close());
+  let diaryCalOpen=true;
+  $('diaryCalToggle')?.addEventListener('click',()=>{
+    diaryCalOpen=!diaryCalOpen;
+    $('diaryCal').hidden=!diaryCalOpen;
+    $('diaryCalPrev').hidden=!diaryCalOpen;
+    $('diaryCalNext').hidden=!diaryCalOpen;
+    $('diaryCalToggle').textContent=diaryCalOpen?'달력 가리기':'달력 보이기';
+  });
   $('diaryCalPrev').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()-1,1); renderDiaryList(); });
   $('diaryCalNext').addEventListener('click',()=>{ diaryCalView=new Date(diaryCalView.getFullYear(),diaryCalView.getMonth()+1,1); renderDiaryList(); });
 
