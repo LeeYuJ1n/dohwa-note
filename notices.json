@@ -45,5 +45,6 @@
   ],
   "weatherForce": "auto",
   "maintenanceManual": false,
-  "savedAt": 1798105424673
+  "snowPile": true,
+  "savedAt": 1798126623957
 }
