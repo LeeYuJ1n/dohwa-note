@@ -1973,9 +1973,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-date-wrap input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
   .dates-chip{border:0;font:inherit;cursor:pointer}
   .dates-chip.expanded{white-space:normal;text-align:left;line-height:1.5}
+  #snowPile{display:none;position:fixed;left:0;right:0;bottom:0;height:64px;z-index:40;pointer-events:none;filter:drop-shadow(0 -3px 10px rgba(160,190,255,.45))}
+  #snowPile svg{width:100%;height:100%;display:block}
+  #snowPile .sp{position:absolute;bottom:16px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px rgba(190,220,255,.95);animation:snowSparkle 2.6s ease-in-out infinite}
+  @keyframes snowSparkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+  html.snow-pile:not(.christmas-mode):not(.halloween-mode):not(.bunny-mode):not(.cyber-mode):not(.vip-mode) #snowPile{display:block}
 </style>
 </head>
 <body>
+<div id="snowPile" aria-hidden="true"><svg viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0,90 L0,58 Q120,30 260,52 Q400,74 540,48 Q680,24 820,50 Q960,74 1100,46 Q1240,22 1360,48 Q1410,58 1440,52 L1440,90 Z" fill="rgba(255,255,255,.92)"/><path d="M0,90 L0,72 Q180,48 360,68 Q540,86 720,62 Q900,42 1080,66 Q1260,86 1440,64 L1440,90 Z" fill="#ffffff"/></svg><i class="sp" style="left:12%"></i><i class="sp" style="left:34%;animation-delay:.7s"></i><i class="sp" style="left:58%;animation-delay:1.3s"></i><i class="sp" style="left:79%;animation-delay:.4s"></i><i class="sp" style="left:92%;animation-delay:1.8s"></i></div>
 <main class="wrap">
   <header>
     <div class="brand">
@@ -2267,6 +2273,16 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         </div>
         <label class="switch" aria-label="점검 화면">
           <input id="maintenanceToggle" type="checkbox">
+          <span></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <h3>❄️ 눈 쌓인 효과</h3>
+          <p>켜면 밝은·어두운 테마에서 모든 방문자 화면 아래에 눈이 쌓여요. 끄면 바로 사라져요.</p>
+        </div>
+        <label class="switch" aria-label="눈 쌓인 효과">
+          <input id="snowPileToggle" type="checkbox">
           <span></span>
         </label>
       </div>
@@ -4859,6 +4875,15 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       try{ await saveNotices(cur=>({notices:cur,maintenanceManual:on})); try{localStorage.setItem('dohwa-note-maintenance-manual',on?'on':'off');}catch{} window.__checkMaintenance&&window.__checkMaintenance(); }
       catch(e){ event.target.checked=!on; alert(e.message||'저장하지 못했어요.'); }
     }); }
+  const snowToggle=$('snowPileToggle');
+  function applySnowPile(on){ document.documentElement.classList.toggle('snow-pile',!!on||new URLSearchParams(location.search).get('snowpile')==='1'); const t=$('snowPileToggle'); if(t) t.checked=!!on; }
+  window.__applySnowPile=applySnowPile;
+  applySnowPile(localStorage.getItem('dohwa-note-snow-pile')==='on');
+  if(snowToggle){ snowToggle.addEventListener('change', async event=>{
+      const on=event.target.checked;
+      try{ await saveNotices(cur=>({notices:cur,snowPile:on})); try{localStorage.setItem('dohwa-note-snow-pile',on?'on':'off');}catch{} applySnowPile(on); }
+      catch(e){ event.target.checked=!on; alert(e.message||'저장하지 못했어요.'); }
+    }); }
   const DEFAULT_NMAX_MENU_PASSWORD_HASH = '8f87edbf7e3fbfba22df722036c493b7b8f35321b7d147f22c4789a9d0a4cbc1';
   let nmaxPasswordHash = localStorage.getItem('dohwa-note-nmax-password-hash') || DEFAULT_NMAX_MENU_PASSWORD_HASH;
   let nmaxPasswordResetMode = false;
@@ -5680,6 +5705,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if(Array.isArray(list)){ notices=list.filter(n=>n&&n.title).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); let mqSeen=false; notices=notices.map(n=>n.marquee?(mqSeen?{...n,marquee:false}:(mqSeen=true,n)):n); renderNotices(); }
       if(data&&data.weatherForce&&data.weatherForce!==forcedWeather){ forcedWeather=data.weatherForce; weatherChoice=forcedWeather; applyWeatherChoice(); }
       if(data&&typeof data.maintenanceManual==='boolean'){ try{localStorage.setItem('dohwa-note-maintenance-manual',data.maintenanceManual?'on':'off');}catch{} const mt=$('maintenanceToggle'); if(mt) mt.checked=data.maintenanceManual; window.__checkMaintenance&&window.__checkMaintenance(); }
+      if(data&&typeof data.snowPile==='boolean'){ try{localStorage.setItem('dohwa-note-snow-pile',data.snowPile?'on':'off');}catch{} window.__applySnowPile&&window.__applySnowPile(data.snowPile); }
       return true;
     }catch{ return false; }
   }
@@ -5697,7 +5723,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     let res, applied;
     for(let attempt=0;attempt<4;attempt++){
       const cur=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json?ref=main',{headers,cache:'no-store'});
-      let sha, curNotices=[], curCats=noticeCategories, curWeatherForce=forcedWeather, curMaintenance=localStorage.getItem('dohwa-note-maintenance-manual')==='on';
+      let sha, curNotices=[], curCats=noticeCategories, curWeatherForce=forcedWeather, curMaintenance=localStorage.getItem('dohwa-note-maintenance-manual')==='on', curSnowPile=localStorage.getItem('dohwa-note-snow-pile')==='on';
       if(cur.ok){
         const file=await cur.json(); sha=file.sha;
         try{
@@ -5707,12 +5733,13 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           if(data&&Array.isArray(data.categories)&&data.categories.length) curCats=data.categories;
           if(data&&data.weatherForce) curWeatherForce=data.weatherForce;
           if(data&&typeof data.maintenanceManual==='boolean') curMaintenance=data.maintenanceManual;
+          if(data&&typeof data.snowPile==='boolean') curSnowPile=data.snowPile;
         }catch{ throw new Error('현재 공지 파일을 읽지 못했어요. 잠시 뒤 다시 눌러주세요.'); }
       }else if(cur.status!==404){
         throw new Error(cur.status===401||cur.status===403?'토큰 권한을 확인해주세요.':`GitHub 오류 ${cur.status}`);
       }
       const built=build(curNotices,curCats);
-      applied={categories:built.categories||curCats,notices:built.notices,weatherForce:built.weatherForce||curWeatherForce,maintenanceManual:typeof built.maintenanceManual==='boolean'?built.maintenanceManual:curMaintenance,savedAt:Date.now()};
+      applied={categories:built.categories||curCats,notices:built.notices,weatherForce:built.weatherForce||curWeatherForce,maintenanceManual:typeof built.maintenanceManual==='boolean'?built.maintenanceManual:curMaintenance,snowPile:typeof built.snowPile==='boolean'?built.snowPile:curSnowPile,savedAt:Date.now()};
       const content=btoa(unescape(encodeURIComponent(JSON.stringify(applied,null,2))));
       res=await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note/contents/notices.json',{
         method:'PUT',headers:{...headers,'Content-Type':'application/json'},
