@@ -60,6 +60,17 @@
       <p style="margin:0;font-size:13px;opacity:.75">태그를 누르면 이름이 바뀌고 다이어리에 붙은 태그도 같이 바뀌어요. ×를 누르면 태그가 삭제돼요.</p>
     </div>
   </dialog>
+<dialog id="compareDialog">
+  <h3 style="margin:0">비교할 달</h3>
+  <p style="margin:8px 0 0;opacity:.75;font-size:14px">이번달과 비교할 달을 골라주세요.</p>
+  <div class="cmp-row">
+    <input type="month" id="compareMonthInput" aria-label="비교할 달 선택">
+  </div>
+  <div class="cmp-row">
+    <button type="button" class="btn" id="compareReset" style="flex:1">저번달로 되돌리기</button>
+    <button type="button" class="btn" id="compareClose" style="flex:1">닫기</button>
+  </div>
+</dialog>
 <script>
 window.seasonalThemeWindow=function(theme,now=new Date()){
   const y=now.getFullYear();
@@ -1915,6 +1926,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .compare-bar input[type=month]{width:auto;height:38px;box-sizing:border-box;padding:0 10px;border-radius:10px;font-size:14px}
   .compare-bar button{height:38px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;cursor:pointer;font-size:13px}
   .sum-graph .bar-amount{flex:0 0 auto;font-size:10px;color:#9a9ab0;min-width:52px;text-align:right}
+  .sum-graph .bar-label.cmp-pick{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+  #compareDialog{width:min(340px,calc(100vw - 32px));border-radius:18px}
+  #compareDialog .cmp-row{display:flex;gap:8px;margin-top:14px}
+  #compareDialog input[type=month]{flex:1}
 </style>
 </head>
 <body>
@@ -1938,11 +1953,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     <span class="notice-strip-chevron" aria-hidden="true">›</span>
   </button>
 
-  <div class="compare-bar" id="compareBar">
-    <span>비교 달</span>
-    <input type="month" id="compareMonthInput" aria-label="비교할 달 선택">
-    <button type="button" id="compareReset">저번달로</button>
-  </div>
   <section class="summary" id="calendarSummary" aria-label="이번 달 합계">
     <button class="sum income-summary" id="incomeSummary" type="button" title="수입 내역 보기"><small>이번 달 수입</small><strong class="income" id="sumIncome">0원</strong><span class="sum-diff" id="incomeDiff"></span><span class="sum-graph" id="incomeGraph"></span></button>
     <button class="sum" id="expenseSummary" type="button" title="지출 내역 보기"><small>이번 달 지출</small><strong class="expense" id="sumExpense">0원</strong><span class="sum-diff" id="expenseDiff"></span><span class="sum-graph" id="expenseGraph"></span></button>
@@ -3274,7 +3284,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const settings = view === 'settings';
     const nmax = view === 'nmax';
     $('calendarToolbar').hidden = repeat || settings || nmax;
-    $('compareBar').hidden=$('calendarSummary').hidden = repeat || settings || nmax;
+    $('calendarSummary').hidden = repeat || settings || nmax;
     $('userSummary').hidden=$('calendarLayout').hidden = repeat || settings || nmax;
     $('repeatView').hidden = !repeat;
     $('settingsView').hidden = !settings;
@@ -3407,12 +3417,21 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   });
   $('compareMonthInput')?.addEventListener('change',e=>{
     if(e.target.value) localStorage.setItem('dohwa-note-compare-month',e.target.value);
+    $('compareDialog')?.close();
     render();
   });
   $('compareReset')?.addEventListener('click',()=>{
     localStorage.removeItem('dohwa-note-compare-month');
+    $('compareDialog')?.close();
     render();
   });
+  $('compareClose')?.addEventListener('click',()=>$('compareDialog')?.close());
+  document.addEventListener('click',e=>{
+    if(e.target.closest('.cmp-pick')){
+      e.preventDefault(); e.stopPropagation();
+      const d=$('compareDialog'); if(d && !d.open) d.showModal();
+    }
+  },true);
   function render(){
     const year = view.getFullYear(), month = view.getMonth();
     $('monthTitle').textContent = `${year}년 ${month+1}월`;
@@ -3459,7 +3478,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       const el=$(id); if(!el) return;
       const max=Math.max(Math.abs(cur),Math.abs(prev),1);
       const pct=v=>Math.max(2,Math.round(Math.abs(v)/max*100));
-      el.innerHTML=`<span class="bar-row"><span class="bar-label">${cmpShort}</span><span class="bar-track"><span class="bar-fill prev" style="width:${pct(prev)}%"></span></span><span class="bar-amount">${money(prev)}</span></span><span class="bar-row"><span class="bar-label">이번달</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${pct(cur)}%"></span></span><span class="bar-amount">${money(cur)}</span></span>`;
+      el.innerHTML=`<span class="bar-row"><span class="bar-label cmp-pick" title="비교할 달 바꾸기">${cmpShort} ▾</span><span class="bar-track"><span class="bar-fill prev" style="width:${pct(prev)}%"></span></span><span class="bar-amount">${money(prev)}</span></span><span class="bar-row"><span class="bar-label">이번달</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${pct(cur)}%"></span></span><span class="bar-amount">${money(cur)}</span></span>`;
     };
     sumGraph('incomeGraph',income,prevIncome,'cur-income');
     sumGraph('expenseGraph',expense,prevExpense,'cur-expense');
