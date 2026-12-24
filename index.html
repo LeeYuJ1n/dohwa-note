@@ -1980,6 +1980,35 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #snowPile .sp{position:absolute;bottom:16px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px rgba(190,220,255,.95);animation:snowSparkle 2.6s ease-in-out infinite}
   @keyframes snowSparkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
   html.snow-pile:not(.christmas-mode):not(.halloween-mode):not(.bunny-mode):not(.cyber-mode):not(.vip-mode) #snowPile{display:block}
+  /* 화이트 크리스마스 */
+  html.christmas-mode{color-scheme:light}
+  html.christmas-mode body{--bg:#eef6ff;--card:#ffffff;--ink:#17352a;--muted:#5b7268;--line:#cfe3da;--border:#cfe3da;--accent:#d90429;--accent-soft:#ffe3e8;--shadow:0 14px 38px rgba(90,130,170,.18);background:radial-gradient(circle at 12% 0%,rgba(255,89,100,.18),transparent 34%),radial-gradient(circle at 88% 6%,rgba(255,209,102,.28),transparent 32%),radial-gradient(circle at 50% 112%,rgba(140,200,255,.35),transparent 46%),linear-gradient(165deg,#f7fbff,#e3f0ff 52%,#ffffff);color:#17352a}
+  html.christmas-mode body.mobile-mode{background:#dcecfb}
+  html.christmas-mode body.mobile-mode .wrap{background:linear-gradient(165deg,#f7fbff,#e6f2ff 55%,#ffffff);box-shadow:0 0 0 1px rgba(180,210,240,.7),0 22px 60px rgba(90,130,170,.28)}
+  html.christmas-mode header{background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,240,243,.94));border:1px solid rgba(190,215,240,.9);box-shadow:0 16px 42px rgba(90,130,170,.22),inset 0 6px 0 #fff}
+  html.christmas-mode h1{color:#14532d;text-shadow:none}
+  html.christmas-mode h1 span{color:#d90429}
+  html.christmas-mode .toolbar,html.christmas-mode .sum,html.christmas-mode .panel,html.christmas-mode .notice{background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(240,248,255,.97));border:1px solid rgba(190,215,240,.9);color:#17352a;box-shadow:var(--shadow)}
+  html.christmas-mode .sum:nth-child(1){background:linear-gradient(145deg,#ffffff,#e7f6ee)}
+  html.christmas-mode .sum:nth-child(2){background:linear-gradient(145deg,#ffffff,#ffeef1)}
+  html.christmas-mode .sum:nth-child(3){background:linear-gradient(145deg,#ffffff,#fff6df)}
+  html.christmas-mode .tabs{background:rgba(255,255,255,.85)!important;border-color:rgba(190,215,240,.9)!important}
+  html.christmas-mode .tabs .tab{color:#14532d;text-shadow:none}
+  html.christmas-mode .btn,html.christmas-mode .actions button,html.christmas-mode #addTop{background:rgba(255,255,255,.9);border-color:#c8ddef;color:#14532d;box-shadow:0 6px 18px rgba(90,130,170,.14)}
+  html.christmas-mode .weekdays div{color:#386641;border-color:#d7e8de;text-shadow:none}
+  html.christmas-mode .weekdays div:first-child{color:#f04438!important}
+  html.christmas-mode .weekdays div:last-child{color:#4da3ff!important}
+  html.christmas-mode .day{background:linear-gradient(160deg,#ffffff,#f2f8ff);color:#17352a;border-color:#d7e8de}
+  html.christmas-mode .day:hover{background:linear-gradient(160deg,#ffffff,#ffeef1)}
+  html.christmas-mode .day.other{background:#eef4fa;color:#9db4c6}
+  html.christmas-mode .day.selected{background:linear-gradient(160deg,#ffeef1,#e7f6ee);box-shadow:inset 0 0 0 2px #d90429}
+  html.christmas-mode .memo-content{color:#33544a}
+  html.christmas-mode .chip{background:#eef6ff;color:#14532d}
+  html.christmas-mode dialog{background:linear-gradient(160deg,#ffffff,#f2f8ff);color:#17352a;border:1px solid rgba(190,215,240,.9)}
+  html.christmas-mode dialog::backdrop{background:rgba(120,160,200,.45)}
+  html.christmas-mode input,html.christmas-mode textarea,html.christmas-mode select,html.christmas-mode .category-btn,html.christmas-mode .repeat-end-wrap{background:#ffffff;border-color:#c8ddef;color:#17352a}
+  html.christmas-mode .setting-row,html.christmas-mode .theme-item,html.christmas-mode .font-item,html.christmas-mode .repeat-item,html.christmas-mode .diary-item{background:rgba(255,255,255,.92)!important;color:#17352a!important;border-color:#d7e8de!important}
+  html.christmas-mode #snowPile{display:block}
 </style>
 </head>
 <body>
