@@ -1706,6 +1706,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-date-filter{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
   .diary-date-filter button{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:999px;padding:4px 11px;font:inherit;font-size:12px;cursor:pointer}
   .diary-cal-day .today-tag{display:inline-block;background:#7c5dfa;color:#fff;border-radius:999px;font-size:10px;font-weight:800;padding:1px 6px;margin-left:4px;vertical-align:1px}
+  #diaryDialog{width:min(720px,calc(100vw - 24px))}
+  body.mobile-mode #diaryDialog{width:min(720px,100%)}
   #diaryDialog[open]{display:flex;flex-direction:column;height:92dvh;max-height:92dvh}
   #diaryDialog .diary-dialog-head,#diaryDialog .diary-filters,#diaryDialog .diary-cal-head,#diaryDialog .diary-cal{flex:0 0 auto}
   .diary-list{padding:0 18px 18px;display:grid;gap:10px;flex:1 1 auto;min-height:120px;overflow:auto;align-content:start}
