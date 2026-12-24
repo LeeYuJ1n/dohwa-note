@@ -1971,6 +1971,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   .diary-date-wrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:8px;padding:5px 8px;font-size:13px;cursor:pointer}
   .diary-date-wrap::after{content:'📅';margin-left:auto;font-size:12px;opacity:.7}
   .diary-date-wrap input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+  .dates-chip{border:0;font:inherit;cursor:pointer}
+  .dates-chip.expanded{white-space:normal;text-align:left;line-height:1.5}
 </style>
 </head>
 <body>
@@ -4213,6 +4215,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 
   $('cancelBtn').addEventListener('click', () => $('memoDialog').close());
   $('addSelected').addEventListener('click', () => openDialog());
+  document.addEventListener('click',e=>{
+    const chip=e.target.closest('.dates-chip'); if(!chip) return;
+    e.stopPropagation(); e.preventDefault();
+    const expanded=chip.classList.toggle('expanded');
+    chip.textContent=expanded?chip.dataset.datesAll:chip.dataset.datesRange;
+  },true);
   $('diaryDateInput').addEventListener('change',e=>{
     if(!e.target.value) return;
     diaryTargetKey=e.target.value; diaryNoDate=false; diaryEditId=null; diaryCleared=false;
