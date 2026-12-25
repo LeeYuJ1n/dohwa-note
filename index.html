@@ -8536,7 +8536,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note-app/releases/latest')
         .then(r => r.ok ? r.json() : Promise.reject())
         .then(d => { status.textContent = `버전 : ${d.tag_name}`; })
-        .catch(() => { status.textContent = '프로그램 패치는 도화가 NOTE 프로그램에서만 가능해요.'; });
+        .catch(() => { status.textContent = '버전 : 확인 중'; });
       return;
     }
     let updateAvailable = false;
