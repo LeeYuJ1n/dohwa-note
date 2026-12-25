@@ -9,11 +9,11 @@
     {
       "id": 1798225258042515,
       "title": "도화가 NOTE 프로그램 안내",
-      "content": "도화가 NOTE 전용 프로그램이 공식 출시 되었습니다.\n---\n• [color=#7531ff]**최신 버전 : v0.1.0**[/color]\n---\n• [color=#7531ff]버전 : v0.1.0[/color]\n• [color=#7531ff] 업데이트 내용 : 도화가 NOTE 프로그램이 공식 출시 되었습니다.[/color]",
+      "content": "도화가 NOTE 전용 프로그램이 공식 출시 되었습니다.\n---\n• [color=#7531ff]**최신 버전 : v0.1.0**[/color]\n---\n• [color=#7531ff] 버전 : v0.1.0[/color]\n• [color=#7531ff] 업데이트 내용 : 도화가 NOTE 프로그램이 공식 출시 되었습니다.[/color]",
       "category": "공지",
       "createdAt": 1798225258430,
       "marquee": true,
-      "updatedAt": 1798229535577
+      "updatedAt": 1798229545834
     },
     {
       "id": 1798089508948804,
@@ -55,5 +55,5 @@
   "weatherForce": "auto",
   "maintenanceManual": false,
   "snowPile": true,
-  "savedAt": 1798229535577
+  "savedAt": 1798229545834
 }
