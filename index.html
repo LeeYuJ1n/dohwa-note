@@ -100,7 +100,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 <link rel="shortcut icon" href="favicon.svg?v=20261224" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg?v=20261224">
 <title>도화가 NOTE</title>
-<meta name="description" content="달력으로 보는 개인 메모, 수입과 지출 기록">
+<meta name="description" content="달력으로 보는 개인 가계부, 수입과 지출 기록">
 <style>
   :root{
     --bg:#eef0f4; --card:#fff; --ink:#22242a; --muted:#8b8fa3;
@@ -2149,7 +2149,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <img class="brand-logo" id="brandLogo" src="logo.svg?v=transparent-20261217" alt="도화가 NOTE 로고" role="button" tabindex="0" aria-label="사진 보기">
       <div>
         <h1>도화가 <span>NOTE</span> <small class="obt-badge">(OBT)</small></h1>
-        <p class="sub">달력 메모 · 수입 · 지출 · 반복 일정</p>
+        <p class="sub">달력 가계부 · 수입 · 지출 · 반복 일정</p>
       </div>
     </div>
     <nav class="tabs" aria-label="메뉴"><span class="tab-liquid-wrap" aria-hidden="true"><span class="tab-liquid"></span><span class="tab-liquid-trail"></span></span><svg width="0" height="0" style="position:absolute"><defs><filter id="tabGoo"><feGaussianBlur stdDeviation="6" result="blur"/><feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></defs></svg><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button></nav>
@@ -2322,10 +2322,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="setting-row" style="display:block">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
           <div>
-            <h3>메모 양식</h3>
-            <p>켜두면 메모를 추가할 때 내용 칸에 양식이 자동으로 채워져요.</p>
+            <h3>가계부 양식</h3>
+            <p>켜두면 가계부를 추가할 때 내용 칸에 양식이 자동으로 채워져요.</p>
           </div>
-          <label class="switch" aria-label="메모 양식 사용">
+          <label class="switch" aria-label="가계부 양식 사용">
             <input id="memoTemplateToggle" type="checkbox" checked>
             <span></span>
           </label>
@@ -2506,7 +2506,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <h3 class="settings-group-title">💾 백업</h3>
     <div class="settings-backup">
       <h3>백업</h3>
-      <p>메모를 파일로 내보내거나 백업 파일에서 불러올 수 있어요.</p>
+      <p>가계부를 파일로 내보내거나 백업 파일에서 불러올 수 있어요.</p>
       <div class="data-tools">
         <button class="btn" id="exportBtn" type="button">백업 내보내기</button>
         <label class="btn" for="importFile" style="margin:0">백업 불러오기</label>
@@ -2520,11 +2520,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <h3>초기화</h3>
       <p>삭제한 내용은 되돌릴 수 없어요. 필요한 경우 먼저 백업해주세요.</p>
       <div class="reset-list">
-        <div class="reset-row"><div><h4>전체 초기화</h4><p>모든 메모 삭제</p></div><button class="reset-btn" type="button" data-reset="all">초기화</button></div>
+        <div class="reset-row"><div><h4>전체 초기화</h4><p>모든 가계부 삭제</p></div><button class="reset-btn" type="button" data-reset="all">초기화</button></div>
         <div class="reset-row"><div><h4>반복 일정 초기화</h4><p>반복 일정만 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="repeat">초기화</button></div>
         <div class="reset-row"><div><h4>일반 초기화</h4><p>반복 일정만 남기고 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="general">초기화</button></div>
-        <div class="reset-row"><div><h4>수입 내역 초기화</h4><p>수입 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="income">초기화</button></div>
-        <div class="reset-row"><div><h4>지출 내역 초기화</h4><p>지출 내역이 있는 메모만 삭제</p></div><button class="reset-btn" type="button" data-reset="expense">초기화</button></div>
+        <div class="reset-row"><div><h4>수입 내역 초기화</h4><p>수입 내역이 있는 가계부만 삭제</p></div><button class="reset-btn" type="button" data-reset="income">초기화</button></div>
+        <div class="reset-row"><div><h4>지출 내역 초기화</h4><p>지출 내역이 있는 가계부만 삭제</p></div><button class="reset-btn" type="button" data-reset="expense">초기화</button></div>
         <div class="reset-row"><div><h4>NMAX 기록 전체 초기화</h4><p>누적 주행거리, 주행 기록, 정비 기록 전부 삭제</p></div><button class="reset-btn" type="button" data-reset="nmax">초기화</button></div>
         <div class="reset-row"><div><h4>미디어 캐시 초기화</h4><p id="mediaCacheInfo">썸네일·표시본·영상 첫 장면 캐시만 삭제</p></div><button class="reset-btn" type="button" data-reset="mediaCache">초기화</button></div>
       </div>
@@ -2646,7 +2646,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 
 <dialog id="memoDialog" tabindex="-1">
   <form id="memoForm" method="dialog">
-    <h2 id="dialogTitle">메모 추가</h2>
+    <h2 id="dialogTitle">가계부 추가</h2>
     <input type="hidden" id="fieldId">
     <label for="fieldDate">날짜</label>
     <div class="date-field-wrap">
@@ -2696,7 +2696,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <p class="hint">날짜를 눌러 여러 개 선택할 수 있어요. 다시 누르면 해제돼요.</p>
       <div id="fieldRepeatDatesList" class="repeat-dates-list"></div>
     </div>
-    <p class="hint">종료일을 비워두면 계속 반복돼요. 반복 메모를 수정·삭제하면 전체 반복 일정에 적용돼요.</p>
+    <p class="hint">종료일을 비워두면 계속 반복돼요. 반복 가계부를 수정·삭제하면 전체 반복 일정에 적용돼요.</p>
     <label class="check"><input id="fieldDone" type="checkbox"> 완료</label>
     <label class="check"><input id="fieldRepeatContent" type="checkbox" checked> 내용도 반복</label>
     <div class="form-actions">
@@ -3475,7 +3475,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       });
     $('repeatCount').textContent = `${items.length}개`;
     if (!items.length) {
-      $('repeatList').innerHTML = '<div class="empty">반복으로 설정된 메모가 없어요.<br>메모를 추가할 때 반복 설정을 선택해보세요.</div>';
+      $('repeatList').innerHTML = '<div class="empty">반복으로 설정된 가계부가 없어요.<br>가계부를 추가할 때 반복 설정을 선택해보세요.</div>';
       return;
     }
     const today = parseKey(toKey(new Date()));
@@ -3674,9 +3674,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const donePct=alive.length?Math.round(doneCount/alive.length*100):0;
     const syncOn=!!localStorage.getItem('dohwa-note-github-token');
     grid.innerHTML=`
-      <div class="user-summary-card"><span class="us-icon" style="background:rgba(124,93,250,.14)">📝</span><small>메모</small><strong>${alive.length}개</strong><div class="dash-sub">📔 다이어리 ${diaryCount}개</div></div>
+      <div class="user-summary-card"><span class="us-icon" style="background:rgba(124,93,250,.14)">📝</span><small>가계부</small><strong>${alive.length}개</strong><div class="dash-sub">📔 다이어리 ${diaryCount}개</div></div>
       <div class="user-summary-card"><span class="us-icon" style="background:rgba(240,140,0,.15)">📅</span><small>다가오는 일정 (7일)</small><strong>${upcoming.length}개</strong><div class="dash-sub">${nearest?escapeHtml(nearest.memo.title)+' · '+(nearest.diff===0?'오늘':nearest.diff>0?'D-'+nearest.diff:'D+'+Math.abs(nearest.diff)):'없음'}</div></div>
-      <div class="user-summary-card"><span class="us-icon" style="background:rgba(47,158,68,.15)">✅</span><small>완료한 메모</small><strong>${donePct}%</strong><div class="us-bar"><i style="width:${donePct}%"></i></div><div class="dash-sub">${doneCount} / ${alive.length}개 완료</div></div>
+      <div class="user-summary-card"><span class="us-icon" style="background:rgba(47,158,68,.15)">✅</span><small>완료한 가계부</small><strong>${donePct}%</strong><div class="us-bar"><i style="width:${donePct}%"></i></div><div class="dash-sub">${doneCount} / ${alive.length}개 완료</div></div>
       <div class="user-summary-card"><span class="us-icon" style="background:rgba(22,119,255,.14)">🔗</span><small>동기화</small><strong>${syncOn?'연결됨':'미연결'}</strong><div class="dash-sub">${syncOn?'PC·휴대폰 동기화 중':'설정에서 연결할 수 있어요'}</div></div>`;
   }
   document.addEventListener('keydown',e=>{
@@ -3815,7 +3815,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     renderDiary();
     const list = sortMemosForDate(memosOn(selectedKey), selectedKey);
     if (!list.length) {
-      $('memoList').innerHTML = '<div class="empty">아직 메모가 없어요.<br>+ 추가 버튼으로 첫 메모를 남겨보세요.</div>';
+      $('memoList').innerHTML = '<div class="empty">아직 가계부가 없어요.<br>+ 추가 버튼으로 첫 가계부를 남겨보세요.</div>';
       return;
     }
     $('memoList').innerHTML = list.map(m => {
@@ -3865,7 +3865,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         if (el.dataset.action === 'delete') {
           const msg = memo.repeat && memo.repeat !== 'none'
             ? '반복 일정 전체를 삭제할까요?'
-            : '이 메모를 삭제할까요?';
+            : '이 가계부를 삭제할까요?';
           if (confirm(msg)) { memo.deletedAt = Date.now(); save(); render(); }
         }
       });
@@ -3997,7 +3997,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('detailDelete').addEventListener('click', () => {
     const memo = memos.find(m => m.id === detailId);
     if (!memo) return;
-    const msg = memo.repeat && memo.repeat !== 'none' ? '반복 일정 전체를 삭제할까요?' : '이 메모를 삭제할까요?';
+    const msg = memo.repeat && memo.repeat !== 'none' ? '반복 일정 전체를 삭제할까요?' : '이 가계부를 삭제할까요?';
     if (confirm(msg)) {
       memo.deletedAt = Date.now();
       save(); $('detailDialog').close(); render();
@@ -4289,7 +4289,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let editingOccurrenceKey = '';
   function openDialog(memo = null, occurrenceKey = selectedKey){
     editingOccurrenceKey = occurrenceKey;
-    $('dialogTitle').textContent = memo ? '메모 수정' : '메모 추가';
+    $('dialogTitle').textContent = memo ? '가계부 수정' : '가계부 추가';
     $('fieldId').value = memo?.id || '';
     $('fieldDate').value = memo?.date || selectedKey;
     updateFieldDateWeekday();
@@ -4358,7 +4358,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     e.preventDefault();
     const id = $('fieldId').value;
     const existing = memos.find(m => m.id === id);
-    if (existing?.deletedAt) { alert('다른 기기에서 삭제된 메모예요.'); $('memoDialog').close(); render(); return; }
+    if (existing?.deletedAt) { alert('다른 기기에서 삭제된 가계부예요.'); $('memoDialog').close(); render(); return; }
     const previousDate = existing?.date;
     const repeat = $('fieldRepeat').value;
     const date = $('fieldDate').value;
@@ -4732,7 +4732,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       }
       const targets = memos.filter(memo => !memo.deletedAt && rule.matches(memo));
       if (!targets.length) { alert('삭제할 내용이 없습니다.'); return; }
-      if (!confirm(`${rule.label}을(를) 할까요?\n메모 ${targets.length}개가 삭제되고 되돌릴 수 없어요.`)) return;
+      if (!confirm(`${rule.label}을(를) 할까요?\n가계부 ${targets.length}개가 삭제되고 되돌릴 수 없어요.`)) return;
       const now = Date.now();
       targets.forEach(memo => { memo.deletedAt = now; });
       save();
@@ -4785,7 +4785,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           return;
         }
       }
-      if (!confirm('현재 메모를 백업 파일 내용으로 바꿀까요?')) return;
+      if (!confirm('현재 가계부를 백업 파일 내용으로 바꿀까요?')) return;
       const tombstones = memos
         .filter(m => !importedById.has(String(m.id)))
         .map(m => ({...m, deletedAt:m.deletedAt || now, updatedAt:now}));
@@ -4813,7 +4813,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     memoTemplateOn=memoTemplateToggle.checked;
     localStorage.setItem('dohwa-note-memo-template-on',memoTemplateOn?'on':'off');
     markSettingChanged('memoTemplateOn');
-    $('memoTemplateStatus').textContent=memoTemplateOn?'메모 양식을 켰어요.':'메모 양식을 껐어요.'; applyMemoTemplateEditor();
+    $('memoTemplateStatus').textContent=memoTemplateOn?'가계부 양식을 켰어요.':'가계부 양식을 껐어요.'; applyMemoTemplateEditor();
   });
   const diaryTemplateInput=$('diaryTemplateInput');
   if(diaryTemplateInput) diaryTemplateInput.value=diaryTemplate;
@@ -6156,7 +6156,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="dash-grid">
         <div class="dash-card"><small>공지</small><strong>${notices.length}개</strong></div>
         <div class="dash-card"><small>전광판</small><strong>${mq?'ON':'OFF'}</strong><div class="dash-sub">${mq?escapeHtml(mq.title):'공지사항이 없습니다'}</div></div>
-        <div class="dash-card"><small>메모</small><strong>${memoCount}개</strong><div class="dash-sub">📔 다이어리 ${Object.values(diaries).filter(d=>d&&d.text&&d.text.trim()).length}개</div></div>
+        <div class="dash-card"><small>가계부</small><strong>${memoCount}개</strong><div class="dash-sub">📔 다이어리 ${Object.values(diaries).filter(d=>d&&d.text&&d.text.trim()).length}개</div></div>
         <div class="dash-card"><small>날씨 효과</small><strong>${escapeHtml(weatherChoiceLabels[weatherChoice]||'자동')}</strong></div>
         <div class="dash-card"><small>공지 토큰</small><strong>${noticeTok?'🔑 등록됨':'미등록'}</strong></div>
         <div class="dash-card"><small>동기화 토큰</small><strong>${syncTok?'🔑 등록됨':'미등록'}</strong></div>
@@ -8428,7 +8428,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   $('syncDisconnect').addEventListener('click', () => {
     localStorage.removeItem(SYNC_TOKEN_KEY);
     $('syncToken').placeholder = 'GitHub 동기화 토큰';
-    setSyncStatus('이 기기에서 동기화 연결을 해제했어요. 메모는 그대로 남아 있어요.');
+    setSyncStatus('이 기기에서 동기화 연결을 해제했어요. 가계부는 그대로 남아 있어요.');
   });
   removeAutoNmaxRecords();
   checkNmaxRecordReset();
