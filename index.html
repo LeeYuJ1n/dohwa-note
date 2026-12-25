@@ -13,7 +13,7 @@
   </dialog>
   <dialog id="diaryEditDialog">
       <div class="diary-box">
-        <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button class="add-small" id="diaryDelete">삭제</button><button class="add-small" id="diaryCancel">취소</button><button class="add-small" id="diarySave">저장</button></div>
+        <div class="diary-head"><h3>📔 다이어리</h3><span class="diary-status" id="diaryStatus"></span><button type="button" class="add-small" id="diaryDelete">삭제</button><button type="button" class="add-small" id="diaryCancel">취소</button><button type="button" class="add-small" id="diarySave">저장</button></div>
         <div class="diary-date-row"><span>등록 날짜</span><span class="diary-date-wrap"><span id="diaryDateDisplay"></span><input type="date" id="diaryDateInput" aria-label="다이어리 등록 날짜"></span><button type="button" id="diaryNoDateBtn">날짜 없음</button><button type="button" id="diaryNewBtn">새 글</button><button type="button" id="diaryTemplateBtn">양식 OFF</button></div>
         <div class="diary-weather" id="diaryWeather"></div>
         <div class="diary-format" id="diaryFormat">
@@ -2078,6 +2078,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #diaryDialog{width:min(720px,calc(100vw - 16px))!important;max-height:92dvh!important;overflow:auto!important}
   #diaryDialog .diary-item-body{font-size:15px!important;line-height:1.75!important}
   @media(max-width:640px){#diaryDialog{width:calc(100vw - 12px)!important;padding:14px!important}}
+  #diaryEditDialog .diary-head{position:sticky;top:0;z-index:5;background:inherit;padding:6px 0}
+  #diaryEditDialog .diary-head button{pointer-events:auto!important;touch-action:manipulation;position:relative;z-index:6}
 </style>
 </head>
 <body>
@@ -4381,7 +4383,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }
   renderDiaryColorFavs();
   function openDiaryEditor(){ const d=$('diaryEditDialog'); if(!d.open) d.showModal(); renderDiaryDateRow(); renderDiaryPreview(); renderDiaryColorFavs(); }
-  function closeDiaryEditor(){ $('diaryEditDialog').close(); if(diaryFromList){ diaryFromList=false; renderDiaryList(); const d=$('diaryDialog'); if(!d.open) d.showModal(); } }
+  function closeDiaryEditor(){ document.activeElement?.blur?.(); $('diaryEditDialog').close(); if(diaryFromList){ diaryFromList=false; renderDiaryList(); const d=$('diaryDialog'); if(!d.open) d.showModal(); } }
   $('diaryAddBtn')?.addEventListener('click',()=>{ diaryFromList=false; diaryTargetKey=selectedKey; openDiaryEditor(); });
   $('diaryCancel').addEventListener('click',()=>{ clearDiaryEditor(); closeDiaryEditor(); });
   $('diaryTagAdd')?.addEventListener('click',addDiaryTag);
