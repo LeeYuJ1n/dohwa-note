@@ -8462,7 +8462,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   }, 500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(true); });
   window.addEventListener('focus', () => syncNow(true));
-  window.addEventListener('pageshow', () => syncNow(true));
+  document.addEventListener('focusout',()=>{setTimeout(()=>{window.scrollTo(0,window.scrollY);document.querySelectorAll('dialog[open]').forEach(d=>{d.style.transform='';d.style.pointerEvents='auto';});document.body.style.pointerEvents='auto';},50);});window.addEventListener('pageshow', () => syncNow(true));
   window.addEventListener('online', () => syncNow(true));
 
 
@@ -8587,6 +8587,6 @@ document.addEventListener('touchend',e=>{if(!st)return;const dy=e.changedTouches
 <script>
 setInterval(()=>{document.querySelectorAll('.countdown').forEach(el=>{const t=new Date(el.dataset.target+'T00:00:00');let ms=Math.abs(t-Date.now())%86400000;const h=String(Math.floor(ms/3600000)).padStart(2,'0'),m=String(Math.floor(ms%3600000/60000)).padStart(2,'0'),sec=String(Math.floor(ms%60000/1000)).padStart(2,'0');el.textContent=`${h}:${m}:${sec}`;});},1000);
 </script>
-<script>document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();document.querySelectorAll('dialog[open]').forEach(d=>{d.style.transform='';d.style.transition='';d.style.pointerEvents='auto';});}});window.addEventListener('pageshow',()=>{document.querySelectorAll('dialog[open]').forEach(d=>{d.style.transform='';d.style.pointerEvents='auto';});});</script>
+<script>document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();document.querySelectorAll('dialog[open]').forEach(d=>{d.style.transform='';d.style.transition='';d.style.pointerEvents='auto';});}});document.addEventListener('focusout',()=>{setTimeout(()=>{window.scrollTo(0,window.scrollY);document.querySelectorAll('dialog[open]').forEach(d=>{d.style.transform='';d.style.pointerEvents='auto';});document.body.style.pointerEvents='auto';},50);});window.addEventListener('pageshow',()=>{document.querySelectorAll('dialog[open]').forEach(d=>{d.style.transform='';d.style.pointerEvents='auto';});});</script>
 </body>
 </html>
