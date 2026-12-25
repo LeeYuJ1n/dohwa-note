@@ -8573,6 +8573,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     });
     checkProgramUpdate();
   })();
+  document.getElementById('programDownloadBtn')?.addEventListener('click', () => { setTimeout(() => document.querySelector('.tab[data-view="calendar"]')?.click(), 3000); });
   document.getElementById('programDownloadBtn')?.addEventListener('click', async () => {
     try {
       const r = await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note-app/releases/latest');
