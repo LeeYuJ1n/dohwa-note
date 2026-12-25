@@ -8568,5 +8568,11 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   });
 })();
 </script>
+<script>
+(()=>{let st=null;
+document.addEventListener('touchstart',e=>{if(innerWidth>640)return;const d=e.target.closest('dialog[open]');if(!d||d.id==='logoPhotoDialog')return;if(e.target.closest('input,textarea,select,button'))return;const sc=d.querySelector(':scope > *');st={d,y:e.touches[0].clientY,top:(d.scrollTop||0)+(sc?sc.scrollTop:0)};},{passive:true});
+document.addEventListener('touchend',e=>{if(!st)return;const dy=e.changedTouches[0].clientY-st.y;if(st.top<=0&&dy>80)st.d.close();st=null;},{passive:true});
+})();
+</script>
 </body>
 </html>
