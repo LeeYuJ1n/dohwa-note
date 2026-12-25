@@ -8556,7 +8556,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         }
       } catch (e) {
         // 패치 기능이 없는 구버전 프로그램에서는 커맨드가 없어 여기로 온다.
-        status.textContent = '버전을 확인하지 못했어요. 구버전 프로그램이면 최신 설치 파일로 한 번 업데이트해주세요.';
+        status.textContent = '버전을 확인하지 못했어요: ' + (typeof e === 'string' ? e : (e?.message || JSON.stringify(e)));
         btn.disabled = true;
       }
     }
