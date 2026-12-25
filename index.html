@@ -3613,7 +3613,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         const rect = item.getBoundingClientRect();
         return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top - 8 && event.clientY <= rect.bottom + 8;
       });
-      if (tab && !tab.classList.contains('active')) { tabSlideSuppressUntil = Date.now() + 600; switchView(tab.dataset.view); }
+      if (tab && tab.dataset.view && !tab.classList.contains('active')) { tabSlideSuppressUntil = Date.now() + 600; switchView(tab.dataset.view); }
     };
     tabs.style.touchAction = 'pan-y';
     tabs.addEventListener('pointerdown', event => {
