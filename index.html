@@ -3077,7 +3077,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   let diaryFontSel='default';
   function loadDiaryFont(key){ const css=DIARY_FONT_CSS[key]; if(!css||document.querySelector(`link[data-diary-font="${key}"]`))return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=css; l.dataset.diaryFont=key; document.head.appendChild(l); }
   function applyDiaryFont(){ loadDiaryFont(diaryFontSel); const ta=$('diaryText'); if(ta) ta.style.fontFamily=DIARY_FONTS[diaryFontSel]||''; const sel=$('diaryFontSel'); if(sel) sel.value=diaryFontSel; }
-  let diaryFilter='all', diaryFiltersOpen=false;
+  let diaryFilter='all', diaryFiltersOpen=false;localStorage.setItem('dohwa-diary-weather-open','0');
   let diaryTags=[], diaryTagFilter='all', diaryTagFiltersOpen=false, diaryFromList=false;
   let diaryTagList=(()=>{ try{ const v=JSON.parse(localStorage.getItem('dohwa-note-diary-tag-list')||'null'); return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x):[]; }catch{ return []; } })();
   function saveDiaryTagList(){ localStorage.setItem('dohwa-note-diary-tag-list',JSON.stringify(diaryTagList)); if(typeof markSettingChanged==='function') markSettingChanged('diaryTagList'); }
@@ -3166,12 +3166,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       tagBox.querySelectorAll('[data-diary-tag-filter]').forEach(b=>b.addEventListener('click',()=>{
         const k=b.dataset.diaryTagFilter;
         if(k==='all'){
-          if(diaryTagFiltersOpen){ tagBox.classList.add('folding'); setTimeout(()=>{ diaryTagFiltersOpen=false; renderDiaryList(); },300); }
-          else { diaryTagFiltersOpen=true; renderDiaryList(); const f=$('diaryTagFilters'); f.classList.add('expanding'); setTimeout(()=>f.classList.remove('expanding'),700); }
+          if(diaryTagFiltersOpen){ tagBox.classList.add('folding'); setTimeout(()=>{ diaryTagFiltersOpen=false;localStorage.setItem('dohwa-diary-tag-open','0'); renderDiaryList(); },300); }
+          else { diaryTagFiltersOpen=true;localStorage.setItem('dohwa-diary-tag-open','1'); renderDiaryList(); const f=$('diaryTagFilters'); f.classList.add('expanding'); setTimeout(()=>f.classList.remove('expanding'),700); }
           return;
         }
         diaryTagFilter=(diaryTagFilter===k?'all':k);
-        tagBox.classList.add('folding'); setTimeout(()=>{ diaryTagFiltersOpen=false; renderDiaryList(); },300);
+        tagBox.classList.add('folding'); setTimeout(()=>{ diaryTagFiltersOpen=false;localStorage.setItem('dohwa-diary-tag-open','0'); renderDiaryList(); },300);
       }));
     }
     const allFilters=[['all','날씨'],...diaryWeatherList];
@@ -3181,12 +3181,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     filters.querySelectorAll('[data-diary-filter]').forEach(b=>b.addEventListener('click',()=>{
       const k=b.dataset.diaryFilter;
       if(k==='all'){
-        if(diaryFiltersOpen){ filters.classList.add('folding'); setTimeout(()=>{ diaryFiltersOpen=false; renderDiaryList(); },300); }
-        else { diaryFiltersOpen=true; renderDiaryList(); const f=$('diaryFilters'); f.classList.add('expanding'); setTimeout(()=>f.classList.remove('expanding'),700); }
+        if(diaryFiltersOpen){ filters.classList.add('folding'); setTimeout(()=>{ diaryFiltersOpen=false;localStorage.setItem('dohwa-diary-weather-open','0'); renderDiaryList(); },300); }
+        else { diaryFiltersOpen=true;localStorage.setItem('dohwa-diary-weather-open','1'); renderDiaryList(); const f=$('diaryFilters'); f.classList.add('expanding'); setTimeout(()=>f.classList.remove('expanding'),700); }
         return;
       }
       diaryFilter=(diaryFilter===k?'all':k);
-      filters.classList.add('folding'); setTimeout(()=>{ diaryFiltersOpen=false; renderDiaryList(); },300);
+      filters.classList.add('folding'); setTimeout(()=>{ diaryFiltersOpen=false;localStorage.setItem('dohwa-diary-weather-open','0'); renderDiaryList(); },300);
     }));
     if(!diaryCalView){ const d0=parseKey(selectedKey); diaryCalView=new Date(d0.getFullYear(),d0.getMonth(),1); }
     $('diaryCalTitle').textContent=`${diaryCalView.getFullYear()}년 ${diaryCalView.getMonth()+1}월`;
@@ -3201,13 +3201,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     }
     $('diaryCal').innerHTML=calHtml;
     $('diaryCal').querySelectorAll('[data-diary-cal]').forEach(b=>b.addEventListener('click',()=>{
-      diaryDateFilter = diaryDateFilter===b.dataset.diaryCal ? null : b.dataset.diaryCal;
+      diaryDateFilter = b.dataset.diaryCal;
       renderDiaryList();
+      document.querySelector('.diary-cal-head').style.display='none'; $('diaryCal').style.display='none';
     }));
     Object.values(diaries).forEach(v=>{ if(v&&v.font) loadDiaryFont(v.font); });
     const entries=Object.entries(diaries).filter(([k,v])=>v&&v.text&&v.text.trim()&&(diaryFilter==='all'||v.weather===diaryFilter)&&(diaryTagFilter==='all'||(Array.isArray(v.tags)&&v.tags.includes(diaryTagFilter)))&&(!diaryDateFilter||k===diaryDateFilter)).sort((a,b)=>{const an=a[0].startsWith('nodate-'),bn=b[0].startsWith('nodate-'); if(an!==bn) return an?1:-1; return an?(b[1].updatedAt||0)-(a[1].updatedAt||0):b[0].localeCompare(a[0]);});
-    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><span>${diaryDateFilter} 다이어리만 보는 중</span><button type="button" id="diaryDateFilterClear">전체 보기</button></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${escapeHtml(k)}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b>${typeof v.title==='string'&&v.title.trim()?`<div class="diary-item-title">${escapeHtml(v.title)}</div>`:``}${Array.isArray(v.tags)&&v.tags.length?`<div class="diary-item-tags">${v.tags.map(t=>`<span>#${escapeHtml(t)}</span>`).join(``)}</div>`:``}<div class="diary-item-body" style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</div><div class="diary-item-actions"><button type="button" class="btn" data-diary-copy="${escapeHtml(k)}">복사</button><button type="button" class="btn" data-diary-edit="${escapeHtml(k)}">수정</button><button type="button" class="btn" data-diary-del="${escapeHtml(k)}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
-    $('diaryDateFilterClear')?.addEventListener('click',()=>{ diaryDateFilter=null; renderDiaryList(); });
+    list.innerHTML=(diaryDateFilter?`<div class="diary-date-filter"><button type="button" id="diaryDateFilterClear">‹ 달력으로 돌아가기</button><span>${diaryDateFilter}</span></div>`:'')+(entries.length?entries.map(([k,v])=>`<div class="diary-item" data-diary-date="${escapeHtml(k)}"><b>${k.startsWith('nodate-')?'날짜 없음':k} ${diaryWeatherLabel(v.weather)}</b>${typeof v.title==='string'&&v.title.trim()?`<div class="diary-item-title">${escapeHtml(v.title)}</div>`:``}${Array.isArray(v.tags)&&v.tags.length?`<div class="diary-item-tags">${v.tags.map(t=>`<span>#${escapeHtml(t)}</span>`).join(``)}</div>`:``}<div class="diary-item-body" style="font-family:${DIARY_FONTS[v.font]||'inherit'}">${formatNoticeText(v.text)}</div><div class="diary-item-actions"><button type="button" class="btn" data-diary-copy="${escapeHtml(k)}">복사</button><button type="button" class="btn" data-diary-edit="${escapeHtml(k)}">수정</button><button type="button" class="btn" data-diary-del="${escapeHtml(k)}">삭제</button></div></div>`).join(''):(diaryDateFilter?'<div class="empty">이 날짜에 등록된 다이어리가 없어요.</div>':'<div class="empty">이 날씨의 다이어리가 없어요.</div>'));
+    $('diaryDateFilterClear')?.addEventListener('click',()=>{ diaryDateFilter=null; document.querySelector('.diary-cal-head').style.display=''; $('diaryCal').style.display=''; renderDiaryList(); });
     list.querySelectorAll('[data-diary-copy]').forEach(b=>b.addEventListener('click',()=>{
       diaryCopySource=b.dataset.diaryCopy; diaryCopyDates=new Set();
       const base=diaryCopySource.startsWith('nodate-')?new Date():parseKey(diaryCopySource);
@@ -4526,7 +4527,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('spellCheckToggle')?.addEventListener('change',e=>{ spellCheckOn=e.target.checked; localStorage.setItem('dohwa-note-spellcheck',spellCheckOn?'on':'off'); if(typeof markSettingChanged==='function') markSettingChanged('spellCheckOn'); applySpellcheck(); });
     new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1){ apply(n); n.querySelectorAll?.('textarea,input').forEach(apply); } }))).observe(document.body,{childList:true,subtree:true});
   })();
-  $('diaryListBtn').addEventListener('click',()=>{ diaryDateFilter=null; diaryFiltersOpen=true; diaryTagFiltersOpen=true; renderDiaryList(); $('diaryDialog').showModal(); });
+  $('diaryListBtn').addEventListener('click',()=>{ diaryDateFilter=null; diaryFiltersOpen=localStorage.getItem('dohwa-diary-weather-open')!=='0'; diaryTagFiltersOpen=localStorage.getItem('dohwa-diary-tag-open')!=='0'; document.querySelector('.diary-cal-head').style.display=''; $('diaryCal').style.display=''; renderDiaryList(); $('diaryDialog').showModal(); });
   $('diaryCopyClose').addEventListener('click',()=>$('diaryCopyDialog').close());
   $('diaryCopyCancel').addEventListener('click',()=>$('diaryCopyDialog').close());
   $('diaryCopyPrev').addEventListener('click',()=>{ diaryCopyView=new Date(diaryCopyView.getFullYear(),diaryCopyView.getMonth()-1,1); renderDiaryCopyCal(); });
@@ -8572,7 +8573,8 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 <script>
 (()=>{let st=null;
 document.addEventListener('touchstart',e=>{if(innerWidth>640)return;const d=e.target.closest('dialog[open]');if(!d||d.id==='logoPhotoDialog')return;if(e.target.closest('input,textarea,select,button'))return;const sc=d.querySelector(':scope > *');st={d,y:e.touches[0].clientY,top:(d.scrollTop||0)+(sc?sc.scrollTop:0)};},{passive:true});
-document.addEventListener('touchend',e=>{if(!st)return;const dy=e.changedTouches[0].clientY-st.y;if(st.top<=0&&dy>80)st.d.close();st=null;},{passive:true});
+document.addEventListener('touchmove',e=>{if(!st||st.top>0)return;const dy=e.touches[0].clientY-st.y;if(dy>0){st.d.style.transition='none';st.d.style.transform=`translateY(${dy}px)`;}},{passive:true});
+document.addEventListener('touchend',e=>{if(!st)return;const dy=e.changedTouches[0].clientY-st.y;const d=st.d;st=null;if(dy>80){d.style.transition='transform .25s ease-in';d.style.transform='translateY(100%)';setTimeout(()=>{d.close();d.style.transform='';d.style.transition='';},250);}else{d.style.transition='transform .2s ease-out';d.style.transform='';setTimeout(()=>d.style.transition='',220);}},{passive:true});
 })();
 </script>
 <script>
