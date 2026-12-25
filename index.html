@@ -8587,5 +8587,6 @@ document.addEventListener('touchend',e=>{if(!st)return;const dy=e.changedTouches
 <script>
 setInterval(()=>{document.querySelectorAll('.countdown').forEach(el=>{const t=new Date(el.dataset.target+'T00:00:00');let ms=Math.abs(t-Date.now())%86400000;const h=String(Math.floor(ms/3600000)).padStart(2,'0'),m=String(Math.floor(ms%3600000/60000)).padStart(2,'0'),sec=String(Math.floor(ms%60000/1000)).padStart(2,'0');el.textContent=`${h}:${m}:${sec}`;});},1000);
 </script>
+<script>document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();document.querySelectorAll('dialog[open]').forEach(d=>{d.style.transform='';d.style.transition='';d.style.pointerEvents='auto';});}});window.addEventListener('pageshow',()=>{document.querySelectorAll('dialog[open]').forEach(d=>{d.style.transform='';d.style.pointerEvents='auto';});});</script>
 </body>
 </html>
