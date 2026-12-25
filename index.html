@@ -3505,7 +3505,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if (next) {
         const d = parseKey(next);
         dday = diff === 0 ? 'D-DAY' : (diff < 0 ? `D+${-diff}` : `D-${diff}`);
-        nextText = `${diff < 0 ? '지난' : '다음'} ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${weekdays[d.getDay()]})`;
+        nextText = `${diff < 0 ? '지난' : '다음'} ${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}(${weekdays[d.getDay()]}) <span class=\"countdown\" data-target=\"${next}\"></span>`;
       }
       const done = next ? isDone(memo,next) : false;
       return `<article class="repeat-item ${next?'':'repeat-ended'}" data-memo-id="${escapeHtml(memo.id)}" data-date="${next || memo.date}" title="자세히 보기">
@@ -8573,6 +8573,9 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
 document.addEventListener('touchstart',e=>{if(innerWidth>640)return;const d=e.target.closest('dialog[open]');if(!d||d.id==='logoPhotoDialog')return;if(e.target.closest('input,textarea,select,button'))return;const sc=d.querySelector(':scope > *');st={d,y:e.touches[0].clientY,top:(d.scrollTop||0)+(sc?sc.scrollTop:0)};},{passive:true});
 document.addEventListener('touchend',e=>{if(!st)return;const dy=e.changedTouches[0].clientY-st.y;if(st.top<=0&&dy>80)st.d.close();st=null;},{passive:true});
 })();
+</script>
+<script>
+setInterval(()=>{document.querySelectorAll('.countdown').forEach(el=>{const t=new Date(el.dataset.target+'T00:00:00');let ms=Math.abs(t-Date.now())%86400000;const h=String(Math.floor(ms/3600000)).padStart(2,'0'),m=String(Math.floor(ms%3600000/60000)).padStart(2,'0'),sec=String(Math.floor(ms%60000/1000)).padStart(2,'0');el.textContent=`${h}:${m}:${sec}`;});},1000);
 </script>
 </body>
 </html>
