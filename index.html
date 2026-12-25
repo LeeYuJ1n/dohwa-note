@@ -2220,6 +2220,14 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   <section class="panel settings-view" id="settingsView" hidden>
     <h2>설정</h2>
     <p class="settings-desc" id="latestGithubApplyTime">최근 업데이트 확인 중...</p>
+      <div class="setting-row">
+        <div>
+          <h3>프로그램 패치</h3>
+          <p id="programPatchStatus">프로그램 버전 확인 중...</p>
+        </div>
+        <button class="btn" id="programPatchBtn" type="button" disabled>프로그램 패치</button>
+      </div>
+
     <div class="settings-group">
       <h3 class="settings-group-title">🎨 화면</h3>
       <div class="settings-display">
@@ -2416,13 +2424,6 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       <div class="setting-row">
         <div><h3>관리자 대시보드</h3><p>공지·전광판·토큰 상태를 한 화면에서 봐요.</p></div>
         <button class="btn" id="adminDashOpen" type="button">열기</button>
-      </div>
-      <div class="setting-row">
-        <div>
-          <h3>프로그램 패치</h3>
-          <p id="programPatchStatus">프로그램 버전 확인 중...</p>
-        </div>
-        <button class="btn" id="programPatchBtn" type="button" disabled>프로그램 패치</button>
       </div>
       <div class="setting-row theme-setting-row" id="weatherChoiceRow" hidden>
         <button class="theme-toggle" id="weatherChoiceToggle" type="button" aria-expanded="false" aria-controls="weatherChoiceList">
