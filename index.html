@@ -8573,6 +8573,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     });
     checkProgramUpdate();
   })();
+  if (window.__TAURI__) document.getElementById('programDownloadBtn')?.remove();
   document.getElementById('programDownloadBtn')?.addEventListener('click', () => { setTimeout(() => document.querySelector('.tab[data-view="calendar"]')?.click(), 3000); });
   document.getElementById('programDownloadBtn')?.addEventListener('click', async () => {
     try {
