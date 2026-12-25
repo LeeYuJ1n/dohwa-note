@@ -8548,7 +8548,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         const info = await invoke('check_update');
         updateAvailable = !!info.update_available;
         if (updateAvailable) {
-          status.textContent = '버전 : 패치 필요';
+          status.textContent = `버전 : v${info.current_version} · 프로그램 패치 필요`;
           btn.disabled = false;
         } else {
           status.textContent = `버전 : v${info.current_version}`;
