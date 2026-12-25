@@ -2082,7 +2082,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #diaryEditDialog .diary-head button{pointer-events:auto!important;touch-action:manipulation;position:relative;z-index:6}
   .logo-photo-dialog,.category-dialog,.category-edit-dialog,.category-children-dialog,.category-add-child-dialog{max-width:none!important}
   @media(max-width:640px){dialog{margin:auto 0 0!important}.logo-photo-dialog,.category-dialog{margin:0!important}}
-  #diaryDialog{overflow:hidden!important;display:flex;flex-direction:column}
+  #diaryDialog{overflow:hidden!important}#diaryDialog[open]{display:flex;flex-direction:column}dialog:not([open]){display:none!important}
   #diaryDialog .diary-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
   .diary-date-row{flex-wrap:wrap!important}
   #detailDialog{overflow-y:auto!important}
