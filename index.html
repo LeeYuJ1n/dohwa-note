@@ -8535,7 +8535,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       status.textContent = '프로그램 최신 버전 확인 중...';
       fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note-app/releases/latest')
         .then(r => r.ok ? r.json() : Promise.reject())
-        .then(d => { status.textContent = `프로그램 최신 버전 ${d.tag_name} · 패치는 도화가 NOTE 프로그램에서만 가능해요.`; })
+        .then(d => { status.textContent = `프로그램 최신 버전 ${d.tag_name} · 빌드 완료 · 패치는 도화가 NOTE 프로그램에서만 가능해요.`; })
         .catch(() => { status.textContent = '프로그램 패치는 도화가 NOTE 프로그램에서만 가능해요.'; });
       return;
     }
@@ -8547,10 +8547,10 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         const info = await invoke('check_update');
         updateAvailable = !!info.update_available;
         if (updateAvailable) {
-          status.textContent = `현재 v${info.current_version} · 최신 v${info.latest_version} — 최신 버전으로 업데이트가 가능합니다.`;
+          status.textContent = `현재 v${info.current_version} · 최신 v${info.latest_version} — 패치 필요 · 최신 버전으로 업데이트가 가능합니다.`;
           btn.disabled = false;
         } else {
-          status.textContent = `현재 v${info.current_version} · 최신 v${info.latest_version} — 이미 최신 버전이에요.`;
+          status.textContent = `현재 v${info.current_version} · 최신 v${info.latest_version} — 이미 최신 버전이에요 · 빌드 필요 없음.`;
           btn.disabled = true;
         }
       } catch (e) {
