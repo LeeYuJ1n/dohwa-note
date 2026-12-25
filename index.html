@@ -2080,6 +2080,25 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   @media(max-width:640px){#diaryDialog{width:calc(100vw - 12px)!important;padding:14px!important}}
   #diaryEditDialog .diary-head{position:sticky;top:0;z-index:5;background:inherit;padding:6px 0}
   #diaryEditDialog .diary-head button{pointer-events:auto!important;touch-action:manipulation;position:relative;z-index:6}
+  .logo-photo-dialog,.category-dialog,.category-edit-dialog,.category-children-dialog,.category-add-child-dialog{max-width:none!important}
+  @media(max-width:640px){dialog{margin:auto 0 0!important}.logo-photo-dialog,.category-dialog{margin:0!important}}
+  #diaryDialog{overflow:hidden!important;display:flex;flex-direction:column}
+  #diaryDialog .diary-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .diary-date-row{flex-wrap:wrap!important}
+  #detailDialog{overflow-y:auto!important}
+  .detail-actions{position:sticky;bottom:0}
+  #diaryEditDialog input[type=text],#diaryTitleInput,#diaryTagInput{font-size:16px!important}
+  @media(max-width:640px){#memoDialog .form-actions{position:sticky!important;bottom:0}}
+  .memo-title-chip{touch-action:pan-y!important}
+  .repeat-drag-handle,.memo-drag-handle{min-width:44px;min-height:44px}
+  .diary-weather button,.diary-format button{min-height:40px}
+  .forecast-head,.notice-admin-btns{flex-wrap:wrap}
+  .notice-admin-btns button{flex:1 1 40%}
+  #logoPhotoVideo{touch-action:none}
+  .nmax-record button{min-height:38px;padding:8px 12px}
+  #noticeTokenSaved{flex-wrap:wrap}
+  @media(max-width:640px){header,.tabs,.switch{backdrop-filter:none!important}}
+  @media(prefers-reduced-motion:reduce){html.cyber-mode .brand-logo,.notice-marquee.run{animation:none!important}}
 </style>
 </head>
 <body>
@@ -3159,7 +3178,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         $('diaryStatus').textContent='저장됨';
         $('diaryDialog').close();
         openDiaryEditor();
-        $('diaryText').focus();
+        
         return;
       }
       diaryNoDate=false; diaryEditId=null; diaryCleared=false;
@@ -3167,7 +3186,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       $('diaryDialog').close(); render();
       diaryEditingKey=k; diaryTargetKey=k; loadDiaryEntry(k); renderDiaryDateRow();
       openDiaryEditor();
-      $('diaryText').focus();
+      
     }));
     list.querySelectorAll('[data-diary-del]').forEach(b=>b.addEventListener('click',()=>{
       if(!confirm('이 다이어리를 삭제할까요?')) return;
@@ -4373,7 +4392,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     $('diaryText').value=diaryTemplateText(); $('diaryTitleInput').value=''; diaryTags=[]; renderDiaryTags(); diaryWeatherSel='sunny'; diaryFontSel='default';
     applyDiaryFont(); renderDiaryWeather(); renderDiaryPreview(); renderDiaryDateRow();
     $('diaryStatus').textContent='';
-    $('diaryText').focus();
+    
   });
   function clearDiaryEditor(){
     diaryCleared=true; diaryEditId=null; diaryEditingKey=null; diaryNoDate=false; diaryTargetKey=selectedKey; diaryShownKey='';
@@ -5271,7 +5290,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       parts=Array.from({length:70},()=>({x:Math.random()*vipDust.width,y:Math.random()*vipDust.height,r:.6+Math.random()*1.8,s:8+Math.random()*22,ph:Math.random()*6.28,tw:.5+Math.random()*1.2})); }
     resize(); addEventListener('resize',resize);
     let lastT=performance.now();
-    (function loop(now){ requestAnimationFrame(loop); if(!document.documentElement.classList.contains('vip-mode')||document.hidden){ lastT=now; ctx.clearRect(0,0,vipDust.width,vipDust.height); return; } const dt=Math.min(.05,(now-lastT)/1000||0); lastT=now;
+    (function loop(now){ if(document.documentElement.classList.contains('vip-mode')&&!document.hidden) requestAnimationFrame(loop); else { lastT=now; ctx.clearRect(0,0,vipDust.width,vipDust.height); setTimeout(()=>requestAnimationFrame(loop),500); return; } const dt=Math.min(.05,(now-lastT)/1000||0); lastT=now;
       if(!document.documentElement.classList.contains('vip-mode')||document.hidden){ ctx.clearRect(0,0,vipDust.width,vipDust.height); return; }
       ctx.clearRect(0,0,vipDust.width,vipDust.height);
       for(const p of parts){ p.y-=p.s*dt; p.ph+=p.tw*dt; p.x+=Math.sin(p.ph)*14*dt;
@@ -5283,7 +5302,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   })();
   const snowCanvas=document.createElement('canvas'); snowCanvas.id='snowCanvas'; document.body.appendChild(snowCanvas);
   const snowCtx=snowCanvas.getContext('2d'); let snowFlakes=[], snowW=0, snowH=0, snowRunning=false;
-  function snowResize(){
+  function snowResize(){ if(Math.abs(innerWidth-snowW)<2&&snowFlakes.length){ snowH=innerHeight; snowCanvas.style.height=snowH+'px'; return; }
     snowW=innerWidth; snowH=innerHeight;
     const dpr=Math.min(devicePixelRatio||1,1.5);
     snowCanvas.width=snowW*dpr; snowCanvas.height=snowH*dpr;
