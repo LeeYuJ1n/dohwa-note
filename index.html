@@ -8531,8 +8531,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     if (!btn || !status) return;
     const invoke = window.__TAURI__?.core?.invoke;
     if (!invoke) {
-      status.textContent = '프로그램 패치는 도화가 NOTE 프로그램에서만 가능해요.';
       btn.disabled = true;
+      status.textContent = '프로그램 최신 버전 확인 중...';
+      fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note-app/releases/latest')
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(d => { status.textContent = `프로그램 최신 버전 ${d.tag_name} · 패치는 도화가 NOTE 프로그램에서만 가능해요.`; })
+        .catch(() => { status.textContent = '프로그램 패치는 도화가 NOTE 프로그램에서만 가능해요.'; });
       return;
     }
     let updateAvailable = false;
