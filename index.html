@@ -3505,7 +3505,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if (next) {
         const d = parseKey(next);
         dday = diff === 0 ? 'D-DAY' : (diff < 0 ? `D+${-diff}` : `D-${diff}`);
-        nextText = `${diff < 0 ? '지난' : '다음'} ${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}(${weekdays[d.getDay()]}) <span class=\"countdown\" data-target=\"${next}\"></span>`;
+        nextText = `${diff < 0 ? '지난' : '다음'} ${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}(${weekdays[d.getDay()]})<br><span class=\"countdown\" data-target=\"${next}\"></span>`;
       }
       const done = next ? isDone(memo,next) : false;
       return `<article class="repeat-item ${next?'':'repeat-ended'}" data-memo-id="${escapeHtml(memo.id)}" data-date="${next || memo.date}" title="자세히 보기">
