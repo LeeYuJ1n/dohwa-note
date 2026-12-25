@@ -3616,7 +3616,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       if (tab && tab.dataset.view && !tab.classList.contains('active')) { tabSlideSuppressUntil = Date.now() + 600; switchView(tab.dataset.view); }
     };
     tabs.style.touchAction = 'pan-y';
-    tabs.addEventListener('pointerdown', event => {
+    tabs.addEventListener('pointerdown', event => { if (event.target.closest('#programDownloadBtn')) return;
       sliding = true; lastX = event.clientX;
       tabs.setPointerCapture(event.pointerId);
       tabs.querySelector('.tab-liquid').style.transition = 'transform .18s cubic-bezier(.2,1.4,.3,1),width .18s ease';
