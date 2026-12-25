@@ -2113,6 +2113,25 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   #noticeDialog{max-height:94dvh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;touch-action:pan-y}
   #noticeDialog button,#noticeDialog input,#noticeDialog textarea,#noticeDialog select{pointer-events:auto!important;touch-action:manipulation}
   #noticeWrap{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  @media(max-width:640px){#memoDialog .form-actions{position:sticky!important;bottom:0;background:var(--card,#fff);padding:10px 0}}
+  #diaryEditDialog .diary-head{background:var(--card,#fff)!important}
+  html.dark-mode #diaryEditDialog .diary-head{background:#1d2030!important}
+  #diaryDialog .diary-list{min-height:0!important}
+  .cont-next,.cont-prev{pointer-events:none}
+  button,.btn{min-height:40px}
+  .diary-tag-chip,.dates-chip,.diary-filter button,.emoji-cat button{min-height:40px;padding:8px 12px}
+  .diary-date-row button{min-height:40px}
+  input[type=checkbox]{width:26px;height:26px}
+  .actions button{min-height:40px}
+  .notice-strip{min-height:44px}
+  #snowPile{z-index:10!important}
+  body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  #noticeDialog{overflow:hidden!important}
+  #noticeWrap{max-height:94dvh;overflow-y:auto}
+  .setting-row{cursor:pointer}
+  .switch{min-height:44px}
+  input[type=color]{min-width:44px;min-height:40px}
+  .color-fav,.diary-color-fav{min-width:40px;min-height:40px}
 </style>
 </head>
 <body>
@@ -3354,7 +3373,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           el.style.transform = shift ? `translateY(${shift}px)` : '';
         });
       };
-      const onUp = () => {
+      const onUp = (ev) => { const cancelled=ev&&ev.type==='pointercancel';
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
