@@ -5819,7 +5819,12 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     body.dataset.noticeListKey=listKey;
     if(noticeView==='list') showNoticeView('list');
     if(!notices.length){ body.innerHTML='<div class="forecast-loading">아직 공지가 없어요.</div>'; return; }
-    body.innerHTML=[...notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.createdAt||0)-(a.createdAt||0)).map(n=>`<button class="notice-item${n.pinned?' pinned':''}" type="button" data-notice-open="${escapeHtml(n.id)}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}${n.marquee?' <span class="notice-marquee-badge">📣 전광판</span>':''}</h3><time>${noticeDateText(n)}</time></span></button>`).join('');
+    const years=[...new Set(notices.map(n=>new Date(n.createdAt||0).getFullYear()))].sort((a,b)=>b-a);
+    const yf=window.__noticeYear||'all';
+    const shown=[...notices].filter(n=>yf==='all'||new Date(n.createdAt||0).getFullYear()===yf).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.createdAt||0)-(a.createdAt||0));
+    let lastYear=null;
+    body.innerHTML='<div class="diary-filters" style="padding:0 0 10px">'+['all',...years].map(y=>`<button type="button" data-notice-year="${y}" class="${yf===y?'on':''}">${y==='all'?'전체':y+'년'}</button>`).join('')+'</div>'+shown.map(n=>{const y=new Date(n.createdAt||0).getFullYear();const head=y!==lastYear?`<div style="font-weight:800;margin:14px 2px 6px">${y}년</div>`:'';lastYear=y;return head+`<button class="notice-item${n.pinned?' pinned':''}" type="button" data-notice-open="${escapeHtml(n.id)}"><span class="notice-pill">${escapeHtml(n.category||'공지')}</span><span class="notice-item-main"><h3>${escapeHtml(n.title)}${n.marquee?' <span class="notice-marquee-badge">📣 전광판</span>':''}</h3><time>${noticeDateText(n)}</time></span></button>`;}).join('');
+    body.querySelectorAll('[data-notice-year]').forEach(b=>b.addEventListener('click',()=>{window.__noticeYear=b.dataset.noticeYear==='all'?'all':Number(b.dataset.noticeYear);body.dataset.noticeListKey='';renderNotices();}));
     body.querySelectorAll('[data-notice-open]').forEach(b=>b.addEventListener('click',()=>openNoticeDetail(b.dataset.noticeOpen)));
   }
   function openNoticeDetail(id){
