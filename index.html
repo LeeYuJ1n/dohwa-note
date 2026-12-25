@@ -2162,7 +2162,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         <p class="sub">달력 가계부 · 수입 · 지출 · 반복 일정</p>
       </div>
     </div>
-    <nav class="tabs" aria-label="메뉴"><span class="tab-liquid-wrap" aria-hidden="true"><span class="tab-liquid"></span><span class="tab-liquid-trail"></span></span><svg width="0" height="0" style="position:absolute"><defs><filter id="tabGoo"><feGaussianBlur stdDeviation="6" result="blur"/><feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></defs></svg><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button><a id="programDownloadBtn" data-text="다운로드" href="https://github.com/LeeYuJ1n/dohwa-note-app/releases/latest/download/NOTE_0.1.1_x64-setup.exe" style="text-decoration:none;position:relative;z-index:2;min-width:72px;padding:8px 16px;border-radius:999px;color:#777d90;font-weight:800;text-align:center">다운로드</a></nav>
+    <nav class="tabs" aria-label="메뉴"><span class="tab-liquid-wrap" aria-hidden="true"><span class="tab-liquid"></span><span class="tab-liquid-trail"></span></span><svg width="0" height="0" style="position:absolute"><defs><filter id="tabGoo"><feGaussianBlur stdDeviation="6" result="blur"/><feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></defs></svg><button type="button" class="tab active" data-view="calendar" data-text="달력">달력</button><button type="button" class="tab" data-view="repeat" data-text="반복">반복</button><button type="button" class="tab" data-view="settings" data-text="설정">설정</button><button type="button" class="tab" data-view="nmax" data-text="NMAX">NMAX<span class="nmax-alert-badge" id="nmaxAlertBadge" hidden>!</span></button><a id="programDownloadBtn" data-text="다운로드" href="#" style="text-decoration:none;position:relative;z-index:2;min-width:72px;padding:8px 16px;border-radius:999px;color:#777d90;font-weight:800;text-align:center">다운로드</a></nav>
     <button class="add-main" id="addTop" type="button" aria-label="모바일 버전으로 전환" aria-pressed="false" title="모바일 버전으로 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></button>
   </header>
 
@@ -4722,7 +4722,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     mediaCache: { label:'미디어 캐시 초기화', matches: () => false }
   };
   document.querySelectorAll('[data-reset]').forEach(button => {
-    button.addEventListener('click', async () => {
+    button.addEventListener('click', async (e) => { e.preventDefault();
       const rule = resetRules[button.dataset.reset];
       if (!rule) return;
       if (!confirm('정말 초기화 하시겠습니까?')) return;
@@ -5103,7 +5103,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     setTimeout(() => $('nmaxPasswordInput').focus(), 50);
   });
   $('nmaxPasswordCancel').addEventListener('click', () => $('nmaxPasswordDialog').close());
-  $('nmaxPasswordReset').addEventListener('click', async () => {
+  $('nmaxPasswordReset').addEventListener('click', async (e) => { e.preventDefault();
     const enteredHash = await sha256Hex($('nmaxPasswordInput').value);
     if (enteredHash !== nmaxPasswordHash) {
       $('nmaxPasswordError').textContent = '비밀번호가 맞지 않아 재설정할 수 없습니다.';
@@ -6290,7 +6290,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     end.setUint32(12,centralSize,true); end.setUint32(16,offset,true);
     return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:'application/zip'});
   }
-  $('logoPhotoDownload').addEventListener('click', async () => {
+  $('logoPhotoDownload').addEventListener('click', async (e) => { e.preventDefault();
     const targets = logoSlotMode
       ? [...logoSelectedSlots].sort((a,b) => a-b).map(slot => ({photo:logoSlots[slot], number:slot + 1})).filter(item => item.photo)
       : [{photo:visibleLogoPhotos()[logoPhotoIndex], number:logoPhotoIndex + 1}].filter(item => item.photo);
@@ -6572,7 +6572,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     const add = document.createElement('button');
     add.type = 'button'; add.className = 'logo-photo-change'; add.textContent = '+';
     add.setAttribute('aria-label','새 앨범'); add.title = '새 앨범';
-    add.addEventListener('click', async () => {
+    add.addEventListener('click', async (e) => { e.preventDefault();
       const name = prompt('새 앨범 제목을 입력하세요', `새 앨범 ${logoAlbums.length - 2}`);
       if (!name?.trim()) return;
       const id = `album-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
@@ -6937,7 +6937,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
           button.dataset.slot = slot;
           button.textContent = '+';
           button.setAttribute('aria-label', `${slot + 1}번 슬롯에 사진 추가`);
-          button.addEventListener('click', async () => {
+          button.addEventListener('click', async (e) => { e.preventDefault();
             if (Date.now() < logoLongPressSuppressUntil) return;
             if (logoSelectedSlots.size) {
               const moving = [...logoSelectedSlots].sort((a,b) => a-b).map(index => logoSlots[index]);
@@ -7177,7 +7177,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     grid.addEventListener('pointercancel', finish);
   })();
   $('logoAlbumToggle').addEventListener('click', () => { logoAlbumOpen = !logoAlbumOpen; logoFilterOpen = false; renderLogoPhoto(); });
-  $('logoAlbumDelete').addEventListener('click', async () => {
+  $('logoAlbumDelete').addEventListener('click', async (e) => { e.preventDefault();
     if (!confirm(`'${logoAlbumName(logoCollection)}' 앨범과 안의 사진을 삭제할까요?`)) return;
     const deletedId = logoCollection;
     logoAlbums = logoAlbums.filter(album => album.id !== deletedId);
@@ -7712,7 +7712,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
     } catch { alert('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해주세요.'); }
     finally { logoAddSlotIndex = null; }
   });
-  $('logoPhotoDelete').addEventListener('click', async () => {
+  $('logoPhotoDelete').addEventListener('click', async (e) => { e.preventDefault();
     if (!filledLogoPhotos().length) return;
     const deleteCount = logoSlotMode ? logoSelectedSlots.size : 1;
     if (!confirm(deleteCount > 1 ? `선택한 사진 ${deleteCount}장을 삭제할까요?` : '이 사진을 삭제할까요?')) return;
@@ -8442,7 +8442,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
       }
     }
   }
-  $('syncConnect').addEventListener('click', async () => {
+  $('syncConnect').addEventListener('click', async (e) => { e.preventDefault();
     const entered = $('syncToken').value.trim();
     if (entered) {
       localStorage.setItem(SYNC_TOKEN_KEY, entered);
@@ -8560,7 +8560,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
         btn.disabled = true;
       }
     }
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', async (e) => { e.preventDefault();
       if (!updateAvailable) return;
       if (!confirm('최신 버전으로 업데이트할까요? 프로그램이 종료됐다가 자동으로 다시 실행돼요.')) return;
       btn.disabled = true;
@@ -8576,7 +8576,7 @@ try{if(localStorage.getItem('dohwa-note-show-nmax-menu')!=='on'||localStorage.ge
   })();
   if (window.__TAURI__) document.getElementById('programDownloadBtn')?.remove();
   document.getElementById('programDownloadBtn')?.addEventListener('click', () => { setTimeout(() => document.querySelector('.tab[data-view="calendar"]')?.click(), 3000); });
-  document.getElementById('programDownloadBtn')?.addEventListener('click', async () => {
+  document.getElementById('programDownloadBtn')?.addEventListener('click', async (e) => { e.preventDefault();
     try {
       const r = await fetch('https://api.github.com/repos/LeeYuJ1n/dohwa-note-app/releases/latest');
       const d = await r.json();
